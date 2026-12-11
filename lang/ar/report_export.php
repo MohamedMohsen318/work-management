@@ -1,0 +1,22 @@
+<?php
+
+return [
+    'title' => 'العنوان',
+    'sheet' => 'التذاكر',
+    'number' => 'الرقم',
+    'team' => 'الفريق',
+    'category' => 'التصنيف',
+    'priority' => 'الأولوية',
+    'status' => 'الحالة',
+    'assignees' => 'المسؤولون',
+    'created' => 'تاريخ الإنشاء',
+    'resolved' => 'تاريخ الحل',
+    'description' => 'الوصف',
+    'empty' => 'لا توجد تذاكر مطابقة',
+    'too_large' => 'عدد التذاكر أكبر من حد التصدير (:max). ضيّق الفلاتر.',
+    'export_pdf' => 'تصدير PDF',
+    'export_xlsx' => 'تصدير Excel',
+    'heading' => 'تقرير التذاكر',
+    'achievement_7' => 'إنجاز آخر 7 أيام:',
+    'achievement_30' => 'إنجاز آخر 30 يوم:',
+];

@@ -1,0 +1,317 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Enums\ActivityEvent;
+use App\Enums\NotificationType;
+use App\Enums\ResolutionResult;
+use App\Enums\TicketStatus;
+use App\Events\UserAssigned;
+use App\Models\ActivityLog;
+use App\Models\Category;
+use App\Models\Team;
+use App\Models\Ticket;
+use App\Models\User;
+use App\Services\AttachmentService;
+use App\Services\TicketService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class TicketTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /** @return array<string, mixed> */
+    private function payload(User $assignee, array $overrides = []): array
+    {
+        return $overrides + [
+            'title' => 'Orders not syncing',
+            'description' => 'Orders from the partner are missing.',
+            'team_id' => Team::factory()->create()->id,
+            'category_id' => Category::factory()->create()->id,
+            'priority' => 'high',
+            'due_date' => now()->addDays(2)->toDateString(),
+            'needs_tech' => '1',
+            'assignee_ids' => [$assignee->id],
+            'links' => ['https://docs.example.test/runbook', ''],
+        ];
+    }
+
+    public function test_ticket_is_created_with_assignees_links_attachments_history_and_audit_trail(): void
+    {
+        Storage::fake(AttachmentService::DISK);
+        $actor = $this->signIn();
+        $assignee = $this->makeUser();
+
+        $response = $this->post(route('tickets.store'), $this->payload($assignee) + [
+            'attachments' => [UploadedFile::fake()->create('log.txt', 20), UploadedFile::fake()->create('shot.png', 100)],
+        ]);
+
+        $ticket = Ticket::query()->firstOrFail();
+        $response->assertRedirect(route('tickets.show', $ticket));
+
+        $this->assertSame('TKT-'.(1000 + $ticket->id), $ticket->reference);
+        $this->assertSame(TicketStatus::Open, $ticket->status);
+        $this->assertTrue($ticket->needs_tech);
+        $this->assertEqualsCanonicalizing([$assignee->id], $ticket->assignees->pluck('id')->all());
+        $this->assertTrue($ticket->followers->contains($actor), 'the creator follows the ticket automatically');
+        $this->assertCount(1, $ticket->links, 'blank links are ignored');
+        $this->assertCount(2, $ticket->attachments);
+        $this->assertCount(1, $ticket->statusHistories);
+
+        foreach ($ticket->attachments as $file) {
+            Storage::disk(AttachmentService::DISK)->assertExists($file->path);
+        }
+
+        $events = ActivityLog::query()->where('subject_id', $ticket->id)->pluck('event')->map->value->all();
+        $this->assertContains(ActivityEvent::Created->value, $events);
+        $this->assertContains(ActivityEvent::AssigneesChanged->value, $events);
+        $this->assertContains(ActivityEvent::AttachmentAdded->value, $events);
+        $this->assertContains(ActivityEvent::LinkAdded->value, $events);
+    }
+
+    public function test_assigning_a_ticket_notifies_the_assignee_but_not_the_actor(): void
+    {
+        $actor = $this->signIn();
+        $assignee = $this->makeUser();
+
+        $this->post(route('tickets.store'), $this->payload($assignee, ['assignee_ids' => [$assignee->id, $actor->id]]));
+
+        $this->assertDatabaseHas('user_notifications', ['user_id' => $assignee->id, 'type' => NotificationType::Assigned->value]);
+        $this->assertDatabaseMissing('user_notifications', ['user_id' => $actor->id]);
+    }
+
+    public function test_assignment_event_is_dispatched_once_per_new_assignee(): void
+    {
+        Event::fake([UserAssigned::class]);
+        $this->signIn();
+        $a = $this->makeUser();
+        $b = $this->makeUser();
+
+        $this->post(route('tickets.store'), $this->payload($a, ['assignee_ids' => [$a->id, $b->id]]));
+
+        Event::assertDispatchedTimes(UserAssigned::class, 2);
+    }
+
+    public function test_validation_errors_are_translated_to_arabic(): void
+    {
+        $this->signIn()->update(['locale' => 'ar']);
+
+        $this->post(route('tickets.store'), [])->assertSessionHasErrors([
+            'title' => 'الرجاء كتابة عنوان للتذكرة.',
+            'assignee_ids' => 'أسند التذكرة إلى شخص واحد على الأقل.',
+            'due_date' => 'حدد تاريخ الاستحقاق.',
+        ]);
+    }
+
+    public function test_past_due_dates_and_bad_links_are_rejected(): void
+    {
+        $this->signIn();
+        $assignee = $this->makeUser();
+
+        $this->post(route('tickets.store'), $this->payload($assignee, ['due_date' => now()->subDay()->toDateString(), 'links' => ['not-a-url']]))
+            ->assertSessionHasErrors(['due_date', 'links.0']);
+        $this->assertDatabaseCount('tickets', 0);
+    }
+
+    public function test_dangerous_file_types_are_rejected(): void
+    {
+        Storage::fake(AttachmentService::DISK);
+        $this->signIn();
+
+        $this->post(route('tickets.store'), $this->payload($this->makeUser()) + ['attachments' => [UploadedFile::fake()->create('shell.php', 1)]])
+            ->assertSessionHasErrors('attachments.0');
+        $this->assertDatabaseCount('tickets', 0);
+    }
+
+    public function test_stakeholders_are_read_only(): void
+    {
+        $this->signIn('stakeholder');
+        $ticket = Ticket::factory()->create();
+
+        $this->get(route('tickets.index'))->assertOk();
+        $this->get(route('tickets.show', $ticket))->assertOk();
+        $this->get(route('tickets.create'))->assertForbidden();
+        $this->post(route('tickets.comments.store', $ticket), ['body' => 'hi'])->assertForbidden();
+        $this->patch(route('tickets.status', $ticket), ['status' => 'in_progress'])->assertForbidden();
+    }
+
+    public function test_status_follows_the_state_machine_and_records_history(): void
+    {
+        $user = $this->signIn('projectManager');
+        $ticket = Ticket::factory()->create();
+
+        $this->patch(route('tickets.status', $ticket), ['status' => 'in_progress'])->assertSessionHasNoErrors();
+        $this->assertSame(TicketStatus::InProgress, $ticket->fresh()->status);
+        $this->assertDatabaseHas('ticket_status_histories', ['ticket_id' => $ticket->id, 'to_status' => 'in_progress', 'owner' => 'tech', 'changed_by' => $user->id]);
+        $this->assertDatabaseHas('activity_logs', ['subject_id' => $ticket->id, 'event' => ActivityEvent::StatusChanged->value]);
+    }
+
+    public function test_invalid_transitions_are_refused_with_a_flash_error_and_nothing_changes(): void
+    {
+        $this->signIn('projectManager');
+        $ticket = Ticket::factory()->status(TicketStatus::Resolved)->create();
+
+        $this->from(route('tickets.show', $ticket))->patch(route('tickets.status', $ticket), ['status' => 'in_progress'])
+            ->assertRedirect(route('tickets.show', $ticket))->assertSessionHas('error');
+
+        $this->assertSame(TicketStatus::Resolved, $ticket->fresh()->status);
+        $this->assertDatabaseCount('ticket_status_histories', 0);
+    }
+
+    public function test_resolving_requires_the_resolve_action_with_result_and_summary(): void
+    {
+        $this->signIn('projectManager');
+        $ticket = Ticket::factory()->status(TicketStatus::InProgress)->create();
+
+        $this->patch(route('tickets.status', $ticket), ['status' => 'resolved'])->assertSessionHas('error');
+        $this->post(route('tickets.resolve', $ticket), ['result' => 'fixed', 'summary' => 'short'])->assertSessionHasErrors('summary');
+
+        $this->post(route('tickets.resolve', $ticket), ['result' => 'fixed', 'summary' => 'Token was refreshed and verified.'])->assertSessionHasNoErrors();
+
+        $ticket->refresh();
+        $this->assertSame(TicketStatus::Resolved, $ticket->status);
+        $this->assertSame(ResolutionResult::Fixed, $ticket->resolution_result);
+        $this->assertNotNull($ticket->resolved_at);
+    }
+
+    public function test_reopening_clears_the_resolution(): void
+    {
+        $this->signIn('projectManager');
+        $ticket = Ticket::factory()->resolved()->create();
+
+        $this->patch(route('tickets.status', $ticket), ['status' => 'reopened'])->assertSessionHasNoErrors();
+
+        $ticket->refresh();
+        $this->assertSame(TicketStatus::Reopened, $ticket->status);
+        $this->assertNull($ticket->resolution_result);
+        $this->assertNull($ticket->resolved_at);
+        $this->assertDatabaseHas('activity_logs', ['subject_id' => $ticket->id, 'event' => ActivityEvent::Reopened->value]);
+    }
+
+    public function test_priority_change_is_audited_and_notifies_the_assignees(): void
+    {
+        $actor = $this->signIn('projectManager');
+        $assignee = $this->makeUser();
+        $ticket = Ticket::factory()->create(['priority' => 'low']);
+        $ticket->assignees()->attach($assignee);
+
+        $this->put(route('tickets.update', $ticket), ['priority' => 'critical'])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('activity_logs', ['subject_id' => $ticket->id, 'event' => ActivityEvent::PriorityChanged->value, 'causer_id' => $actor->id]);
+        $this->assertDatabaseHas('user_notifications', ['user_id' => $assignee->id, 'type' => NotificationType::PriorityChanged->value]);
+    }
+
+    public function test_a_team_member_cannot_edit_a_ticket_they_are_not_involved_in(): void
+    {
+        $this->signIn();
+        $ticket = Ticket::factory()->create();
+
+        $this->put(route('tickets.update', $ticket), ['title' => 'Hacked'])->assertForbidden();
+        $this->delete(route('tickets.destroy', $ticket))->assertForbidden();
+    }
+
+    public function test_comment_mentions_notify_the_mentioned_user(): void
+    {
+        $author = $this->signIn();
+        $mentioned = $this->makeUser(attributes: ['username' => 'sara.khalid']);
+        $ticket = Ticket::factory()->create();
+
+        $this->post(route('tickets.comments.store', $ticket), ['body' => 'Can you check this @sara.khalid? Thanks @ghost.user'])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('comments', 1);
+        $this->assertDatabaseHas('user_notifications', ['user_id' => $mentioned->id, 'type' => NotificationType::Mentioned->value]);
+        $this->assertDatabaseMissing('user_notifications', ['user_id' => $author->id]);
+        $this->assertSame([$mentioned->id], ActivityLog::query()->where('event', 'comment_added')->firstOrFail()->properties['mentions']);
+    }
+
+    public function test_follow_and_unfollow(): void
+    {
+        $user = $this->signIn('stakeholder');
+        $ticket = Ticket::factory()->create();
+
+        $this->post(route('tickets.follow', $ticket))->assertSessionHasNoErrors();
+        $this->assertTrue($ticket->followers()->whereKey($user->id)->exists());
+
+        $this->delete(route('tickets.unfollow', $ticket));
+        $this->assertFalse($ticket->followers()->whereKey($user->id)->exists());
+    }
+
+    public function test_attachments_are_private_and_only_downloadable_when_authorised(): void
+    {
+        Storage::fake(AttachmentService::DISK);
+        $this->signIn('projectManager');
+        $ticket = Ticket::factory()->create();
+
+        $this->post(route('tickets.attachments.store', $ticket), ['files' => [UploadedFile::fake()->create('spec.pdf', 12)]])->assertSessionHasNoErrors();
+        $attachment = $ticket->attachments()->firstOrFail();
+
+        $this->get(route('attachments.download', $attachment))->assertOk()->assertDownload('spec.pdf');
+
+        auth()->logout();
+        $this->get(route('attachments.download', $attachment))->assertRedirect(route('login'));
+    }
+
+    public function test_deleting_an_attachment_removes_the_physical_file(): void
+    {
+        Storage::fake(AttachmentService::DISK);
+        $this->signIn('projectManager');
+        $ticket = Ticket::factory()->create();
+        $this->post(route('tickets.attachments.store', $ticket), ['files' => [UploadedFile::fake()->create('a.pdf', 5)]]);
+        $attachment = $ticket->attachments()->firstOrFail();
+
+        $this->delete(route('attachments.destroy', $attachment))->assertSessionHasNoErrors();
+
+        Storage::disk(AttachmentService::DISK)->assertMissing($attachment->path);
+        $this->assertDatabaseCount('attachments', 0);
+    }
+
+    public function test_a_failed_creation_leaves_no_orphan_rows_or_files(): void
+    {
+        Storage::fake(AttachmentService::DISK);
+        $actor = $this->signIn();
+        $service = app(TicketService::class);
+
+        try {
+            $service->create([
+                'title' => 'x', 'description' => 'y', 'team_id' => Team::factory()->create()->id, 'category_id' => 999999, // FK violation
+                'priority' => 'low', 'assignee_ids' => [],
+            ], $actor, [UploadedFile::fake()->create('orphan.txt', 1)]);
+            $this->fail('Expected a database exception');
+        } catch (\Throwable) {
+            // expected
+        }
+
+        $this->assertDatabaseCount('tickets', 0);
+        $this->assertSame([], Storage::disk(AttachmentService::DISK)->allFiles());
+    }
+
+    public function test_ticket_page_shows_the_time_spent_with_each_party(): void
+    {
+        $this->signIn();
+        $ticket = Ticket::factory()->resolved()->create(['resolved_at' => now()]);
+        $base = now()->subHours(40)->subMinutes(15);
+        foreach ([[null, 'open', 'operations', 0], ['open', 'in_progress', 'tech', 2], ['in_progress', 'waiting_for_customer_response', 'customer', 6], ['waiting_for_customer_response', 'waiting_for_operations', 'operations', 18.25], ['waiting_for_operations', 'resolved', null, 40.25]] as [$from, $to, $owner, $hours]) {
+            $ticket->statusHistories()->create(['from_status' => $from, 'to_status' => $to, 'owner' => $owner, 'created_at' => $base->copy()->addMinutes((int) ($hours * 60))]);
+        }
+        $ticket->update(['resolved_at' => $base->copy()->addHours(40)->addMinutes(15)]);
+
+        $this->get(route('tickets.show', $ticket))->assertOk()->assertSeeText('4 hours')->assertSeeText('1 day')->assertSeeText('12 hours 15 minutes');
+    }
+
+    public function test_listing_supports_filters(): void
+    {
+        $this->signIn();
+        Ticket::factory()->create(['title' => 'Payment gateway down', 'priority' => 'critical']);
+        Ticket::factory()->create(['title' => 'Typo on login page', 'priority' => 'low']);
+
+        $this->get(route('tickets.index', ['q' => 'gateway']))->assertOk()->assertSeeText('Payment gateway down')->assertDontSeeText('Typo on login page');
+        $this->get(route('tickets.index', ['priority' => 'low']))->assertSeeText('Typo on login page')->assertDontSeeText('Payment gateway down');
+        $this->get(route('tickets.index', ['priority' => 'bogus']))->assertSessionHasErrors('priority');
+    }
+}

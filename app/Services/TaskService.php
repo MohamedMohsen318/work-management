@@ -1,0 +1,330 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Enums\ActivityEvent;
+use App\Enums\TaskStatus;
+use App\Events\UserAssigned;
+use App\Events\WorkItemPriorityChanged;
+use App\Events\WorkItemStatusChanged;
+use App\Exceptions\InvalidStatusTransitionException;
+use App\Exceptions\SprintStateException;
+use App\Exceptions\TaskStateException;
+use App\Exceptions\TeamMismatchException;
+use App\Models\ChecklistItem;
+use App\Models\Sprint;
+use App\Models\Task;
+use App\Models\User;
+use App\Support\RichText;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Throwable;
+
+class TaskService
+{
+    public function __construct(
+        private readonly ActivityLogService $activity,
+        private readonly AttachmentService $attachments,
+        private readonly LinkService $links,
+        private readonly SprintService $sprints,
+    ) {}
+
+    /**
+     * @param  array<string, mixed>  $data  title, description, priority, team_id, sprint_id, ticket_id, due_date, assignee_ids, checklist (list of titles), links
+     * @param  list<UploadedFile>  $files
+     */
+    public function create(array $data, User $actor, array $files = []): Task
+    {
+        $storedPaths = [];
+
+        try {
+            $task = DB::transaction(function () use ($data, $actor, $files, &$storedPaths): Task {
+                $sprint = $this->sprintFor($data['sprint_id'] ?? null, (int) $data['team_id'], (string) $data['title']);
+
+                $task = Task::query()->create([
+                    'reference' => 'TMP-'.Str::random(12),
+                    'title' => $data['title'],
+                    'description' => RichText::sanitize($data['description'] ?? null),
+                    'status' => empty($data['is_draft']) ? TaskStatus::ToDo : TaskStatus::Draft,
+                    'points' => $data['points'] ?? TaskInsightService::DEFAULT_POINTS,
+                    'priority' => $data['priority'],
+                    'team_id' => $data['team_id'],
+                    'sprint_id' => $sprint?->id,
+                    'ticket_id' => $data['ticket_id'] ?? null,
+                    'due_date' => $data['due_date'] ?? null,
+                    'created_by' => $actor->getKey(),
+                ]);
+
+                $task->forceFill(['reference' => 'TSK-'.(1000 + $task->id)])->saveQuietly();
+
+                $this->syncAssignees($task, Arr::wrap($data['assignee_ids'] ?? []), $actor);
+
+                foreach (array_values(array_filter(Arr::wrap($data['checklist'] ?? []), fn ($t) => is_string($t) && trim($t) !== '')) as $position => $title) {
+                    $task->checklistItems()->create(['title' => trim($title), 'position' => $position]);
+                }
+
+                $this->links->addMany($task, Arr::wrap($data['links'] ?? []), $actor);
+
+                foreach ($this->attachments->storeMany($files, $task, $actor) as $attachment) {
+                    $storedPaths[] = $attachment->path;
+                }
+
+                return $task;
+            });
+        } catch (Throwable $e) {
+            $this->attachments->purgePaths($storedPaths);
+
+            throw $e;
+        }
+
+        return $task->refresh();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data  any of: title, description, priority, due_date, team_id, sprint_id, status, blocked_reason, assignee_ids, checklist
+     */
+    public function update(Task $task, array $data, User $actor): Task
+    {
+        return DB::transaction(function () use ($task, $data, $actor): Task {
+            $locked = Task::query()->lockForUpdate()->findOrFail($task->getKey());
+            $oldPriority = $locked->priority;
+            $oldSprintId = $locked->sprint_id;
+
+            if (array_key_exists('description', $data)) {
+                $data['description'] = RichText::sanitize($data['description']);
+            }
+
+            $locked->fill(Arr::only($data, ['title', 'description', 'priority', 'due_date', 'team_id', 'points']));
+
+            if (array_key_exists('sprint_id', $data)) {
+                $sprint = $this->sprintFor($data['sprint_id'], (int) $locked->team_id, $locked->reference);
+                $locked->sprint_id = $sprint?->id;
+            } elseif ($locked->isDirty('team_id') && $locked->sprint_id !== null) {
+                throw new TeamMismatchException($locked->reference); // moving a sprint task to another team is not allowed
+            }
+
+            $locked->save();
+
+            if ($locked->sprint_id !== $oldSprintId) {
+                $this->activity->log($locked, $locked->sprint_id ? ActivityEvent::MovedToSprint : ActivityEvent::MovedToBacklog, [
+                    'to_sprint' => $locked->sprint?->name,
+                ], causer: $actor);
+            }
+
+            if ($locked->priority !== $oldPriority) {
+                $this->activity->log($locked, ActivityEvent::PriorityChanged, ['from' => $oldPriority->value, 'to' => $locked->priority->value], causer: $actor);
+                WorkItemPriorityChanged::dispatch($locked, $oldPriority->value, $locked->priority->value, $actor);
+            }
+
+            if (isset($data['status'])) {
+                $this->applyStatus($locked, TaskStatus::from((string) $data['status']), $data['blocked_reason'] ?? null, $actor);
+            }
+
+            if (array_key_exists('assignee_ids', $data)) {
+                $this->syncAssignees($locked, Arr::wrap($data['assignee_ids']), $actor);
+            }
+
+            if (array_key_exists('checklist', $data)) {
+                $this->syncChecklist($locked, Arr::wrap($data['checklist']), $actor);
+            }
+
+            return $locked->refresh();
+        });
+    }
+
+    public function changeStatus(Task $task, TaskStatus $to, User $actor, ?string $blockedReason = null): Task
+    {
+        return DB::transaction(function () use ($task, $to, $actor, $blockedReason): Task {
+            $locked = Task::query()->lockForUpdate()->findOrFail($task->getKey());
+            $this->applyStatus($locked, $to, $blockedReason, $actor);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Moves a stalled task (blocked, inside a sprint) to another sprint, or back to the backlog when $destination is null.
+     * The move itself is update(['sprint_id' => ...]): same team / open sprint rules, same moved_to_sprint / moved_to_backlog log.
+     * The status stays "Blocked".
+     */
+    public function moveStalled(Task $task, ?Sprint $destination, User $actor): Task
+    {
+        return DB::transaction(function () use ($task, $destination, $actor): Task {
+            $locked = Task::query()->lockForUpdate()->findOrFail($task->getKey());
+
+            if ($locked->status !== TaskStatus::Blocked || $locked->sprint_id === null) {
+                throw TaskStateException::notStalled($locked->reference);
+            }
+
+            if ($destination !== null && $destination->id === $locked->sprint_id) {
+                throw SprintStateException::invalidDestination();
+            }
+
+            return $this->update($locked, ['sprint_id' => $destination?->id], $actor);
+        });
+    }
+
+    /** "Mark as complete": finishes the task and ticks every checklist item. */
+    public function complete(Task $task, User $actor): Task
+    {
+        return DB::transaction(function () use ($task, $actor): Task {
+            $locked = Task::query()->lockForUpdate()->findOrFail($task->getKey());
+            $this->applyStatus($locked, TaskStatus::Completed, null, $actor);
+            $locked->checklistItems()->where('is_done', false)->update(['is_done' => true, 'completed_at' => now()]);
+
+            return $locked;
+        });
+    }
+
+    public function addChecklistItem(Task $task, string $title, User $actor): ChecklistItem
+    {
+        return DB::transaction(function () use ($task, $title, $actor): ChecklistItem {
+            $item = $task->checklistItems()->create(['title' => $title, 'position' => (int) $task->checklistItems()->max('position') + 1]);
+            $this->activity->log($task, ActivityEvent::ChecklistUpdated, ['added' => $title], causer: $actor);
+
+            return $item;
+        });
+    }
+
+    public function toggleChecklistItem(ChecklistItem $item, bool $done, User $actor): ChecklistItem
+    {
+        return DB::transaction(function () use ($item, $done, $actor): ChecklistItem {
+            $item->update(['is_done' => $done, 'completed_at' => $done ? now() : null]);
+            $this->activity->log($item->task, ActivityEvent::ChecklistUpdated, ['item' => $item->title, 'done' => $done], causer: $actor);
+
+            return $item;
+        });
+    }
+
+    public function removeChecklistItem(ChecklistItem $item, User $actor): void
+    {
+        DB::transaction(function () use ($item, $actor): void {
+            $this->activity->log($item->task, ActivityEvent::ChecklistUpdated, ['removed' => $item->title], causer: $actor);
+            $item->delete();
+        });
+    }
+
+    public function delete(Task $task): void
+    {
+        DB::transaction(fn () => $task->delete());
+    }
+
+    private function applyStatus(Task $task, TaskStatus $to, ?string $blockedReason, User $actor): void
+    {
+        $from = $task->status;
+
+        if ($from === $to) {
+            if ($to === TaskStatus::Blocked && $blockedReason !== null) {
+                $task->update(['blocked_reason' => $blockedReason]);
+            }
+
+            return;
+        }
+
+        if (! $from->canTransitionTo($to)) {
+            throw new InvalidStatusTransitionException($from, $to, __('task_planning.exceptions.invalid_transition', ['from' => $from->label(), 'to' => $to->label()]));
+        }
+
+        $task->status = $to;
+        if ($to === TaskStatus::Blocked) {
+            $task->blocked_reason = $blockedReason;
+        }
+        $task->save(); // TaskObserver keeps completed_at / blocked_at consistent
+
+        $this->activity->log($task, $to === TaskStatus::Completed ? ActivityEvent::TaskCompleted : ActivityEvent::StatusChanged, [
+            'from' => $from->value, 'to' => $to->value, 'reason' => $blockedReason,
+            ...$this->completionSnapshot($task, $to),
+        ], causer: $actor);
+
+        WorkItemStatusChanged::dispatch($task, $from->value, $to->value, $actor);
+    }
+
+    /**
+     * Who was assigned when the task was completed. Written into the task_completed log so reports credit the people
+     * who held the task at that moment, not whoever is assigned today.
+     *
+     * @return array{assignees?: list<array{id: int, name: string}>}
+     */
+    private function completionSnapshot(Task $task, TaskStatus $to): array
+    {
+        if ($to !== TaskStatus::Completed) {
+            return [];
+        }
+
+        return ['assignees' => $task->assignees()->orderBy('users.id')->get(['users.id', 'users.name'])
+            ->map(static fn (User $u): array => ['id' => (int) $u->id, 'name' => (string) $u->name])->values()->all()];
+    }
+
+
+    private function sprintFor(mixed $sprintId, int $teamId, string $reference): ?Sprint
+    {
+        if ($sprintId === null || $sprintId === '') {
+            return null;
+        }
+
+        $sprint = Sprint::query()->find($sprintId) ?? throw SprintStateException::invalidDestination();
+        $this->sprints->assertAcceptsTask($sprint, $teamId, $reference);
+
+        return $sprint;
+    }
+
+    /** @param list<int|string> $ids */
+    private function syncAssignees(Task $task, array $ids, User $actor): void
+    {
+        $changes = $task->assignees()->sync($ids);
+
+        if ($changes['attached'] === [] && $changes['detached'] === []) {
+            return;
+        }
+
+        $this->activity->log($task, ActivityEvent::AssigneesChanged, [
+            'added' => User::query()->whereIn('id', $changes['attached'])->pluck('name')->all(),
+            'removed' => User::query()->withTrashed()->whereIn('id', $changes['detached'])->pluck('name')->all(),
+        ], causer: $actor);
+
+        User::query()->whereIn('id', $changes['attached'])->get()->each(
+            fn (User $assignee) => UserAssigned::dispatch($task, $assignee, $actor),
+        );
+    }
+
+    /**
+     * Replace the checklist with the submitted one (matching existing rows by id).
+     *
+     * @param  list<array{id?: int|string|null, title?: string|null, is_done?: mixed}>  $items
+     */
+    private function syncChecklist(Task $task, array $items, User $actor): void
+    {
+        $existing = $task->checklistItems()->get()->keyBy('id');
+        $keep = [];
+
+        foreach (array_values($items) as $position => $row) {
+            $title = trim((string) ($row['title'] ?? ''));
+
+            if ($title === '') {
+                continue;
+            }
+
+            $done = filter_var($row['is_done'] ?? false, FILTER_VALIDATE_BOOLEAN);
+            $item = isset($row['id']) ? $existing->get((int) $row['id']) : null;
+
+            $attributes = ['title' => $title, 'position' => $position, 'is_done' => $done, 'completed_at' => $done ? ($item?->completed_at ?? now()) : null];
+
+            if ($item !== null) {
+                $item->update($attributes);
+            } else {
+                $item = $task->checklistItems()->create($attributes);
+            }
+
+            $keep[] = $item->id;
+        }
+
+        $removed = $existing->keys()->diff($keep);
+        $task->checklistItems()->whereIn('id', $removed->all())->delete();
+
+        $this->activity->log($task, ActivityEvent::ChecklistUpdated, ['items' => count($keep), 'removed' => $removed->count()], causer: $actor);
+    }
+}

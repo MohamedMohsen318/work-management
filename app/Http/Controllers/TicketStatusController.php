@@ -1,0 +1,21 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Enums\TicketStatus;
+use App\Http\Requests\ChangeTicketStatusRequest;
+use App\Models\Ticket;
+use App\Services\TicketService;
+use Illuminate\Http\RedirectResponse;
+
+class TicketStatusController extends Controller
+{
+    public function update(ChangeTicketStatusRequest $request, Ticket $ticket, TicketService $tickets): RedirectResponse
+    {
+        $tickets->changeStatus($ticket, TicketStatus::from($request->validated('status')), $request->user());
+
+        return back()->with('success', __('ui.flash.status_updated'));
+    }
+}

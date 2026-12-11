@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Enums\TaskStatus;
+use App\Models\Sprint;
+use App\Models\Task;
+use App\Models\Team;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class BacklogTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_backlog_lists_only_unfinished_unscheduled_tasks(): void
+    {
+        $this->signIn();
+        $team = Team::factory()->create();
+        $sprint = Sprint::factory()->active()->create(['team_id' => $team->id]);
+        Task::factory()->create(['title' => 'In backlog', 'team_id' => $team->id]);
+        Task::factory()->create(['title' => 'Scheduled', 'team_id' => $team->id, 'sprint_id' => $sprint->id]);
+        Task::factory()->status(TaskStatus::Completed)->create(['title' => 'Done long ago', 'team_id' => $team->id]);
+
+        $this->get(route('backlog.index'))->assertOk()->assertSeeText('In backlog')->assertDontSeeText('Scheduled')->assertDontSeeText('Done long ago');
+    }
+
+    public function test_tasks_move_into_a_sprint_of_their_own_team(): void
+    {
+        $pm = $this->signIn('projectManager');
+        $team = Team::factory()->create();
+        $sprint = Sprint::factory()->active()->create(['team_id' => $team->id]);
+        $tasks = Task::factory()->count(3)->create(['team_id' => $team->id]);
+
+        $this->post(route('backlog.move'), ['task_ids' => $tasks->pluck('id')->all(), 'destination' => 'sprint', 'sprint_id' => $sprint->id])
+            ->assertSessionHasNoErrors()->assertSessionHas('success');
+
+        $this->assertSame(3, Task::query()->where('sprint_id', $sprint->id)->count());
+        $this->assertDatabaseHas('activity_logs', ['subject_id' => $tasks[0]->id, 'event' => 'moved_to_sprint', 'causer_id' => $pm->id]);
+    }
+
+    public function test_a_single_foreign_task_blocks_the_whole_move_and_nothing_changes(): void
+    {
+        $this->signIn('projectManager');
+        $team = Team::factory()->create();
+        $sprint = Sprint::factory()->active()->create(['team_id' => $team->id]);
+        $mine = Task::factory()->create(['team_id' => $team->id]);
+        $foreign = Task::factory()->create(); // another team
+
+        $this->post(route('backlog.move'), ['task_ids' => [$mine->id, $foreign->id], 'destination' => 'sprint', 'sprint_id' => $sprint->id])
+            ->assertSessionHas('error');
+
+        $this->assertNull($mine->fresh()->sprint_id, 'the valid task must not move either (transaction rolled back)');
+        $this->assertNull($foreign->fresh()->sprint_id);
+        $this->assertDatabaseMissing('activity_logs', ['event' => 'moved_to_sprint']);
+    }
+
+    public function test_closed_sprints_do_not_accept_tasks(): void
+    {
+        $this->signIn('projectManager');
+        $team = Team::factory()->create();
+        $closed = Sprint::factory()->completed()->create(['team_id' => $team->id]);
+        $task = Task::factory()->create(['team_id' => $team->id]);
+
+        $this->post(route('backlog.move'), ['task_ids' => [$task->id], 'destination' => 'sprint', 'sprint_id' => $closed->id])->assertSessionHas('error');
+        $this->assertNull($task->fresh()->sprint_id);
+    }
+
+    public function test_tasks_already_in_a_sprint_cannot_be_moved_from_the_backlog_screen(): void
+    {
+        $this->signIn('projectManager');
+        $team = Team::factory()->create();
+        $a = Sprint::factory()->active()->create(['team_id' => $team->id]);
+        $b = Sprint::factory()->create(['team_id' => $team->id, 'start_date' => now()->addMonth(), 'end_date' => now()->addMonths(2)]);
+        $task = Task::factory()->create(['team_id' => $team->id, 'sprint_id' => $a->id]);
+
+        $this->post(route('backlog.move'), ['task_ids' => [$task->id], 'destination' => 'sprint', 'sprint_id' => $b->id])->assertSessionHas('error');
+        $this->assertSame($a->id, $task->fresh()->sprint_id);
+    }
+
+    public function test_keep_in_backlog_changes_nothing(): void
+    {
+        $this->signIn('projectManager');
+        $task = Task::factory()->create();
+
+        $this->post(route('backlog.move'), ['task_ids' => [$task->id], 'destination' => 'backlog'])->assertSessionHas('success');
+        $this->assertNull($task->fresh()->sprint_id);
+    }
+
+    public function test_validation_requires_tasks_and_a_sprint(): void
+    {
+        $this->signIn('projectManager')->update(['locale' => 'ar']);
+
+        $this->post(route('backlog.move'), ['destination' => 'sprint'])
+            ->assertSessionHasErrors(['task_ids' => 'اختر مهمة واحدة على الأقل.', 'sprint_id' => 'اختر السبرنت الوجهة.']);
+    }
+
+    public function test_only_managers_can_move_backlog_items(): void
+    {
+        $task = Task::factory()->create();
+
+        foreach ([null, 'stakeholder'] as $state) {
+            $this->actingAs($this->makeUser($state))->post(route('backlog.move'), ['task_ids' => [$task->id], 'destination' => 'backlog'])->assertForbidden();
+        }
+    }
+}

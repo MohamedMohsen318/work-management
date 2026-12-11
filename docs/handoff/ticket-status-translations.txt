@@ -1,0 +1,13 @@
+ترجمة حالتين جديدتين في TicketStatus (Draft وArchived).
+أضِفهم جوه مصفوفة 'ticket_status' في الملفين، بعد سطر 'resolved'.
+
+lang/en/enums.php
+        'draft' => 'Draft',
+        'archived' => 'Archived',
+
+lang/ar/enums.php
+        'draft' => 'مسودة',
+        'archived' => 'مؤرشفة',
+
+لازم يتضافوا قبل تشغيل phpunit: EnumTest بيفشل لو أي case من غير ترجمة،
+وصفحة التقارير بتعرض مفتاح الترجمة الخام بدل الاسم.

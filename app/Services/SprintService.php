@@ -1,0 +1,271 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Enums\ActivityEvent;
+use App\Enums\CompleteSprintMode;
+use App\Enums\SprintStatus;
+use App\Enums\TaskStatus;
+use App\Events\SprintCompleted;
+use App\Exceptions\ActiveSprintExistsException;
+use App\Exceptions\SprintStateException;
+use App\Exceptions\TeamMismatchException;
+use App\Models\Sprint;
+use App\Models\Task;
+use App\Models\User;
+use App\Support\Percent;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+class SprintService
+{
+    public function __construct(private readonly ActivityLogService $activity) {}
+
+    /** @param array<string, mixed> $data name, team_id, goal, status, start_date, end_date */
+    public function create(array $data, User $actor): Sprint
+    {
+        $status = SprintStatus::from((string) ($data['status'] ?? SprintStatus::Planned->value));
+
+        if (! $status->acceptsTasks()) {
+            throw SprintStateException::closed();
+        }
+
+        try {
+            return DB::transaction(function () use ($data, $actor, $status): Sprint {
+                if ($status === SprintStatus::Active) {
+                    $this->assertNoActiveSprint((int) $data['team_id']);
+                }
+
+                return Sprint::query()->create([
+                    'name' => $data['name'],
+                    'team_id' => $data['team_id'],
+                    'goal' => $data['goal'],
+                    'status' => $status,
+                    'start_date' => $data['start_date'],
+                    'end_date' => $data['end_date'],
+                    'created_by' => $actor->getKey(),
+                ]);
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            // Two concurrent requests passed the check: the unique index on active_team_id has the last word.
+            if (str_contains($e->getMessage(), 'active_team_id')) {
+                throw new ActiveSprintExistsException((int) $data['team_id']);
+            }
+
+            throw $e;
+        }
+    }
+
+    /** @param array<string, mixed> $data */
+    public function update(Sprint $sprint, array $data, User $actor): Sprint
+    {
+        if ($sprint->status->isClosed()) {
+            throw SprintStateException::closed();
+        }
+
+        return DB::transaction(function () use ($sprint, $data): Sprint {
+            $sprint->fill(Arr::only($data, ['name', 'goal', 'start_date', 'end_date']))->save();
+
+            return $sprint->refresh();
+        });
+    }
+
+    public function activate(Sprint $sprint, User $actor): Sprint
+    {
+        return DB::transaction(function () use ($sprint, $actor): Sprint {
+            $locked = Sprint::query()->lockForUpdate()->findOrFail($sprint->getKey());
+
+            if ($locked->status !== SprintStatus::Planned) {
+                throw SprintStateException::closed();
+            }
+
+            $this->assertNoActiveSprint($locked->team_id, except: $locked->id);
+
+            try {
+                $locked->update(['status' => SprintStatus::Active]);
+            } catch (UniqueConstraintViolationException) {
+                throw new ActiveSprintExistsException($locked->team_id);
+            }
+
+            $this->activity->log($locked, ActivityEvent::SprintActivated, [], causer: $actor);
+
+            return $locked;
+        });
+    }
+
+    /** Cancels the sprint; every unfinished task goes back to the backlog. */
+    public function cancel(Sprint $sprint, User $actor): Sprint
+    {
+        return DB::transaction(function () use ($sprint, $actor): Sprint {
+            $locked = Sprint::query()->lockForUpdate()->findOrFail($sprint->getKey());
+
+            if ($locked->status->isClosed()) {
+                throw SprintStateException::closed();
+            }
+
+            $returned = $locked->tasks()->unfinished()->update(['sprint_id' => null, 'carried_over_from_sprint_id' => $locked->id]);
+            $locked->update(['status' => SprintStatus::Cancelled, 'completed_at' => now(), 'completed_by' => $actor->getKey()]);
+
+            $this->activity->log($locked, ActivityEvent::SprintCancelled, ['returned_to_backlog' => $returned], causer: $actor);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Completes an active sprint and decides what happens to its unfinished tasks. Everything happens in one
+     * transaction with the sprint row locked: either the whole hand-over succeeds or nothing changes.
+     *
+     * @return array{completed:int,cancelled:int,unfinished:int}
+     */
+    public function complete(Sprint $sprint, CompleteSprintMode $mode, ?int $destinationId, User $actor): array
+    {
+        $summary = DB::transaction(function () use ($sprint, $mode, $destinationId, $actor): array {
+            $locked = Sprint::query()->lockForUpdate()->findOrFail($sprint->getKey());
+
+            if ($locked->status !== SprintStatus::Active) {
+                throw SprintStateException::notActive();
+            }
+
+            $unfinished = $locked->tasks()->unfinished()->lockForUpdate()->get();
+            $destination = null;
+
+            if ($mode === CompleteSprintMode::NextSprint && $unfinished->isNotEmpty()) {
+                $destination = $this->resolveDestination($locked, $destinationId);
+            }
+
+            foreach ($unfinished as $task) {
+                $reason = $task->status === TaskStatus::Blocked && $task->blocked_reason
+                    ? $task->blocked_reason
+                    : __('sprints.carry_reason', ['status' => $task->status->label()]);
+
+                $task->update([
+                    'sprint_id' => $destination?->id,
+                    'carried_over_from_sprint_id' => $locked->id,
+                    'carry_over_reason' => $reason,
+                ]);
+
+                $this->activity->log($task, $destination ? ActivityEvent::MovedToSprint : ActivityEvent::MovedToBacklog, [
+                    'from_sprint' => $locked->name, 'to_sprint' => $destination?->name, 'reason' => $reason,
+                ], causer: $actor);
+            }
+
+            $counts = $locked->tasks()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+            $summary = [
+                'completed' => (int) ($counts[TaskStatus::Completed->value] ?? 0),
+                'cancelled' => (int) ($counts[TaskStatus::Cancelled->value] ?? 0),
+                'unfinished' => $unfinished->count(),
+            ];
+
+            $locked->update(['status' => SprintStatus::Completed, 'completed_at' => now(), 'completed_by' => $actor->getKey()]);
+
+            $this->activity->log($locked, ActivityEvent::SprintCompleted, $summary + [
+                'mode' => $mode->value, 'destination' => $destination?->name,
+            ], causer: $actor);
+
+            SprintCompleted::dispatch($locked, $actor, $summary);
+
+            return $summary;
+        });
+
+        Log::channel('domain')->info('Sprint completed', ['sprint_id' => $sprint->id, 'mode' => $mode->value, 'actor_id' => $actor->getKey()] + $summary);
+
+        return $summary;
+    }
+
+    /**
+     * Data for the "Complete sprint" dialog (counts + unfinished tasks + suggested destination).
+     *
+     * @return array{total:int,completed:int,cancelled:int,unfinished:Collection<int,Task>,destinations:Collection<int,Sprint>}
+     */
+    public function completionPreview(Sprint $sprint): array
+    {
+        $tasks = $sprint->tasks()->with('assignees')->get();
+
+        return [
+            'total' => $tasks->count(),
+            'completed' => $tasks->where('status', TaskStatus::Completed)->count(),
+            'cancelled' => $tasks->where('status', TaskStatus::Cancelled)->count(),
+            'unfinished' => $tasks->filter(fn (Task $t): bool => $t->status->isOpen())->values(),
+            'destinations' => Sprint::query()->acceptingTasks()->where('team_id', $sprint->team_id)->whereKeyNot($sprint->id)->orderBy('start_date')->get(),
+        ];
+    }
+
+    /**
+     * Numbers and lists behind the sprint details page.
+     *
+     * @return array<string, mixed>
+     */
+    public function overview(Sprint $sprint): array
+    {
+        $tasks = $sprint->tasks()->with(['assignees', 'checklistItems'])->orderBy('id')->get();
+        $total = $tasks->count();
+        $count = fn (TaskStatus $s): int => $tasks->where('status', $s)->count();
+        $done = $count(TaskStatus::Completed);
+
+        $workload = $tasks->flatMap(fn (Task $t) => $t->assignees->map(fn (User $u) => ['user' => $u, 'task' => $t]))
+            ->groupBy(fn (array $row): int => $row['user']->id)
+            ->map(function (Collection $rows): array {
+                $assigned = $rows->count();
+                $completed = $rows->filter(fn (array $r): bool => $r['task']->status === TaskStatus::Completed)->count();
+
+                return ['user' => $rows->first()['user'], 'assigned' => $assigned, 'completed' => $completed, 'percent' => (int) Percent::of($completed, $assigned, 0)];
+            })->sortByDesc('assigned')->values();
+
+        return [
+            'tasks' => $tasks,
+            'stats' => [
+                'total' => $total,
+                'completed' => $done,
+                'in_progress' => $count(TaskStatus::InProgress) + $count(TaskStatus::ReadyForReview),
+                'blocked' => $count(TaskStatus::Blocked),
+                'overdue' => $tasks->filter(fn (Task $t): bool => $t->isOverdue())->count(),
+                'not_started' => $count(TaskStatus::ToDo),
+                'percent' => (int) Percent::of($done, $total, 0),
+            ],
+            'workload' => $workload,
+            'blocked' => $tasks->where('status', TaskStatus::Blocked)->values(),
+        ];
+    }
+
+    /** Throws unless $sprint can receive a task that belongs to $teamId. */
+    public function assertAcceptsTask(Sprint $sprint, int $teamId, string $reference = ''): void
+    {
+        if (! $sprint->status->acceptsTasks()) {
+            throw SprintStateException::closed();
+        }
+
+        if ($sprint->team_id !== $teamId) {
+            throw new TeamMismatchException($reference);
+        }
+    }
+
+    private function assertNoActiveSprint(int $teamId, ?int $except = null): void
+    {
+        $existing = Sprint::query()->active()->where('team_id', $teamId)->when($except, fn ($q, int $id) => $q->whereKeyNot($id))->first();
+
+        if ($existing !== null) {
+            throw new ActiveSprintExistsException($teamId, $existing);
+        }
+    }
+
+    private function resolveDestination(Sprint $current, ?int $destinationId): Sprint
+    {
+        if ($destinationId === null) {
+            throw SprintStateException::destinationRequired();
+        }
+
+        $destination = Sprint::query()->lockForUpdate()->find($destinationId);
+
+        if ($destination === null || $destination->id === $current->id || $destination->team_id !== $current->team_id || ! $destination->status->acceptsTasks()) {
+            throw SprintStateException::invalidDestination();
+        }
+
+        return $destination;
+    }
+}

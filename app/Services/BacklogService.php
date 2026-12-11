@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Enums\ActivityEvent;
+use App\Enums\Priority;
+use App\Exceptions\SprintStateException;
+use App\Models\Sprint;
+use App\Models\Task;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+class BacklogService
+{
+    public function __construct(
+        private readonly ActivityLogService $activity,
+        private readonly SprintService $sprints,
+    ) {}
+
+    /**
+     * Moves backlog tasks into a sprint. Rules: tasks must be in the backlog, the sprint must still accept tasks
+     * and (the key business rule) the sprint must belong to the same team as every task.
+     *
+     * @param  list<int>  $taskIds
+     */
+    public function moveToSprint(array $taskIds, Sprint $sprint, User $actor): int
+    {
+        return DB::transaction(function () use ($taskIds, $sprint, $actor): int {
+            $tasks = Task::query()->backlog()->whereIn('id', $taskIds)->lockForUpdate()->get();
+
+            if ($tasks->count() !== count(array_unique($taskIds))) {
+                throw SprintStateException::invalidDestination(); // some tasks are no longer in the backlog
+            }
+
+            foreach ($tasks as $task) {
+                $this->sprints->assertAcceptsTask($sprint, $task->team_id, $task->reference);
+            }
+
+            foreach ($tasks as $task) {
+                $task->update(['sprint_id' => $sprint->id]);
+                $this->activity->log($task, ActivityEvent::MovedToSprint, ['to_sprint' => $sprint->name], causer: $actor);
+            }
+
+            return $tasks->count();
+        });
+    }
+
+    public function returnToBacklog(Task $task, User $actor): Task
+    {
+        return DB::transaction(function () use ($task, $actor): Task {
+            $from = $task->sprint?->name;
+            $task->update(['sprint_id' => null]);
+            $this->activity->log($task, ActivityEvent::MovedToBacklog, ['from_sprint' => $from], causer: $actor);
+
+            return $task;
+        });
+    }
+
+    /** @return array{total:int,critical:int,unassigned:int,overdue:int} */
+    public function stats(): array
+    {
+        return [
+            'total' => Task::query()->backlog()->unfinished()->count(),
+            'critical' => Task::query()->backlog()->unfinished()->whereIn('priority', [Priority::Critical->value])->count(),
+            'unassigned' => Task::query()->backlog()->unfinished()->whereDoesntHave('assignees')->count(),
+            'overdue' => Task::query()->backlog()->overdue()->count(),
+        ];
+    }
+}

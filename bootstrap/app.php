@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Exceptions\BusinessRuleException;
+use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\LogRequestContext;
+use App\Http\Middleware\SetLocale;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',
+        commands: __DIR__.'/../routes/console.php',
+        health: '/up',
+        then: function () {
+            \Illuminate\Support\Facades\Route::middleware('web')
+                ->group(base_path('routes/reports-export.php'));
+
+            \Illuminate\Support\Facades\Route::middleware('web')
+                ->group(base_path('routes/tasks.php'));
+
+            \Illuminate\Support\Facades\Route::middleware('web')
+                ->group(base_path('routes/components.php'));
+        },
+    )
+    // Listeners are registered explicitly in AppServiceProvider; auto-discovery would register them twice.
+    ->withEvents(discover: false)
+    ->withMiddleware(function (Middleware $middleware) {
+        $middleware->alias(['role' => EnsureRole::class]);
+
+        $middleware->web(append: [
+            SetLocale::class,
+            EnsureUserIsActive::class,
+            LogRequestContext::class,
+        ]);
+
+        $middleware->redirectGuestsTo(fn () => route('login'));
+        $middleware->redirectUsersTo(fn () => route('overview'));
+    })
+    ->withExceptions(function (Exceptions $exceptions) {
+        // Expected rule violations are logged as warnings on the "domain" channel, never as application errors.
+        $exceptions->report(function (BusinessRuleException $e) {
+            Log::channel('domain')->warning($e->getMessage(), ['exception' => class_basename($e)] + $e->context());
+        })->stop();
+
+        $exceptions->render(function (BusinessRuleException $e, Request $request) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage()], 422);
+            }
+
+            return back()->withInput()->with('error', $e->getMessage());
+        });
+    })->create();

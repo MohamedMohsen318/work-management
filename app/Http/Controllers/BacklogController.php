@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\BacklogFilterRequest;
+use App\Http\Requests\MoveBacklogRequest;
+use App\Models\Sprint;
+use App\Models\Task;
+use App\Services\BacklogService;
+use App\Services\LookupService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
+
+class BacklogController extends Controller
+{
+    public function __construct(private readonly BacklogService $backlog) {}
+
+    public function index(BacklogFilterRequest $request, LookupService $lookups): View
+    {
+        $this->authorize('viewAny', Task::class);
+        $filters = $request->filters();
+
+        $tasks = Task::query()->backlog()->unfinished()
+            ->filter(array_diff_key($filters, ['assignee' => 1, 'due' => 1]) + ($filters['due'] ?? null ? ['due' => $filters['due']] : []))
+            ->when(($filters['assignee'] ?? null) === 'none', fn ($q) => $q->whereDoesntHave('assignees'))
+            ->when(is_numeric($filters['assignee'] ?? null), fn ($q) => $q->whereHas('assignees', fn ($a) => $a->where('users.id', (int) $filters['assignee'])))
+            ->with(['assignees', 'checklistItems', 'team'])
+            ->orderByRaw("case priority when 'critical' then 0 when 'high' then 1 when 'medium' then 2 else 3 end")
+            ->oldest('created_at')
+            ->paginate(10)->withQueryString();
+
+        return view('backlog', [
+            'tasks' => $tasks,
+            'stats' => $this->backlog->stats(),
+            'filters' => $filters,
+            'users' => $lookups->users(),
+            'sprints' => $lookups->openSprints(),
+        ]);
+    }
+
+    public function move(MoveBacklogRequest $request): RedirectResponse
+    {
+        if ($request->validated('destination') === 'backlog') {
+            return back()->with('success', __('ui.flash.kept_in_backlog'));
+        }
+
+        $count = $this->backlog->moveToSprint($request->validated('task_ids'), Sprint::query()->findOrFail($request->validated('sprint_id')), $request->user());
+
+        return back()->with('success', trans_choice('ui.flash.moved_to_sprint', $count, ['count' => $count]));
+    }
+}
