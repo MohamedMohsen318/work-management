@@ -1,0 +1,59 @@
+# فرز الـ139 incomplete
+
+إعداد: نور · 11 ديسمبر 2026 · على snapshot 0812 (Laravel 12.77.0؛ 1280 اختبار، 7347 assertion، 0 فشل، 139 incomplete، 1 risky).
+**ما اتشغّلش عندي أي اختبار.** الأرقام من تشغيل الفريق، والتصنيف من قراءة الكود وحساب الجدول.
+
+## 1) الخلاصة
+| | العدد | الحكم |
+|---|---|---|
+| خلايا الماتريكس (`PermissionMatrixTest`) | **133** | placeholder متعمّد **وفجوة حقيقية**: السلوك المستهدف (T-01..T-06) لسه ما اتبناش. بتخضر لوحدها لما صاحبها يسلّم |
+| `OpenDecisionsTest` | 4 | **3 قديمة (اتقفلت)** + 1 حقيقية (D-2) |
+| `UploadLimitsTest` | 2 | **حقيقية للتذاكر**، والمهام اتقفلت |
+| **الإجمالي** | **139** | |
+
+تأكيد الحساب: بحسب `PermissionActions` فيه 125 خلية إجراء بتختلف فيها النتيجة المستهدفة عن اليوم، + 8 خلايا تصدير = 133. يعني **ولا خلية اتحوّلت لـpass من ساعة ما اتكتب الجدول: مفيش بند من T-01..T-06 اتسلّم.**
+
+التعريفات: **placeholder متعمّد** = علامة كتبتها أنا قصدًا لحد تسليم مسمّى. **فجوة حقيقية** = السلوك ناقص في المنتج والخطر قائم. **قديم** = العلامة ما بقتش صحيحة ولازم تتشال.
+
+بعد `apply-nour.ps1` المتوقع **135** (شيلت 3 قديمة + خلية واحدة غلطانة عندي، القسم 4). الرقم ده توقّع من الحساب مش من تشغيل.
+
+## 2) الماتريكس: 133 خلية حسب صاحب المنطقة
+| صاحب | خلايا | الإجراءات (عدد الخلايا) | البنود |
+|---|---|---|---|
+| **أمل** (تذاكر) | 39 | `tickets.show` 2، `update` 2، `destroy` 2، `status` 2، `resolve` 2، `share` 3، `unshare` 3، `follow` 3، `unfollow` 3، `comments.store` 2، `reminders.store` 2، `attachments.store` 2، `links.store` 2، `comments.destroy` 2، `attachments.download` 3، `attachments.destroy` 2، `links.destroy` 2 | T-01، T-02، T-03، T-04 |
+| **آية** (مهام) | 52 | `tasks.index` 2، `show` 4، `update` 4، `destroy` 4، `update.sprint` 6، `complete` 4، `comments.store` 4، `reminders.store` 4، `checklist.store` 4، `attachments.store` 4، `links.store` 4، `checklist.update` 4، `checklist.destroy` 4 | T-01، T-02، T-06 |
+| **سهير** (سبرنتات/Backlog) | 28 | `backlog.index` 2، `sprints.index` 2، `show` 4، `edit` 4، `update` 4، `activate` 4، `complete` 4، `cancel` 4 | T-01، T-02 |
+| **منة** (تقارير) | 14 | `reports.tickets/tasks/sprints` 6 + تصدير التذاكر 7 + 1 (انظر 4) | T-02، T-05 |
+| **المجموع** | **133** | | |
+
+> ملحوظة: 125 + 8 = 133 قبل تعديلي. بعده الماتريكس 132 (خلية واحدة اتشالت من التصدير).
+
+**الخطورة:** ده مش "تنظيف". خلايا T-01 هي نفسها S-01 (High): أي مسجّل (و`/register` لسه مفتوح) بيقرا كل التذاكر والمهام والمرفقات. الأولوية: T-01 تذاكر ومهام وسبرنتات، ثم T-02 (العميل)، ثم T-05/T-06.
+**حاجة تانية:** T-04 (العميل ما يتابعش بنفسه) و T-03 (مدير المشروع يشارك الرابط) فيهم خلايا قليلة بس بيغيّروا سلوك واجهة.
+
+## 3) الملفات اللي فيها `markTestIncomplete` مباشرة
+| الاختبار | الحكم | صاحب | الإجراء |
+|---|---|---|---|
+| `OpenDecisionsTest::test_task_status_follows_a_transition_map` | **قديم**. `TaskStatus::allowedTransitions` موجودة ومفروضة في `TaskService::applyStatus` وفيه `TaskStatusTransitionsTest` | آية | اتشال في `apply-nour.ps1` (S-09 اتقفل) |
+| `OpenDecisionsTest::test_reports_are_restricted_by_role` | **قديم**. قرار D-3 اتاخد، والمغطّي له خلايا `reports.*` وتصدير الماتريكس (T-05) | منة | اتشال |
+| `OpenDecisionsTest::test_the_csv_export_does_not_turn_titles_into_formulas` | **قديم**. S-04 اتصلّح (`Services\Reports\CsvRow`) وفيه `Reports/CsvFormulaTest` | منة | اتشال |
+| `OpenDecisionsTest::test_a_self_registered_account_has_limited_reach` | **فجوة حقيقية**. D-2 (دعوة فقط) اتقرر ولسه `/register` مفتوح | المشرف / بسمة | فضل، والرسالة اتحدّثت |
+| `UploadLimitsTest::test_the_total_number_of_files_on_one_item_is_capped` | **فجوة حقيقية للتذاكر**. المهام عندها `TaskAttachmentGuard` (10 ملفات و50MB مجموع) | أمل | فضل، والرسالة بقت "التذاكر بس" |
+| `UploadLimitsTest::test_the_whole_request_has_a_size_ceiling` | **فجوة حقيقية للتذاكر** (10×50MB تعدّي). المهام مغطّاة بسقف الـ50MB | أمل | فضل، والرسالة بقت "التذاكر بس" |
+
+القرار المطلوب من أمل للتذاكر: نفس قاعدة المهام (10 ملفات و50MB مجموع لكل تذكرة) أو قاعدة تانية، وبعدها أحوّل الاختبارين لحقيقيين.
+
+## 4) عيب لقيته في اختباري (اتصلّح)
+1. **اختبار التصدير كان بيخفي routes.** كان بيلف على كل routes التصدير جوه اختبار واحد لكل دور، و`markTestIncomplete` بيرمي استثناء، فأول route incomplete كان بيوقف الباقي. يعني route تقرير الإنجاز ما اتفحصش أبدًا لغير المديرين، وأي فشل فيه كان هيفضل مستخبي. الإصلاح: بجمّع الـincomplete وأبلّغ عنهم في الآخر، وأي فشل لسه بيوقف فورًا.
+2. **تقرير الإنجاز شخصي** (`UserPolicy::viewAchievement`: صاحبه أو الأدمن). الجدول كان بيفترض إنه للمديرين، فمدير المشروع كان بيطلع incomplete غلط. دلوقتي هدفه "الأدمن وصاحب التقرير (assignee في الاختبار) يعدّوا، الباقي 403" واليوم والهدف زي بعض.
+3. **اللي يتوقع:** لأن الاختبار بقى بيفحص route الإنجاز لكل الأدوار لأول مرة، ممكن يطلع **fail جديد حقيقي** (مثلاً الـassignee ما يستلمش 200 على PDF). لو حصل ابعتوه بالملف والسطر: ده اكتشاف مش خطأ في التسليم.
+
+## 5) الـrisky (1 اختبار)
+**ما قدرتش أحدده.** فحصت ملفات `tests/**` بحثًا عن دوال من غير أي assertion فلقيت صفر، فالمرجّح إنه اختبار بيسيب error handler أو output buffer، أو بيطبع. محتاج اسمه من تشغيلكم:
+```
+php vendor\bin\phpunit --display-phpunit-deprecations --display-warnings --display-incomplete --display-skipped 2>&1 | findstr /i "risky"
+```
+أو `php vendor\bin\phpunit --fail-on-risky` ويقول الاسم. ابعتوه وأحدد المسؤول.
+
+## 6) مش incomplete بس بتتحسب جنبها
+- `ConcurrencyTest` بتتخطى (skipped) على غير MySQL. الفريق شغّلها على `mohsen_test` (MySQL)، فمش في الـ139.

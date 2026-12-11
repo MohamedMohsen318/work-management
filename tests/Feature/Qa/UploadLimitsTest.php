@@ -318,7 +318,7 @@ class UploadLimitsTest extends TestCase
      */
     public function test_the_total_number_of_files_on_one_item_is_capped(): void
     {
-        $this->markTestIncomplete('Cumulative per-item limit is not built yet and the rule is undecided (per file or in total?).');
+        $this->markTestIncomplete('TICKETS only: no cumulative limit yet. Tasks have it (TaskAttachmentGuard: 10 files, 50 MB in total, TaskAttachmentLimitTest).');
     }
 
     /**
@@ -330,6 +330,6 @@ class UploadLimitsTest extends TestCase
      */
     public function test_the_whole_request_has_a_size_ceiling(): void
     {
-        $this->markTestIncomplete('Whole-request size ceiling is not built yet.');
+        $this->markTestIncomplete('TICKETS only: 10 files of 50 MB still pass validation. For tasks the 50 MB total already caps a request.');
     }
 }

@@ -52,7 +52,7 @@ class PermissionMatrixTest extends TestCase
 
         $response = $this->call($method, $url($world), $payload === null ? [] : $payload($world));
 
-        $this->assertAnswer(
+        $pending = $this->assertAnswer(
             $response,
             "{$method} {$action} as {$role}",
             PermissionActions::outcome($kind, $role),
@@ -60,6 +60,10 @@ class PermissionMatrixTest extends TestCase
             PermissionActions::ids($kind),
             $method === 'GET',
         );
+
+        if ($pending !== null) {
+            $this->markTestIncomplete($pending);
+        }
     }
 
     /** @return list<string> names of the report export routes in the route table */
@@ -98,6 +102,9 @@ class PermissionMatrixTest extends TestCase
         $world = QaWorld::build();
         $this->actingAs($world->actor($role));
 
+        // One incomplete must not hide the routes after it: collect, and report at the end (a failure still stops at once).
+        $pending = [];
+
         foreach ($names as $name) {
             $route = Route::getRoutes()->getByName($name);
             $uri = $route->uri();
@@ -121,18 +128,31 @@ class PermissionMatrixTest extends TestCase
 
             $response = $this->call('GET', '/'.ltrim($uri, '/'));
 
-            $this->assertAnswer(
+            // The achievement report is personal (UserPolicy::viewAchievement): its owner or an admin, nobody else, and
+            // the URL above is the assignee's. Today and in the target alike, so it is never "incomplete".
+            $personal = str_contains($name, 'achievement');
+            $personalAnswer = in_array($role, ['admin', 'assignee'], true) ? PermissionActions::ALLOW : PermissionActions::FORBIDDEN;
+
+            $message = $this->assertAnswer(
                 $response,
                 "GET {$name} as {$role}",
-                PermissionActions::outcome(PermissionActions::exportKind(), $role),
-                PermissionActions::legacyOutcome($role, str_contains($name, 'achievement') ? ['admin'] : ['admin', 'pm', 'creator', 'assignee', 'teammate', 'outsider', 'stakeholder']),
+                $personal ? $personalAnswer : PermissionActions::outcome(PermissionActions::exportKind(), $role),
+                $personal ? $personalAnswer : PermissionActions::legacyOutcome($role, ['admin', 'pm', 'creator', 'assignee', 'teammate', 'outsider', 'stakeholder']),
                 'T-05',
                 false,
             );
+
+            if ($message !== null) {
+                $pending[] = $message;
+            }
+        }
+
+        if ($pending !== []) {
+            $this->markTestIncomplete(implode(' | ', $pending));
         }
     }
 
-    private function assertAnswer(TestResponse $response, string $what, string $target, string $legacy, string $ids, bool $mustRender): void
+    private function assertAnswer(TestResponse $response, string $what, string $target, string $legacy, string $ids, bool $mustRender): ?string
     {
         $status = $response->getStatusCode();
         $actual = match (true) {
@@ -157,11 +177,11 @@ class PermissionMatrixTest extends TestCase
 
             $this->assertTrue(true);
 
-            return;
+            return null;
         }
 
         if ($actual === $legacy && $legacy !== $target) {
-            $this->markTestIncomplete("Waiting for {$ids}: target is {$target}, today's code still answers {$actual}. {$what}");
+            return "Waiting for {$ids}: target is {$target}, today's code still answers {$actual}. {$what}";
         }
 
         $this->fail("Target is {$target} but the answer is {$actual}. {$what}");
