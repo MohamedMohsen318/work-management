@@ -2,8 +2,8 @@
 
 إعداد: نور · 11 ديسمبر 2026 · على `composer.lock` من snapshot 0812.
 
-## النتيجة: **ما اتنفّذش، مفيش حكم**
-`composer audit` بيسأل packagist عن الثغرات، والـsandbox عندي ما بيوصّلش `repo.packagist.org` (رد 403 من الـproxy). فمقدرش أقول "مفيش ثغرات"، ولا أدوّر على مصدر تاني. **لازم الفريق يشغّله عندهم:**
+## النتيجة: **نضيف** (تشغيل الفريق، 11 ديسمبر)
+`composer audit --locked` رجّع: "No security vulnerability advisories found". ده بيغطي الثغرات المنشورة في الإصدارات المقفولة بس. التنفيذ كان عندهم لأن الـsandbox عندي ما بيوصّلش `repo.packagist.org`. الأمر (يتكرر بعد أي `composer update`):
 ```
 composer audit --locked
 composer audit --locked --format=json > audit.json

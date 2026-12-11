@@ -48,7 +48,9 @@
 2. **تقرير الإنجاز شخصي** (`UserPolicy::viewAchievement`: صاحبه أو الأدمن). الجدول كان بيفترض إنه للمديرين، فمدير المشروع كان بيطلع incomplete غلط. دلوقتي هدفه "الأدمن وصاحب التقرير (assignee في الاختبار) يعدّوا، الباقي 403" واليوم والهدف زي بعض.
 3. **اللي يتوقع:** لأن الاختبار بقى بيفحص route الإنجاز لكل الأدوار لأول مرة، ممكن يطلع **fail جديد حقيقي** (مثلاً الـassignee ما يستلمش 200 على PDF). لو حصل ابعتوه بالملف والسطر: ده اكتشاف مش خطأ في التسليم.
 
-## 5) الـrisky (1 اختبار)
+## 5) الـrisky (1 اختبار): اتحدد
+**`ComponentsGalleryConventionsTest::test_every_snippet_compiles_to_valid_php` سطر 132: "This test did not perform any assertions". إصلاحه سطر واحد، وصاحبه كريمة (مش أنا).** النص القديم تحت للتاريخ:
+
 **ما قدرتش أحدده.** فحصت ملفات `tests/**` بحثًا عن دوال من غير أي assertion فلقيت صفر، فالمرجّح إنه اختبار بيسيب error handler أو output buffer، أو بيطبع. محتاج اسمه من تشغيلكم:
 ```
 php vendor\bin\phpunit --display-phpunit-deprecations --display-warnings --display-incomplete --display-skipped 2>&1 | findstr /i "risky"
