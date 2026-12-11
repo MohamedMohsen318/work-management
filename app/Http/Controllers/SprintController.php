@@ -15,7 +15,6 @@ use App\Models\Sprint;
 use App\Models\Task;
 use App\Services\LookupService;
 use App\Services\SprintService;
-use App\Services\StatsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -24,11 +23,12 @@ class SprintController extends Controller
 {
     public function __construct(private readonly SprintService $sprints) {}
 
-    public function index(SprintFilterRequest $request, StatsService $stats, LookupService $lookups): View
+    public function index(SprintFilterRequest $request, LookupService $lookups): View
     {
         $this->authorize('viewAny', Sprint::class);
+        $user = $request->user();
 
-        $items = Sprint::query()->filter($request->filters())
+        $items = Sprint::query()->visibleTo($user)->filter($request->filters())
             ->with(['team', 'creator'])
             ->withCount([
                 'tasks',
@@ -40,11 +40,11 @@ class SprintController extends Controller
 
         return view('sprints.index', [
             'sprints' => $items,
-            'stats' => $stats->sprints(),
+            'stats' => $this->sprints->statusCounts($user),
             'filters' => $request->filters(),
-            'teams' => $lookups->teams(),
+            'teams' => $user->canManageProjects() ? $lookups->teams() : $lookups->teams()->where('id', $user->team_id)->values(),
             'statuses' => SprintStatus::cases(),
-            'blocked' => Task::query()->where('status', TaskStatus::Blocked->value)->whereNotNull('sprint_id')->with(['sprint', 'team', 'assignees'])->latest('blocked_at')->limit(8)->get(),
+            'blocked' => Task::query()->where('status', TaskStatus::Blocked->value)->whereNotNull('sprint_id')->visibleTo($user)->whereHas('sprint', fn ($s) => $s->visibleTo($user))->with(['sprint', 'team', 'assignees'])->latest('blocked_at')->limit(8)->get(),
         ]);
     }
 
@@ -62,14 +62,14 @@ class SprintController extends Controller
         return redirect()->route('sprints.show', $sprint)->with('success', __('ui.flash.sprint_created'));
     }
 
-    public function show(Sprint $sprint): View
+    public function show(Request $request, Sprint $sprint): View
     {
         $this->authorize('view', $sprint);
         $sprint->load(['team', 'creator']);
 
         return view('sprints.show', [
             'sprint' => $sprint,
-            'overview' => $this->sprints->overview($sprint),
+            'overview' => $this->sprints->overview($sprint, $request->user()),
             'preview' => $this->sprints->completionPreview($sprint),
             'modes' => CompleteSprintMode::cases(),
         ]);

@@ -17,8 +17,8 @@ class BacklogTest extends TestCase
 
     public function test_backlog_lists_only_unfinished_unscheduled_tasks(): void
     {
-        $this->signIn();
         $team = Team::factory()->create();
+        $this->signIn(null, $team);
         $sprint = Sprint::factory()->active()->create(['team_id' => $team->id]);
         Task::factory()->create(['title' => 'In backlog', 'team_id' => $team->id]);
         Task::factory()->create(['title' => 'Scheduled', 'team_id' => $team->id, 'sprint_id' => $sprint->id]);

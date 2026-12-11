@@ -20,9 +20,10 @@ class BacklogController extends Controller
     public function index(BacklogFilterRequest $request, LookupService $lookups): View
     {
         $this->authorize('viewAny', Task::class);
+        $user = $request->user();
         $filters = $request->filters();
 
-        $tasks = Task::query()->backlog()->unfinished()
+        $tasks = Task::query()->visibleTo($user)->backlog()->unfinished()
             ->filter(array_diff_key($filters, ['assignee' => 1, 'due' => 1]) + ($filters['due'] ?? null ? ['due' => $filters['due']] : []))
             ->when(($filters['assignee'] ?? null) === 'none', fn ($q) => $q->whereDoesntHave('assignees'))
             ->when(is_numeric($filters['assignee'] ?? null), fn ($q) => $q->whereHas('assignees', fn ($a) => $a->where('users.id', (int) $filters['assignee'])))
@@ -33,10 +34,10 @@ class BacklogController extends Controller
 
         return view('backlog', [
             'tasks' => $tasks,
-            'stats' => $this->backlog->stats(),
+            'stats' => $this->backlog->stats($user),
             'filters' => $filters,
             'users' => $lookups->users(),
-            'sprints' => $lookups->openSprints(),
+            'sprints' => $user->canManageProjects() ? $lookups->openSprints() : collect(),
         ]);
     }
 

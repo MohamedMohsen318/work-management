@@ -1,59 +1,66 @@
 # Handoff – سهير (السبرنتات)
 
-آخر تحديث: 11 ديسمبر 2026. المنطقة: السبرنتات. المرجع: `wm-snapshot.zip` (1251 اختبار أخضر، 7190 assertion). ما كتبتش أي migration (بادئتها المحجوزة `2026_12_11_30`).
+آخر تحديث: 11 ديسمبر 2026. المرجع: `wm-snapshot-1401.zip` (Laravel 12.77.0، 1295 اختبار، 81 incomplete). ما كتبتش migration. **ما اتشغّلش أي اختبار** (ولا `composer`)، وكل أرقام النتائج المتوقعة تحت توقع مش نتيجة.
 
-## 1) الحالة
-- **بند 7 مقفول** (أمثلة مقبولة ومرفوضة لفورم السبرنت): اتطبّق وأخضر (485 وقتها) وشاف الفريق الكارت في المتصفح بالعربي والإنجليزي.
-- **(أ) و(ب) و(د) موجودين فعلاً في الـsnapshot**: قارنت `StoreSprintRequest` و`UpdateSprintRequest` وملفاتي الثمانية بالنسخة اللي سلّمتها، وهما نفس الكود حرفياً. فمفيش تعديل على ملفات موجودة في الدفعة دي، ومفيش `apply-sprints.ps1`.
-- **اللي اتضاف دلوقتي:** `tests/Unit/SprintRequestRulesTest.php` (13 اختبار من غير داتابيز) لإن الـUnit كان ناقص. ما اتشغّلش.
-- **(ج) و(هـ) موثقين بس** لحد ما يبقى فيه route حذف سبرنت.
-- بند 8 (فلتر المسؤول في التقارير) عند منة.
+## 1) الـ28 خلية
+التريّاج (`docs/qa/incomplete-triage.md`) بيسند لي 28 خلية في الـmatrix. بعد قراءة الكود على snapshot 1401:
 
-## 2) القواعد الفعلية (من الكود في الـsnapshot)
-| الحقل | القاعدة | ملاحظة |
+| الإجراء | الأدوار (الهدف) | اللي بيحقق الهدف | الحالة |
+|---|---|---|---|
+| `backlog.index` | `client`, `client_follower` → 403 | `BacklogController::index` بيعمل `authorize('viewAny', Task::class)` و`TaskPolicy::viewAny` بترجّع `role->canWork()` (تسليم آية). في `TaskVisibilityTest` سطر 201 اختبار صريح بيأكد 403 للعميل | **أخضرين أصلاً** (2). ما احتاجوش تعديل مني |
+| `sprints.index` | `client`, `client_follower` → 403 | `SprintPolicy::viewAny` بقت `role->canWork()` | 2 |
+| `sprints.show` | `follower`, `outsider`, `client`, `client_follower` → 404 | `Sprint::resolveRouteBinding` + `visibleTo` | 4 |
+| `sprints.edit` / `update` / `activate` / `complete` / `cancel` | نفس الأربعة → 404 (لكل إجراء) | نفس الـroute binding: بيرجّع 404 قبل أي policy أو FormRequest | 20 |
+
+**المجموع 28 = 26 جداد + 2 أخضرين أصلاً.** يعني الـincomplete المتوقع ينزل من 81 لـ55 (مش 53). ما فيش خلية محتاجة قرار منتج.
+
+الخلايا اللي بتعدّي النهارده ولازم تفضل: المدير والأدمن بيشوفوا كل حاجة؛ عضو الفريق (`creator`/`assignee`/`teammate`) بيفتح السبرنت (200) ويتمنع من الإدارة بـ403 (الـpolicy ما اتغيّرتش: `update`/`complete`/`create` للمديرين بس)؛ `sprints.create/store` و`backlog.move` للمديرين بس (403 لغيرهم).
+
+## 2) إيه اللي اتغيّر (نفس نمط المهام)
+- **`Sprint::scopeVisibleTo`**: المدير والأدمن كل السبرنتات؛ العضو سبرنتات فريقه + اللي هو منشئها؛ العميل ولا واحد (`1 = 0`).
+- **`Sprint::canBeSeenBy`**: نفس القاعدة لسبرنت محمّل (بتستخدمها `SprintPolicy::view`).
+- **`Sprint::resolveRouteBinding`**: السبرنت خارج النطاق = 404 قبل الـpolicy والـFormRequest (زي `Task`). عشان كده ما اتعدّلش `UpdateSprintRequest` ولا `CompleteSprintRequest`.
+- **`SprintPolicy::viewAny`** للعميل 403؛ `view` بتستخدم `canBeSeenBy`.
+- **`SprintController`**: القايمة والعدّادات (`SprintService::statusCounts`) وفلتر الفرق وكارت "المهام المتعطلة" كلها بنفس النطاق، وتفاصيل السبرنت بتعرض المهام اللي الشخص يشوفها بس (`Task::visibleTo`).
+- **`BacklogController` و`BacklogService::stats`**: العضو يشوف مهام `Task::visibleTo` بس (فريقه + اللي أنشأها أو متعيّن عليها)، والعدّادات بنفس القاعدة، وقايمة "انقل لسبرنت" للمديرين بس.
+
+## 3) قرارين صغيرين خدتهم (مش محتاجين خلية، قابلين للتراجع)
+1. **المنشئ بيشوف سبرنته** (`created_by`) حتى من فريق تاني، زي ما طلب نمط المهام. نص S-1 في `permission-work-items.md` بيقول "فريقه فقط". عملياً العضو مش بيعمل سبرنتات (للمديرين بس)، فالأثر الوحيد هو مدير اتنزّل لعضو. لو عايزينه "فريقه فقط": شيل سطر `created_by` من `scopeVisibleTo` و`canBeSeenBy` واختبارين (`test_a_sprint_a_member_created_stays_visible...` و`test_a_member_also_sees_a_sprint_they_created`).
+2. **الـBacklog للعضو = `Task::visibleTo`** (أوسع شوية من "فريقه بس" في S-3) عشان يطابق قاعدة المهام.
+
+## 4) طلبات لأصحاب ملفات مشتركة (ما لمستهمش)
+`Sprint::visibleTo($user)` بقت جاهزة. الأماكن دي لسه بتقرا السبرنتات من غير نطاق:
+| الملف | السطر | اللي ينقص |
 |---|---|---|
-| name | required، string، 5–120، فريد في نفس الفريق | المكتمل والملغي **والمحذوف** بيحتفظ باسمه، زي الـunique في الداتابيز (خطأ validation بدل 500). نفس القاعدة في التعديل |
-| team_id | required، integer، exists:teams | الإنشاء بس. الـPolicy مش مقيّدة بفريق المستخدم |
-| goal | required، string، 15–1000 | نص عادي، بيتطبع بـ`{{ }}` |
-| status | `planned` أو `active` بس | الإنشاء بس. `active` ممكن يترفض من `SprintService` لو الفريق عنده نشط |
-| start_date / end_date | required، `date_format:Y-m-d`، والنهاية ≥ البداية | **مفيش حد أدنى ولا أقصى للمدة، ولا منع للتواريخ الماضية.** `date_format` بيتأكد إن التاريخ يرجع لنفس النص بعد التحويل، فـ`2030-02-30` و`tomorrow` و`10/03/2030` مرفوضين |
-| التداخل (إنشاء وتعديل) | مرفوض مع سبرنتات `planned` و`active` لنفس الفريق، والنهاية شاملة | المكتمل والملغي والمحذوف ومن فريق تاني مش بيتحسبوا. الخطأ على `start_date`. في التعديل: السبرنت نفسه مستثنى، والسبرنت المغلق بيرجّع رسالة "مغلق" مش خطأ تداخل، والتواريخ اللي ما اتغيرتش مش بتتفحص تاني |
+| `Services/SearchService.php` | 58 | `Sprint::query()->visibleTo($actor)->filter(...)`: العميل خلاص مش بيشوف مجموعة السبرنتات (من `viewAny`)، بس العضو لسه بيلاقي سبرنتات فرق تانية في البحث. نفس الملاحظة على مجموعتي التذاكر والمهام لو لسه |
+| `Services/LookupService.php` `openSprints()` | 35–37 | بتغذّي فورم المهام (`TaskController` ×3) و`StalledTaskController`: العضو بيشوف سبرنتات كل الفرق في القايمة. محتاجة `?User $viewer` أو استدعاء `->visibleTo()` من المستدعي (`TaskService` بيرفض سبرنت فريق تاني على أي حال) |
+| `Services/OverviewService.php` | 115 | كارت السبرنت النشط في الملخص |
+| `Http/Controllers/ReportController.php` | 95 + `ReportService` | قايمة السبرنتات في فلاتر التقارير (بند M-1 لمنة) |
+| `Services/StatsService.php` `sprints()` | 68–73 | بقت من غير مستدعي بعد تعديلي، ممكن تتشال |
+| `resources/views/layouts/app.blade.php` | 18–19 | روابط السبرنتات والـBacklog لسه ظاهرة للعميل (بتودّيه على 403) |
+| `resources/views/tasks/show.blade.php` | كارت السبرنت | العضو المعيّن من فريق تاني بيشوف لينك سبرنت بيرجّع 404 |
 
-ما فيش حقل "تكرار" ولا حد 42 يوم ولا حد 12 تكرار في الكود. فهمت "التكرار" على إنه تكرار الاسم وغطّيته.
+## 5) الاختبارات
+**جديدة:** `tests/Feature/SprintScopeTest.php` (15): قايمة وعدّادات وفلتر الفريق، كارت المتعطلة، فتح سبرنت الفريق/فريق تاني (404)، 404 الجهول = 404 غير الموجود، سبرنت أنشأه العضو، مهام صفحة السبرنت، العميل (403/404 + البحث)، الـBacklog (النطاق والعدّادات وأهداف النقل)، إدارة السبرنت (403 للفريق، 404 لفريق تاني والعميل، لكل الإجراءات الخمسة)، المديرين. `tests/Unit/SprintPolicyTest.php` (6): الـpolicy والـscope بدون داتابيز.
 
-## 3) الاختبارات بتاعتي
-| الملف | بيغطي |
-|---|---|
-| `tests/Feature/SprintFormExamplesTest.php` | 62 مثال على route الإنشاء الحقيقي + تغطية كل حقل في `rules()` + الترجمة + ظهور الكارت بالعربي والإنجليزي وغيابه من فورم التعديل |
-| `tests/Feature/SprintUpdateRulesTest.php` | 12 اختبار: تداخل التعديل (يوم مشترك، متجاور، نشط، تمديد نشط، السبرنت مع نفسه، مكتمل/فريق تاني/محذوف، تداخل قديم، سبرنت مغلق)، صيغة التاريخ، اسم محذوف |
-| `tests/Unit/SprintRequestRulesTest.php` (جديد) | 13 اختبار من غير داتابيز: صيغة التاريخ (13 حالة) في الإنشاء والتعديل، حدود الاسم والهدف، حالات الإنشاء، إن التعديل مفيهوش `team_id` ولا `status`، **إن قواعد الاسم والهدف والتاريخين متطابقة بين الإنشاء والتعديل**، وإن unique الاسم مفيهوش `deleted_at` |
-| `tests/Unit/SprintExamplesLanguageTest.php` | تطابق مفاتيح وplaceholders بين en وar |
-
-## 4) اللي لقيته في الكود
-قاعدة "سبرنت نشط واحد لكل فريق" سليمة (unique على `active_team_id` + observer + lock + اختبارات). ما غيّرتش فيها.
-
-| # | الملاحظة | الحالة |
-|---|---|---|
-| أ | فحص تداخل في التعديل | **موجود** |
-| ب | unique الاسم بيشمل المحذوف زي الـDB | **موجود** (من غير migration) |
-| د | `date_format:Y-m-d` | **موجود**. رسالة الخطأ هي الافتراضية من `validation.php` لإن `requests.php` مشترك |
-| ج | حذف (soft) سبرنت نشط مش بيصفّر `active_team_id`، فالفريق يفضل محجوز | **موثق بس.** الحل: تعديل صغير في `SprintObserver::deleted` لما يتضاف حذف |
-| هـ | التفعيل مش بيفحص التواريخ، والـPolicy مش مقيّدة بالفريق | **موثق بس** (قرار منتج) |
-
-بعد (ب) الاسم بيفضل محجوز للأبد لو السبرنت اتحذف. لو اتضاف حذف وعايزين الاسم يتحرر: عمود nullable `name_key` بيحافظ عليه الـobserver (يساوي الاسم وهو مش محذوف، وNULL غير كده) مع unique على `(team_id, name_key)` وإسقاط الـunique القديم. هتتبعت migration مكتوبة قبل ما تتطبّق.
-
-## 5) بنود Nour لسهير: لسه ما اتبدأتش
-في `docs/qa/permission-work-items.md` (قسم "سهير"): S-1 نطاق الفريق في `sprints.index` و`sprints.show`، S-2 العميل (403 و404)، S-3 `backlog.index` وصلاحيات إنشاء وتعديل وتفعيل وإقفال وإلغاء السبرنت (404 خارج الفريق و403 لعضو الفريق)، S-4 رفض تغيير `sprint_id` من `tasks.update` لغير المدير (بالتنسيق مع آية). **مش جزء من الطلب الحالي**، فما لمستها، ومستنية تكليف.
+**قديمة اتغيّرت (لإن السلوك القديم ما بقاش هو المتفق عليه):**
+- `SprintTest::test_team_members_and_stakeholders_cannot_manage_sprints`: كان بيدخل كل مستخدم بفريق عشوائي وبيتوقع 200 للقايمة و403 للإدارة. دلوقتي عضو فريق السبرنت 403، والعميل 403 على القايمة و404 على `complete`/`cancel`.
+- `BacklogTest::test_backlog_lists_only_unfinished_unscheduled_tasks`: العضو بقى في نفس فريق المهام.
+- `SearchSprintsTest::test_it_finds_sprints_by_name_or_team_name_and_counts_them`: بقى بيدخل كمدير مشروع (العميل مالوش سبرنتات في البحث).
 
 ## 6) اللي ما اتأكدش
-- ما اتشغّلش `phpunit` ولا `composer`. `SprintRequestRulesTest` جديد وما اتجرّبش، المتوقع بعده 1251 + 13 = 1264 لو الـ1251 شاملة ملفاتي.
-- افتراضات في الـUnit الجديد: `date_format` بيرفض `2029-02-29` و`2030-13-01`، وتحويل `(string)` لقاعدة `Unique` بيطلع فيه `team_id` وما فيهوش `deleted_at`.
+- كل الاختبارات الجديدة والقديمة المعدّلة ما اتشغّلتش. المتوقع: الـ26 خلية تخضر والـincomplete 81 → 55، وما فيش fail جديد.
+- افتراض: `SubstituteBindings` بتشتغل بعد `auth` (نفس ما بتعتمد عليه `Task`)، فـ`Auth::user()` موجود وقت الـbinding.
+- افتراض: `when($viewer, ...)` على علاقة `tasks()` بيمرّر الـscope للـbuilder (نفس استخدام `TaskInsightService`).
 - `composer lint` و`composer analyse` ما اتشغلوش.
 
-## 7) خطوات التشغيل عندكم
-1. فك الزيب على جذر المشروع (ملفين: `SprintRequestRulesTest` وهذا الـhandoff).
-2. `powershell -ExecutionPolicy Bypass -File .\apply-sprints-status.ps1` (بيحدّث سطري في `docs/status.md` وبس، بيطابق مرة واحدة وإلا يوقف).
-3. `php vendor\bin\phpunit --filter "SprintRequestRulesTest|SprintUpdateRulesTest|SprintFormExamplesTest|SprintExamplesLanguageTest"` وبعدها الكل.
+## 7) خطوات التشغيل
+1. فك الزيب على جذر المشروع (3 ملفات جديدة).
+2. `powershell -ExecutionPolicy Bypass -File .\apply-soheir.ps1 -DryRun` وبعدها من غير `-DryRun`. بيعدّل 9 ملفات (20 تعديل)، وبيوقف قبل أي كتابة لو أي تعديل ما طابقش.
+3. `powershell -ExecutionPolicy Bypass -File .\apply-soheir-status.ps1 -DryRun` وبعدها من غير `-DryRun`.
+4. `php vendor\bin\phpunit --filter "SprintScopeTest|SprintPolicyTest|SprintTest|BacklogTest|SearchSprintsTest"` ثم `php vendor\bin\phpunit --group matrix` ثم الكل.
 
-## 8) نقطة الوقوف
-مستنية نتيجة `SprintRequestRulesTest`. بعدها: أمثلة فورم التعديل (فحص التداخل موجود دلوقتي، بس لازم نستبعد حقلي الفريق والحالة)، و(ج) و(هـ) لما يبقى فيه حذف سبرنت، وبنود Nour لو اتكلّفت بيها.
+## 8) القواعد والأمثلة (من الدفعات اللي فاتت، لسه سارية)
+- unique الاسم بيشمل المحذوف، والتاريخين `date_format:Y-m-d`، وفحص التداخل في الإنشاء والتعديل. الأمثلة المقبولة والمرفوضة: `SprintFormExamplesTest` و`SprintRequestRulesTest`.
+- (ج) حذف soft لسبرنت نشط مش بيصفّر `active_team_id`، و(هـ) التفعيل مش بيفحص التواريخ: موثقين لحد ما يبقى فيه route حذف.
+- أفكار مؤجلة: أمثلة فورم التعديل.

@@ -59,13 +59,15 @@ class BacklogService
     }
 
     /** @return array{total:int,critical:int,unassigned:int,overdue:int} */
-    public function stats(): array
+    public function stats(?User $viewer = null): array
     {
+        $backlog = fn () => Task::query()->when($viewer, fn ($q, User $v) => $q->visibleTo($v))->backlog();
+
         return [
-            'total' => Task::query()->backlog()->unfinished()->count(),
-            'critical' => Task::query()->backlog()->unfinished()->whereIn('priority', [Priority::Critical->value])->count(),
-            'unassigned' => Task::query()->backlog()->unfinished()->whereDoesntHave('assignees')->count(),
-            'overdue' => Task::query()->backlog()->overdue()->count(),
+            'total' => $backlog()->unfinished()->count(),
+            'critical' => $backlog()->unfinished()->whereIn('priority', [Priority::Critical->value])->count(),
+            'unassigned' => $backlog()->unfinished()->whereDoesntHave('assignees')->count(),
+            'overdue' => $backlog()->overdue()->count(),
         ];
     }
 }

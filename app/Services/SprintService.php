@@ -197,13 +197,25 @@ class SprintService
     }
 
     /**
+     * Sprints per status inside the viewer's scope (the cards of the sprints list).
+     *
+     * @return array<string, int>
+     */
+    public function statusCounts(User $viewer): array
+    {
+        $counts = Sprint::query()->visibleTo($viewer)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+
+        return collect(SprintStatus::cases())->mapWithKeys(fn (SprintStatus $s): array => [$s->value => (int) ($counts[$s->value] ?? 0)])->all();
+    }
+
+    /**
      * Numbers and lists behind the sprint details page.
      *
      * @return array<string, mixed>
      */
-    public function overview(Sprint $sprint): array
+    public function overview(Sprint $sprint, ?User $viewer = null): array
     {
-        $tasks = $sprint->tasks()->with(['assignees', 'checklistItems'])->orderBy('id')->get();
+        $tasks = $sprint->tasks()->when($viewer, fn ($q, User $v) => $q->visibleTo($v))->with(['assignees', 'checklistItems'])->orderBy('id')->get();
         $total = $tasks->count();
         $count = fn (TaskStatus $s): int => $tasks->where('status', $s)->count();
         $done = $count(TaskStatus::Completed);

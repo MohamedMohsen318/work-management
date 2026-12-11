@@ -18,7 +18,7 @@ class SearchSprintsTest extends TestCase
 
     public function test_it_finds_sprints_by_name_or_team_name_and_counts_them(): void
     {
-        $this->signIn('stakeholder');
+        $this->signIn('projectManager');
         $team = Team::factory()->create(['name' => 'Zephyr squad']);
         Sprint::factory()->create(['name' => 'Release train']);
         Sprint::factory()->create(['name' => 'Hardening', 'team_id' => $team->id]);

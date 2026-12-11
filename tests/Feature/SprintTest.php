@@ -199,14 +199,21 @@ class SprintTest extends TestCase
     {
         $sprint = Sprint::factory()->active()->create(['team_id' => $this->team->id]);
 
-        foreach ([null, 'stakeholder'] as $state) {
-            $this->actingAs($this->makeUser($state));
-            $this->get(route('sprints.index'))->assertOk();
-            $this->get(route('sprints.create'))->assertForbidden();
-            $this->post(route('sprints.store'), $this->payload())->assertForbidden();
-            $this->post(route('sprints.complete', $sprint), ['mode' => 'backlog'])->assertForbidden();
-            $this->post(route('sprints.cancel', $sprint))->assertForbidden();
-        }
+        // A member of the sprint's team sees it but may not manage it: 403.
+        $this->actingAs($this->makeUser(null, $this->team));
+        $this->get(route('sprints.index'))->assertOk();
+        $this->get(route('sprints.create'))->assertForbidden();
+        $this->post(route('sprints.store'), $this->payload())->assertForbidden();
+        $this->post(route('sprints.complete', $sprint), ['mode' => 'backlog'])->assertForbidden();
+        $this->post(route('sprints.cancel', $sprint))->assertForbidden();
+
+        // A client has no sprints area: the list is 403 and an existing sprint reads as missing (T-02).
+        $this->actingAs($this->makeUser('stakeholder', $this->team));
+        $this->get(route('sprints.index'))->assertForbidden();
+        $this->get(route('sprints.create'))->assertForbidden();
+        $this->post(route('sprints.store'), $this->payload())->assertForbidden();
+        $this->post(route('sprints.complete', $sprint), ['mode' => 'backlog'])->assertNotFound();
+        $this->post(route('sprints.cancel', $sprint))->assertNotFound();
     }
 
     public function test_closed_sprints_cannot_be_edited(): void
