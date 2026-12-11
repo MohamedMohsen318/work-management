@@ -5,7 +5,6 @@
 @section('content')
 @php($done = $task->checklistItems->where('is_done', true)->count())
 @php($total = $task->checklistItems->count())
-@php($canEdit = auth()->user()->can('update', $task))
 <div class="flex flex-wrap items-center justify-between gap-3">
     <h1 class="flex items-center gap-3 text-2xl md:text-3xl font-bold text-brand-900"><span class="rounded-xl bg-lime-soft px-3 py-1 text-sm font-semibold">{{ $task->reference }}</span>{{ $task->title }}</h1>
     <div class="flex flex-wrap gap-2" x-data>
@@ -93,7 +92,7 @@
         <x-field name="priority" :label="__('ui.common.priority')" required><select name="priority" id="priority" class="input" @disabled(! $canEdit)>@foreach ($priorities as $p)<option value="{{ $p->value }}" @selected(old('priority', $task->priority->value) === $p->value)>{{ $p->label() }}</option>@endforeach</select></x-field>
         <x-field name="due_date" :label="__('ui.common.due_date')"><input type="date" name="due_date" id="due_date" value="{{ old('due_date', $task->due_date?->toDateString()) }}" class="input" @disabled(! $canEdit)></x-field>
         <x-field name="team_id" :label="__('ui.common.team')"><select name="team_id" id="team_id" class="input" @disabled(! $canEdit)>@foreach ($teams as $t)<option value="{{ $t->id }}" @selected(old('team_id', $task->team_id) == $t->id)>{{ $t->name }}</option>@endforeach</select></x-field>
-        <x-field name="sprint_id" :label="__('ui.nav.sprints')" :hint="__('ui.tasks.sprint_hint')"><select name="sprint_id" id="sprint_id" class="input" @disabled(! $canEdit || ! auth()->user()->canManageProjects())><option value="">{{ __('ui.nav.backlog') }}</option>@foreach ($sprints as $s)<option value="{{ $s->id }}" @selected(old('sprint_id', $task->sprint_id) == $s->id)>{{ $s->name }}</option>@endforeach</select></x-field>
+        <x-field name="sprint_id" :label="__('ui.nav.sprints')" :hint="__('ui.tasks.sprint_hint')"><select name="sprint_id" id="sprint_id" class="input" @disabled(! $canEdit || ! $canPlan)><option value="">{{ __('ui.nav.backlog') }}</option>@foreach ($sprints as $s)<option value="{{ $s->id }}" @selected(old('sprint_id', $task->sprint_id) == $s->id)>{{ $s->name }}</option>@endforeach</select></x-field>
         @if ($canEdit)<div class="flex gap-2 pt-3 border-t"><button class="btn-primary">{{ __('ui.common.save') }}</button><a href="{{ route('tasks.show', $task) }}" class="btn-outline">{{ __('ui.common.cancel') }}</a></div>@endif
     </form>
 </div>

@@ -1,10 +1,7 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Http\Controllers;
 
-use App\Enums\TaskStatus;
 use App\Http\Requests\MoveStalledTaskRequest;
 use App\Models\Sprint;
 use App\Models\Task;
@@ -16,21 +13,19 @@ use Illuminate\View\View;
 /** "Stalled" = a blocked task that sits inside a sprint. */
 class StalledTaskController extends Controller
 {
-    public function __construct(private readonly TaskService $tasks) {}
+    public function __construct(
+        protected readonly TaskService $tasks,
+        protected readonly LookupService $lookups,
+    ) {}
 
-    public function index(LookupService $lookups): View
+    public function index(): View
     {
         $this->authorize('viewAny', Task::class);
 
-        $tasks = Task::query()
-            ->visibleTo(auth()->user())
-            ->where('status', TaskStatus::Blocked->value)
-            ->whereNotNull('sprint_id')
-            ->with(['sprint', 'team', 'assignees'])
-            ->oldest('blocked_at')
-            ->paginate(15);
-
-        return view('tasks.stalled', ['tasks' => $tasks, 'sprints' => $lookups->openSprints()]);
+        return view('tasks.stalled', [
+            'tasks' => $this->tasks->stalled(auth()->user()),
+            'sprints' => $this->lookups->openSprints(),
+        ]);
     }
 
     public function move(MoveStalledTaskRequest $request, Task $task): RedirectResponse

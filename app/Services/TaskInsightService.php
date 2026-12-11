@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Services;
 
 use App\Enums\Priority;
@@ -54,7 +52,7 @@ class TaskInsightService
     }
 
     /** @param Builder<Task> $query @return Builder<Task> */
-    private function scoped(Builder $query): Builder
+    protected function scoped(Builder $query): Builder
     {
         return $this->viewer === null ? $query : $query->visibleTo($this->viewer);
     }
@@ -170,13 +168,13 @@ class TaskInsightService
     }
 
     /** Open tasks that are real commitments: not finished and not drafts. @return Builder<Task> */
-    private function committed(): Builder
+    protected function committed(): Builder
     {
         return $this->scoped(Task::query())->whereNotIn('status', $this->notCommitted());
     }
 
     /** @return list<string> */
-    private function notCommitted(): array
+    protected function notCommitted(): array
     {
         return [TaskStatus::Draft->value, TaskStatus::Completed->value, TaskStatus::Cancelled->value];
     }

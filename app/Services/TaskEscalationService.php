@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Services;
 
 use App\Enums\ActivityEvent;
@@ -77,7 +75,7 @@ class TaskEscalationService
     }
 
     /** Tasks that are no longer overdue start from level 0 again. */
-    private function resetRecovered(CarbonInterface $today): int
+    protected function resetRecovered(CarbonInterface $today): int
     {
         return Task::query()
             ->where('escalation_level', '>', 0)
@@ -90,7 +88,7 @@ class TaskEscalationService
     }
 
     /** @return bool|null null = nothing done, true = escalated and priority raised, false = escalated only */
-    private function escalate(Task $candidate, CarbonInterface $today): ?bool
+    protected function escalate(Task $candidate, CarbonInterface $today): ?bool
     {
         $notify = null;
 
@@ -138,7 +136,7 @@ class TaskEscalationService
         return $raised;
     }
 
-    private function oneStepUp(Priority $priority): Priority
+    protected function oneStepUp(Priority $priority): Priority
     {
         return match ($priority) {
             Priority::Low => Priority::Medium,
@@ -147,7 +145,7 @@ class TaskEscalationService
         };
     }
 
-    private function notify(Task $task, int $level, int $days, Priority $priority): void
+    protected function notify(Task $task, int $level, int $days, Priority $priority): void
     {
         $this->notifications->notify($this->audience($task, $level), new WorkItemNotification(
             type: $level === 2 ? NotificationType::PriorityChanged : NotificationType::ReminderDue,
@@ -165,7 +163,7 @@ class TaskEscalationService
     }
 
     /** @return Collection<int, User> */
-    private function audience(Task $task, int $level): Collection
+    protected function audience(Task $task, int $level): Collection
     {
         $users = $task->assignees()->get();
 

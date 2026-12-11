@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Services;
 
 use App\Enums\TaskStatus;
@@ -42,7 +40,7 @@ class TaskStatsService
     }
 
     /** @return array{value:int, delta:?string} */
-    private function card(int $value, int $previous): array
+    protected function card(int $value, int $previous): array
     {
         return ['value' => $value, 'delta' => Percent::change($value, $previous, 0)];
     }

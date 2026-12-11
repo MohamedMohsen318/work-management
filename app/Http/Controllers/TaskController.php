@@ -1,11 +1,8 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Http\Controllers;
 
 use App\Enums\Priority;
-use App\Enums\TaskStatus;
 use App\Http\Requests\StoreReminderRequest;
 use App\Http\Requests\StoreTaskRequest;
 use App\Http\Requests\TaskFilterRequest;
@@ -13,7 +10,6 @@ use App\Http\Requests\UpdateTaskRequest;
 use App\Models\Task;
 use App\Services\LookupService;
 use App\Services\ReminderService;
-use App\Services\StatsService;
 use App\Services\TaskService;
 use App\Services\TaskStatsService;
 use Carbon\Carbon;
@@ -23,38 +19,34 @@ use Illuminate\View\View;
 
 class TaskController extends Controller
 {
-    public function __construct(private readonly TaskService $tasks) {}
+    public function __construct(
+        protected readonly TaskService $tasks,
+        protected readonly TaskStatsService $stats,
+        protected readonly LookupService $lookups,
+        protected readonly ReminderService $reminders,
+    ) {}
 
-    public function index(TaskFilterRequest $request, StatsService $stats, LookupService $lookups): View
+    public function index(TaskFilterRequest $request): View
     {
         $this->authorize('viewAny', Task::class);
 
-        $items = Task::query()
-            ->visibleTo($request->user())
-            ->filter($request->filters())
-            ->with(['sprint', 'assignees', 'checklistItems'])
-            ->latest('updated_at')->latest('id')
-            ->paginate(10)->withQueryString();
-
         return view('tasks.index', [
-            'tasks' => $items,
-            'stats' => app(TaskStatsService::class)->for($request->user()),
+            'tasks' => $this->tasks->paginate($request->user(), $request->filters()),
+            'stats' => $this->stats->for($request->user()),
             'filters' => $request->filters(),
-            'users' => $lookups->users(),
-            'sprints' => $lookups->openSprints(),
-            'priorities' => Priority::cases(),
-            'statuses' => TaskStatus::cases(),
+            'users' => $this->lookups->users(),
+            'sprints' => $this->lookups->openSprints(),
         ]);
     }
 
-    public function create(Request $request, LookupService $lookups): View
+    public function create(Request $request): View
     {
         $this->authorize('create', Task::class);
 
         return view('tasks.create', [
-            'teams' => $lookups->teams(),
-            'users' => $lookups->users(),
-            'sprints' => $lookups->openSprints(),
+            'teams' => $this->lookups->teams(),
+            'users' => $this->lookups->users(),
+            'sprints' => $this->lookups->openSprints(),
             'priorities' => Priority::cases(),
             'defaultTeam' => $request->user()->team_id,
         ]);
@@ -67,7 +59,7 @@ class TaskController extends Controller
         return redirect()->route('tasks.show', $task)->with('success', __('ui.flash.task_created', ['reference' => $task->reference]));
     }
 
-    public function show(Task $task, LookupService $lookups): View
+    public function show(Request $request, Task $task): View
     {
         $this->authorize('view', $task);
 
@@ -75,11 +67,13 @@ class TaskController extends Controller
 
         return view('tasks.show', [
             'task' => $task,
-            'users' => $lookups->users(),
-            'teams' => $lookups->teams(),
-            'sprints' => $lookups->openSprints()->where('team_id', $task->team_id),
+            'users' => $this->lookups->users(),
+            'teams' => $this->lookups->teams(),
+            'sprints' => $this->lookups->openSprints()->where('team_id', $task->team_id),
             'priorities' => Priority::cases(),
             'statuses' => [$task->status, ...$task->status->allowedTransitions()],
+            'canEdit' => $request->user()->can('update', $task),
+            'canPlan' => $request->user()->canManageProjects(),
         ]);
     }
 
@@ -106,9 +100,9 @@ class TaskController extends Controller
         return redirect()->route('tasks.index')->with('success', __('ui.flash.deleted'));
     }
 
-    public function remind(StoreReminderRequest $request, Task $task, ReminderService $reminders): RedirectResponse
+    public function remind(StoreReminderRequest $request, Task $task): RedirectResponse
     {
-        $reminders->create($task, $request->validated('user_ids'), Carbon::parse($request->validated('remind_at')), $request->validated('message'), $request->user());
+        $this->reminders->create($task, $request->validated('user_ids'), Carbon::parse($request->validated('remind_at')), $request->validated('message'), $request->user());
 
         return back()->with('success', __('ui.flash.reminder_created'));
     }

@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Services;
 
 use App\Enums\ActivityEvent;
@@ -18,6 +16,7 @@ use App\Models\Sprint;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\RichText;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -27,11 +26,26 @@ use Throwable;
 class TaskService
 {
     public function __construct(
-        private readonly ActivityLogService $activity,
-        private readonly AttachmentService $attachments,
-        private readonly LinkService $links,
-        private readonly SprintService $sprints,
+        protected readonly ActivityLogService $activity,
+        protected readonly AttachmentService $attachments,
+        protected readonly LinkService $links,
+        protected readonly SprintService $sprints,
     ) {}
+
+    /**
+     * The tasks list: only the rows the viewer may see, with the filters of the query string applied.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function paginate(User $viewer, array $filters, int $perPage = 10): LengthAwarePaginator
+    {
+        return Task::query()
+            ->visibleTo($viewer)
+            ->filter($filters)
+            ->with(['sprint', 'assignees', 'checklistItems'])
+            ->latest('updated_at')->latest('id')
+            ->paginate($perPage)->withQueryString();
+    }
 
     /**
      * @param  array<string, mixed>  $data  title, description, priority, team_id, sprint_id, ticket_id, due_date, assignee_ids, checklist (list of titles), links
@@ -208,12 +222,24 @@ class TaskService
         });
     }
 
+    /** Blocked tasks that sit inside a sprint, oldest stall first (the "stalled" screen). */
+    public function stalled(User $viewer, int $perPage = 15): LengthAwarePaginator
+    {
+        return Task::query()
+            ->visibleTo($viewer)
+            ->where('status', TaskStatus::Blocked->value)
+            ->whereNotNull('sprint_id')
+            ->with(['sprint', 'team', 'assignees'])
+            ->oldest('blocked_at')
+            ->paginate($perPage);
+    }
+
     public function delete(Task $task): void
     {
         DB::transaction(fn () => $task->delete());
     }
 
-    private function applyStatus(Task $task, TaskStatus $to, ?string $blockedReason, User $actor): void
+    protected function applyStatus(Task $task, TaskStatus $to, ?string $blockedReason, User $actor): void
     {
         $from = $task->status;
 
@@ -249,7 +275,7 @@ class TaskService
      *
      * @return array{assignees?: list<array{id: int, name: string}>}
      */
-    private function completionSnapshot(Task $task, TaskStatus $to): array
+    protected function completionSnapshot(Task $task, TaskStatus $to): array
     {
         if ($to !== TaskStatus::Completed) {
             return [];
@@ -259,8 +285,7 @@ class TaskService
             ->map(static fn (User $u): array => ['id' => (int) $u->id, 'name' => (string) $u->name])->values()->all()];
     }
 
-
-    private function sprintFor(mixed $sprintId, int $teamId, string $reference): ?Sprint
+    protected function sprintFor(mixed $sprintId, int $teamId, string $reference): ?Sprint
     {
         if ($sprintId === null || $sprintId === '') {
             return null;
@@ -273,7 +298,7 @@ class TaskService
     }
 
     /** @param list<int|string> $ids */
-    private function syncAssignees(Task $task, array $ids, User $actor): void
+    protected function syncAssignees(Task $task, array $ids, User $actor): void
     {
         $changes = $task->assignees()->sync($ids);
 
@@ -296,7 +321,7 @@ class TaskService
      *
      * @param  list<array{id?: int|string|null, title?: string|null, is_done?: mixed}>  $items
      */
-    private function syncChecklist(Task $task, array $items, User $actor): void
+    protected function syncChecklist(Task $task, array $items, User $actor): void
     {
         $existing = $task->checklistItems()->get()->keyBy('id');
         $keep = [];
