@@ -15,6 +15,6 @@ class BacklogCard extends Component
 
     public function render(): View
     {
-        return view('components.tasks.backlog-card', ['stats' => $this->insights->backlogCard()]);
+        return view('components.tasks.backlog-card', ['stats' => $this->insights->forViewer(auth()->user())->backlogCard()]);
     }
 }

@@ -154,8 +154,8 @@ class DraftTaskTest extends TestCase
 
     public function test_drafts_can_be_filtered_in_the_task_list(): void
     {
-        $this->signIn();
         $team = Team::factory()->create();
+        $this->signIn(team: $team); // a member only sees the tasks of their own team
         Task::factory()->status(TaskStatus::Draft)->create(['title' => 'Only an idea', 'team_id' => $team->id]);
         Task::factory()->create(['title' => 'Committed work', 'team_id' => $team->id]);
 

@@ -114,8 +114,8 @@ class TaskTest extends TestCase
 
     public function test_only_involved_members_can_change_a_task(): void
     {
-        $this->signIn();
-        $task = Task::factory()->create();
+        $user = $this->signIn();
+        $task = Task::factory()->create(['team_id' => $user->team_id]); // same team: visible, but not involved => 403 (another team would be 404)
 
         $this->put(route('tasks.update', $task), ['title' => 'x'])->assertForbidden();
         $this->post(route('tasks.checklist.store', $task), ['title' => 'x'])->assertForbidden();
@@ -146,8 +146,8 @@ class TaskTest extends TestCase
 
     public function test_task_list_filters_by_sprint_backlog_and_assignee(): void
     {
-        $this->signIn();
         $team = Team::factory()->create();
+        $this->signIn(team: $team); // a member only sees the tasks of their own team
         $sprint = Sprint::factory()->active()->create(['team_id' => $team->id]);
         $inSprint = Task::factory()->create(['title' => 'Sprint work', 'team_id' => $team->id, 'sprint_id' => $sprint->id]);
         Task::factory()->create(['title' => 'Backlog work', 'team_id' => $team->id]);

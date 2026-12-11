@@ -1,9 +1,9 @@
-﻿حالة الفريق
+حالة الفريق
 آخر تحديث: 11 ديسمبر 2026
 
 الحساب | المنطقة | الحالة | المستني
 أمل | التذاكر | بند 2 (Draft وArchived) اتكتب وبانتظار تشغيل phpunit، وبعده بند 3 | تشغيل phpunit عندكم وترجمة الحالتين
-آية | المهام | اتسلّمت 5 زيبات (item6 وitem5 وescalation وattachments وcompletion) والكود كله ما اتشغّلش عندي. محتاجة نتيجة phpunit عندكم (docs/handoff/tasks.md) | تسجيل routes/tasks.php وترجمة draft ونتيجة الاختبارات
+آية | المهام | بنود Y-1 وY-2 وY-3 اتكتبت (52 خلية في مصفوفة الصلاحيات) وما اتشغّلتش عندي: نطاق المهام بالفريق والمشاركة (404 برا النطاق، 403 جوه، العميل برا)، وsprint_id للمديرين بس. السجل في docs/handoff/tasks.md | تشغيل php vendor\bin\\phpunit --group matrix عندكم وإرجاع أي fail
 سهير | السبرنتات | بند 7 مقفول (485 أخضر). (أ) و(ب) و(د) موجودين في الـsnapshot ومغطّيين باختبارات Feature، وأضفت SprintRequestRulesTest (Unit، 13 اختبار) وما اتشغّلش. (ج) و(هـ) موثقين لحد ما يبقى فيه حذف سبرنت. بنود Nour (S-1 لـS-4) لسه ما اتبدأتش. التفاصيل: docs/handoff/sprints.md | نتيجة phpunit لـSprintRequestRulesTest، وتكليف بنود Nour لو مطلوبة
 منة | التقارير والتصدير | بند 12 و8 و13 أخضر (525 اختبار)، بند 9 مكتوب | تشغيل phpunit لبند 9
 كريمة | Components | معرض المكوّنات (/components) جاهز للمراجعة، الاختبارات لسه ما اتشغّلتش | تسجيل routes/components.php في bootstrap/app.php وتشغيل phpunit

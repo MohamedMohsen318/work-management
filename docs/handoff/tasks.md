@@ -51,6 +51,18 @@ Draft: بيتحسب في كارت الـBacklog لوحده (`drafts`) ومش د�
 - لو `update()` اتبعت فيه `status=Completed` مع `assignee_ids` مع بعض، الـsnapshot بياخد المسؤولين قبل الـsync.
 - تعذّر التأكد من السكربتات بـPowerShell هنا (مفيش `pwsh`)؛ اتأكدت منها عبر نسخة Python بتطبق نفس التعديلات على شجرة نضيفة وبتتأكد من التطابق مرة واحدة.
 
+## صلاحيات المهام: خلايا المصفوفة الـ52 (Y-1 وY-2 وY-3)
+**الحالة:** مكتوب ومتأكد منه بالقراءة و`php -l` بس. ما اتشغّلش عندي (مفيش vendor/MySQL).
+
+- **القاعدة (مكان واحد):** `Task::scopeVisibleTo($user)` و`Task::canBeSeenBy($user)`. أدمن/مدير: الكل. عضو: فريقه + اللي هو منشئه أو مسؤول عنه (مفيش متابعين للمهام). عميل (`stakeholder`): ولا مهمة. اختبار بيتأكد إن الاتنين دايمًا متفقين.
+- **404 خارج النطاق:** `Task::resolveRouteBinding` بيطبّق القاعدة على أي route فيه `{task}` (show، update، destroy، complete، comments، reminders، checklist، attachments، links، وكمان `tasks.stalled.move`). نفس الحاجة لـ`ChecklistItem` (`{item}`). الـ404 بييجي قبل الـPolicy وقبل الـFormRequest فمفيش تسريب.
+- **403 داخل النطاق:** `TaskPolicy` زي ما هو (تعديل: منشئ/مسؤول/مدير، حذف: مدير). `viewAny` بقت `canWork()` فالعميل بياخد 403 على `tasks.index` والـworkload والـstalled، **و`backlog.index`** (ده من خلايا سهير S-2، بتخضر لوحدها). `view` و`comment` و`remind` بقوا بيعتمدوا على `canBeSeenBy`.
+- **على الاستعلام مش على الصفحة:** `tasks.index` (الصفوف والفلاتر)، العدادات (`TaskStatsService` الجديدة بدل `StatsService::tasks()` في الصفحة دي بس)، كارت الـBacklog وكارت الصحة وجدول التوزيع (`TaskInsightService::forViewer($user)`)، وقايمة المتوقفة.
+- **Y-3 (T-06):** `UpdateTaskRequest::authorize` بيرفض (403) لو غير المدير بعت `sprint_id` مختلف عن اللي في المهمة (بما فيها الإخراج للـBacklog). باقي الحقول مسموحة، وإرسال نفس السبرنت مسموح. الـselect في صفحة المهمة بقى `disabled` لغير المديرين.
+- **إصلاح باج لقيته:** `UpdateTaskRequest::prepareForValidation` كان بيدمج `sprint_id = null` حتى لو الحقل ما اتبعتش، فأي تعديل للعنوان لعضو كان بيشيل المهمة من السبرنت ويسجّل `moved_to_backlog`. دلوقتي بيطبّع الحقل لو اتبعت بس. (كان لازم نصلحه عشان Y-3 ما يرفضش تعديل عادي.)
+- **الاختبارات القديمة اللي اتغيّرت** (بتدخل بعضو عادي وتشوف مهام فريق تاني، أو بتتوقع إن العميل يفتح صفحة مهام): `TaskTest` (اتنين)، `DraftTaskTest` (واحد)، `RichTextFlowTest` (اتنين، ملف مش بتاعي بس لازم يفضل أخضر)، `StalledTaskMoveTest` (العميل 404 بدل 403)، `TaskWidgetsTest` (التوزيع بفريق العضو، والعميل 403). كلهم في `apply-aya.ps1`.
+- **اللي برا ملفاتي (محتاج صاحبه):** (1) تعليقات ومرفقات وروابط المهمة بـ`{attachment}` و`{comment}` و`{link}` (الـbinding في موديلات مشتركة مع أمل)، فاليوم بترجع 403 مش 404 لمهمة برا النطاق (مفيش خلية في المصفوفة عليها لسه). (2) البحث والـOverview والتقارير والإشعارات والـLookupService (أسماء المستخدمين والسبرنتات في الفلاتر) لسه بتشوف مهام كل الفرق. (3) `OpenDecisionsTest` (خريطة الانتقالات) و`UploadLimitsTest` (الحد التراكمي وسقف الطلب) لسه incomplete في ملفات نور رغم إن الكود جاهز عندي (item5 وattachments)؛ لازم نور تفعّلهم.
+
 ## أول أمر لما نكمل
 `php vendor\bin\phpunit --filter "StalledTaskMoveTest|DraftTaskTest|TaskInsightServiceTest|TaskWidgetsTest|TaskStatusTransitionsTest|TaskEscalationTest|TaskAttachmentLimitTest|TaskCompletionSnapshotTest|TaskAreaLanguageTest"` ثم أصلّح أي فشل يظهر. (RichTextFlowTest: مفيش `{!! !!}` في أي view عندي.)
 

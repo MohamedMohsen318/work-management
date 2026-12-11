@@ -24,10 +24,10 @@ class TaskWidgetsTest extends TestCase
 
     public function test_the_workload_page_shows_people_cards_and_the_legend(): void
     {
-        $this->signIn();
-        $dana = $this->makeUser(attributes: ['name' => 'Dana Workload']);
+        $me = $this->signIn();
+        $dana = $this->makeUser(team: $me->team, attributes: ['name' => 'Dana Workload']);
         foreach (range(1, 4) as $i) {
-            Task::factory()->status(TaskStatus::InProgress)->create()->assignees()->attach($dana);
+            Task::factory()->status(TaskStatus::InProgress)->create(['team_id' => $me->team_id])->assignees()->attach($dana);
         }
 
         $this->get(route('tasks.workload'))->assertOk()
@@ -45,12 +45,12 @@ class TaskWidgetsTest extends TestCase
         $this->get(route('tasks.workload'))->assertOk()->assertSeeText('توزيع المهام')->assertSeeText('صحة المهام');
     }
 
-    public function test_viewers_can_read_the_workload_page_but_guests_cannot(): void
+    public function test_clients_and_guests_cannot_open_the_workload_page(): void
     {
         $this->get(route('tasks.workload'))->assertRedirect(route('login'));
 
         $this->signIn('stakeholder');
-        $this->get(route('tasks.workload'))->assertOk();
+        $this->get(route('tasks.workload'))->assertForbidden(); // clients have no task pages (T-02)
     }
 
     public function test_the_backlog_card_component_renders_on_its_own(): void

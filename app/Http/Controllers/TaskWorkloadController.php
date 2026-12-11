@@ -16,7 +16,7 @@ class TaskWorkloadController extends Controller
         $this->authorize('viewAny', Task::class);
 
         return view('tasks.workload', [
-            'workload' => $insights->workload(),
+            'workload' => $insights->forViewer(auth()->user())->workload(),
             'overloadPoints' => TaskInsightService::OVERLOAD_POINTS,
             'wipLimit' => TaskInsightService::WIP_LIMIT,
         ]);

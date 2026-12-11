@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\Priority;
 use App\Enums\TaskStatus;
 use App\Models\Task;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +39,25 @@ class TaskInsightService
     /** Points of a task whose estimate was not given. Same value as the column default. */
     public const DEFAULT_POINTS = 1;
 
+    /** When set, every number is computed over the tasks this person may see (Task::visibleTo). */
+    private ?User $viewer = null;
+
     public function __construct(private readonly BacklogService $backlog) {}
+
+    /** A copy of the service that only counts what $viewer may see (null = everything, for jobs and tests of the raw numbers). */
+    public function forViewer(?User $viewer): static
+    {
+        $copy = clone $this;
+        $copy->viewer = $viewer;
+
+        return $copy;
+    }
+
+    /** @param Builder<Task> $query @return Builder<Task> */
+    private function scoped(Builder $query): Builder
+    {
+        return $this->viewer === null ? $query : $query->visibleTo($this->viewer);
+    }
 
     /**
      * Same numbers as the Backlog page header (total includes drafts) plus how many of them are drafts.
@@ -46,8 +66,14 @@ class TaskInsightService
      */
     public function backlogCard(): array
     {
-        return $this->backlog->stats() + [
-            'drafts' => Task::query()->backlog()->where('status', TaskStatus::Draft->value)->count(),
+        $backlog = fn (): Builder => $this->scoped(Task::query())->backlog();
+
+        return [
+            'total' => $backlog()->unfinished()->count(),
+            'critical' => $backlog()->unfinished()->where('priority', Priority::Critical->value)->count(),
+            'unassigned' => $backlog()->unfinished()->whereDoesntHave('assignees')->count(),
+            'overdue' => $backlog()->overdue()->count(),
+            'drafts' => $backlog()->where('status', TaskStatus::Draft->value)->count(),
         ];
     }
 
@@ -87,7 +113,7 @@ class TaskInsightService
             'total' => $dated + $noDeadline,
             'overdue_percent' => $dated > 0 ? (int) round($overdue / $dated * 100) : 0,
             'level' => $dated > 0 && $overdue * 100 >= self::AT_RISK_OVERDUE_PERCENT * $dated ? 'at_risk' : 'healthy',
-            'long_stalled' => Task::query()
+            'long_stalled' => $this->scoped(Task::query())
                 ->where('status', TaskStatus::Blocked->value)
                 ->whereNotNull('sprint_id')
                 ->where('blocked_at', '<=', now()->subDays(self::LONG_STALLED_DAYS))
@@ -109,6 +135,7 @@ class TaskInsightService
             ->whereNull('users.deleted_at')
             ->where('users.is_active', true)
             ->whereNotIn('tasks.status', $this->notCommitted())
+            ->when($this->viewer, fn ($q, User $v) => $q->whereIn('tasks.id', Task::query()->visibleTo($v)->select('tasks.id')))
             ->groupBy('users.id', 'users.name')
             ->selectRaw(
                 'users.id as user_id, users.name as name, count(*) as open_tasks, sum(tasks.points) as points,
@@ -145,7 +172,7 @@ class TaskInsightService
     /** Open tasks that are real commitments: not finished and not drafts. @return Builder<Task> */
     private function committed(): Builder
     {
-        return Task::query()->whereNotIn('status', $this->notCommitted());
+        return $this->scoped(Task::query())->whereNotIn('status', $this->notCommitted());
     }
 
     /** @return list<string> */

@@ -173,10 +173,10 @@ class RichTextFlowTest extends TestCase
 
     public function test_pages_sanitise_again_when_rendering_so_bad_rows_cannot_reach_the_browser(): void
     {
-        $this->signIn();
+        $user = $this->signIn();
         $bad = '<p>safe</p><script>alert(1)</script><img src=x onerror=alert(1)>';
         $ticket = Ticket::factory()->create(['description' => $bad]);
-        $task = Task::factory()->create(['description' => $bad]);
+        $task = Task::factory()->create(['description' => $bad, 'team_id' => $user->team_id]);
 
         foreach ([route('tickets.show', $ticket), route('tasks.show', $task)] as $url) {
             $this->get($url)->assertOk()->assertSee('<p>safe</p>', false)->assertDontSee('<script>alert(1)', false)->assertDontSee('onerror=alert', false);
@@ -185,9 +185,9 @@ class RichTextFlowTest extends TestCase
 
     public function test_legacy_plain_text_rows_keep_their_line_breaks(): void
     {
-        $this->signIn();
+        $user = $this->signIn();
         $ticket = Ticket::factory()->create(['description' => "one\ntwo"]);
-        $task = Task::factory()->create(['description' => null]);
+        $task = Task::factory()->create(['description' => null, 'team_id' => $user->team_id]);
 
         $this->get(route('tickets.show', $ticket))->assertOk()->assertSee('<p>one<br>two</p>', false);
         $this->get(route('tasks.show', $task))->assertOk()->assertSee('—');

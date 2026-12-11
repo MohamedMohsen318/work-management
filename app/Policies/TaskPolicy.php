@@ -9,14 +9,16 @@ use App\Models\User;
 
 class TaskPolicy
 {
+    /** The tasks pages are internal work: clients (stakeholders) get 403 on them. */
     public function viewAny(User $user): bool
     {
-        return true;
+        return $user->role->canWork();
     }
 
+    /** Out-of-scope tasks never get here through a URL (route binding answers 404); this keeps every other caller honest. */
     public function view(User $user, Task $task): bool
     {
-        return true;
+        return $task->canBeSeenBy($user);
     }
 
     public function create(User $user): bool
@@ -46,12 +48,12 @@ class TaskPolicy
 
     public function comment(User $user, Task $task): bool
     {
-        return $user->role->canWork();
+        return $user->role->canWork() && $task->canBeSeenBy($user);
     }
 
     public function remind(User $user, Task $task): bool
     {
-        return $user->role->canWork();
+        return $user->role->canWork() && $task->canBeSeenBy($user);
     }
 
     public function attach(User $user, Task $task): bool

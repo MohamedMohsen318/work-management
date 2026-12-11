@@ -15,6 +15,7 @@ use App\Services\LookupService;
 use App\Services\ReminderService;
 use App\Services\StatsService;
 use App\Services\TaskService;
+use App\Services\TaskStatsService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,7 @@ class TaskController extends Controller
         $this->authorize('viewAny', Task::class);
 
         $items = Task::query()
+            ->visibleTo($request->user())
             ->filter($request->filters())
             ->with(['sprint', 'assignees', 'checklistItems'])
             ->latest('updated_at')->latest('id')
@@ -36,7 +38,7 @@ class TaskController extends Controller
 
         return view('tasks.index', [
             'tasks' => $items,
-            'stats' => $stats->tasks(),
+            'stats' => app(TaskStatsService::class)->for($request->user()),
             'filters' => $request->filters(),
             'users' => $lookups->users(),
             'sprints' => $lookups->openSprints(),

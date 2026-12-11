@@ -23,6 +23,7 @@ class StalledTaskController extends Controller
         $this->authorize('viewAny', Task::class);
 
         $tasks = Task::query()
+            ->visibleTo(auth()->user())
             ->where('status', TaskStatus::Blocked->value)
             ->whereNotNull('sprint_id')
             ->with(['sprint', 'team', 'assignees'])

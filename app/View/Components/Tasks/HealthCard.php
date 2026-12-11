@@ -16,7 +16,7 @@ class HealthCard extends Component
     public function render(): View
     {
         return view('components.tasks.health-card', [
-            'health' => $this->insights->health(),
+            'health' => $this->insights->forViewer(auth()->user())->health(),
             'soonDays' => TaskInsightService::SOON_DAYS,
             'riskPercent' => TaskInsightService::AT_RISK_OVERDUE_PERCENT,
             'stalledDays' => TaskInsightService::LONG_STALLED_DAYS,

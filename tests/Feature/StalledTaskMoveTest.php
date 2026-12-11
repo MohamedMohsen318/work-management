@@ -123,7 +123,7 @@ class StalledTaskMoveTest extends TestCase
         $this->stalled->assignees()->attach($member); // being the assignee is not enough
         $this->actingAs($member)->post(route('tasks.stalled.move', $this->stalled), ['sprint_id' => $this->next->id])->assertForbidden();
 
-        $this->actingAs($this->makeUser('stakeholder'))->post(route('tasks.stalled.move', $this->stalled), ['sprint_id' => $this->next->id])->assertForbidden();
+        $this->actingAs($this->makeUser('stakeholder'))->post(route('tasks.stalled.move', $this->stalled), ['sprint_id' => $this->next->id])->assertNotFound(); // clients do not see tasks at all (T-02)
 
         $this->assertSame($this->current->id, $this->stalled->fresh()->sprint_id);
 
