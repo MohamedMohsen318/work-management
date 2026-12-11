@@ -93,7 +93,7 @@ class ExportRoutesTest extends TestCase
 
     public function test_ticket_excel_follows_the_filters_and_exports_the_description_as_text(): void
     {
-        $this->signIn();
+        $this->signIn('projectManager');
         $team = Team::factory()->create();
         Ticket::factory()->create(['team_id' => $team->id, 'description' => '<p>Payment <strong>failed</strong></p>']);
         Ticket::factory()->create(['title' => 'Other team ticket']);
@@ -113,7 +113,7 @@ class ExportRoutesTest extends TestCase
 
     public function test_ticket_pdf_is_downloaded(): void
     {
-        $this->signIn();
+        $this->signIn('projectManager');
         Ticket::factory()->create(['title' => 'مشكلة في الدفع']);
 
         $response = $this->get(route('reports.tickets.export.file', 'pdf'));
@@ -133,7 +133,7 @@ class ExportRoutesTest extends TestCase
 
     public function test_the_ticket_report_page_offers_both_buttons(): void
     {
-        $this->signIn();
+        $this->signIn('projectManager');
 
         $this->get(route('reports.tickets'))->assertOk()
             ->assertSee(route('reports.tickets.export.file', 'pdf'), false)

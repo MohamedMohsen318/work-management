@@ -20,7 +20,9 @@ class ReportTest extends TestCase
 
     public function test_all_three_reports_render_for_every_role(): void
     {
-        foreach ([null, 'stakeholder', 'projectManager', 'admin'] as $state) {
+        $this->actingAs($this->makeUser('stakeholder'))->get(route('reports.tickets'))->assertForbidden();
+
+        foreach ([null, 'projectManager', 'admin'] as $state) {
             $this->actingAs($this->makeUser($state));
             foreach (['reports.tickets', 'reports.tasks', 'reports.sprints'] as $route) {
                 $this->get(route($route))->assertOk();
@@ -134,7 +136,7 @@ class ReportTest extends TestCase
 
     public function test_csv_export_is_utf8_with_bom_and_respects_filters(): void
     {
-        $this->signIn();
+        $this->signIn('projectManager');
         $team = Team::factory()->create();
         Ticket::factory()->create(['title' => 'مشكلة في الدفع', 'team_id' => $team->id]);
         Ticket::factory()->create(['title' => 'Other team ticket']);

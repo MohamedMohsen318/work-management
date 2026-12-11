@@ -25,6 +25,18 @@ class UserPolicy
         return $user->isAdmin();
     }
 
+    /** Report pages are for the people who work; a client has none (T-05). */
+    public function viewReports(User $user): bool
+    {
+        return $user->role->canWork();
+    }
+
+    /** Ticket exports are for project managers and admins (T-05). */
+    public function exportReports(User $user): bool
+    {
+        return $user->canManageProjects();
+    }
+
     /** An achievement report is visible to its owner and to admins. */
     public function viewAchievement(User $user, User $target): bool
     {

@@ -19,7 +19,7 @@ class AssigneeFilterTest extends TestCase
 
     public function test_the_assignee_filter_applies_to_all_three_ticket_exports(): void
     {
-        $user = $this->signIn();
+        $user = $this->signIn('projectManager');
         $mine = Ticket::factory()->create(['title' => 'Assigned ticket']);
         Ticket::factory()->create(['title' => 'Unassigned ticket']);
         $user->assignedTickets()->attach($mine->id);
@@ -66,7 +66,10 @@ class AssigneeFilterTest extends TestCase
         $target = $this->makeUser();
         $url = route('reports.sprints', ['assignee_id' => $target->id]);
 
-        foreach ([null, 'projectManager', 'stakeholder'] as $state) {
+        $this->signIn('stakeholder');
+        $this->get($url)->assertForbidden();
+
+        foreach ([null, 'projectManager'] as $state) {
             $viewer = $this->signIn($state);
             $this->get($url)->assertForbidden();
             $this->assertSame([$viewer->id], $this->get(route('reports.sprints'))->viewData('users')->pluck('id')->all());

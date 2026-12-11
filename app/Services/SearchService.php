@@ -13,7 +13,8 @@ use Illuminate\Support\Collection;
 /**
  * One search over tickets, tasks, sprints and (only for who may list users) users.
  * Results stay grouped: every group has its own items (capped) and its real total.
- * Tickets and tasks are visible to every signed-in user (TicketPolicy/TaskPolicy::viewAny), so no extra scoping is needed.
+ * Tasks and sprints are limited to what the person may see (visibleTo). Tickets have no team scope yet (T-01);
+ * add it here when Ticket::visibleTo exists.
  */
 class SearchService
 {
@@ -37,7 +38,7 @@ class SearchService
 
         // Same matching rules as the list filters (reference, title, description).
         $tickets = Ticket::query()->filter(['q' => $term]);
-        $tasks = Task::query()->filter(['q' => $term]);
+        $tasks = Task::query()->visibleTo($actor)->filter(['q' => $term]);
 
         $result = [
             'term' => $term,
@@ -55,7 +56,7 @@ class SearchService
 
         // Same rule as the Sprints screen (SprintPolicy::viewAny) and the same matching as its list filter.
         if ($actor->can('viewAny', Sprint::class)) {
-            $sprints = Sprint::query()->filter(['q' => $term]);
+            $sprints = Sprint::query()->visibleTo($actor)->filter(['q' => $term]);
 
             $result['sprints'] = [
                 'items' => (clone $sprints)->with('team')->latest('start_date')->latest('id')->limit(self::PER_GROUP)->get(),

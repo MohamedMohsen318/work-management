@@ -33,6 +33,12 @@ final class ReportFilters
         return new self($from, $to, $int('team_id'), $int('assignee_id'), $int('category_id'), $str('priority'), $str('status'), $int('sprint_id'), $int('compare_sprint_id'));
     }
 
+    /** The same filters held to one team (a team that does not exist, such as 0, matches nothing). */
+    public function forTeam(int $teamId): self
+    {
+        return new self($this->from, $this->to, $teamId, $this->assigneeId, $this->categoryId, $this->priority, $this->status, $this->sprintId, $this->compareSprintId);
+    }
+
     public function days(): int
     {
         return max(1, (int) $this->from->diffInDays($this->to) + 1);

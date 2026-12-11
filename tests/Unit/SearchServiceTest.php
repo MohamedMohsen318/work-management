@@ -26,7 +26,7 @@ class SearchServiceTest extends TestCase
         Task::factory()->count(2)->create(['title' => 'Alpha task']);
         Ticket::factory()->create(['title' => 'Something else']);
 
-        $result = $this->service()->search('Alpha', $this->makeUser());
+        $result = $this->service()->search('Alpha', $this->makeUser('admin'));
 
         $this->assertSame(1, $result['tickets']['total']);
         $this->assertSame(2, $result['tasks']['total']);
@@ -38,7 +38,7 @@ class SearchServiceTest extends TestCase
     {
         Ticket::factory()->create(['title' => 'Alpha ticket']);
 
-        $result = $this->service()->search('  Alpha  ', $this->makeUser());
+        $result = $this->service()->search('  Alpha  ', $this->makeUser('admin'));
 
         $this->assertSame('Alpha', $result['term']);
         $this->assertSame(1, $result['tickets']['total']);
@@ -48,7 +48,7 @@ class SearchServiceTest extends TestCase
     {
         Ticket::factory()->count(SearchService::PER_GROUP + 2)->create(['title' => 'Capprobe']);
 
-        $result = $this->service()->search('Capprobe', $this->makeUser());
+        $result = $this->service()->search('Capprobe', $this->makeUser('admin'));
 
         $this->assertCount(SearchService::PER_GROUP, $result['tickets']['items']);
         $this->assertSame(SearchService::PER_GROUP + 2, $result['tickets']['total']);
@@ -84,7 +84,7 @@ class SearchServiceTest extends TestCase
     {
         Ticket::factory()->create();
 
-        $result = $this->service()->search('zzzz-no-such-thing', $this->makeUser());
+        $result = $this->service()->search('zzzz-no-such-thing', $this->makeUser('admin'));
 
         $this->assertSame(0, $result['total']);
         $this->assertCount(0, $result['tickets']['items']);

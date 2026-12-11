@@ -152,8 +152,10 @@ class ReportService
     /** @return Builder<Ticket> */
     private function base(ReportFilters $f): Builder
     {
+        // A draft is not work that has been created yet.
         return Ticket::query()
-            ->when($f->teamId, fn (Builder $q, int $v) => $q->where('team_id', $v))
+            ->where('status', '!=', TicketStatus::Draft->value)
+            ->when($f->teamId !== null, fn (Builder $q) => $q->where('team_id', $f->teamId))
             ->when($f->categoryId, fn (Builder $q, int $v) => $q->where('category_id', $v))
             ->when($f->priority, fn (Builder $q, string $v) => $q->where('priority', $v))
             ->when($f->assigneeId, fn (Builder $q, int $v) => $q->whereHas('assignees', fn (Builder $a) => $a->where('users.id', $v)));
@@ -209,7 +211,12 @@ class ReportService
     /** Average minutes between an @mention and the mentioned user's next comment on the same item. */
     private function mentionResponseMinutes(ReportFilters $f): int
     {
-        $mentions = ActivityLog::query()->where('event', 'comment_added')->whereBetween('created_at', [$f->from, $f->to])->limit(500)->get()
+        $mentions = ActivityLog::query()->where('event', 'comment_added')->whereBetween('created_at', [$f->from, $f->to])
+            // A team report only measures mentions on that team's tickets and tasks.
+            ->when($f->teamId !== null, fn (Builder $q) => $q->where(fn (Builder $any) => $any
+                ->where(fn (Builder $t) => $t->where('subject_type', 'ticket')->whereIn('subject_id', Ticket::query()->where('team_id', $f->teamId)->select('id')))
+                ->orWhere(fn (Builder $t) => $t->where('subject_type', 'task')->whereIn('subject_id', Task::query()->where('team_id', $f->teamId)->select('id')))))
+            ->limit(500)->get()
             ->filter(fn (ActivityLog $l): bool => ! empty($l->properties['mentions'] ?? []));
 
         if ($mentions->isEmpty()) {
@@ -294,7 +301,7 @@ class ReportService
     private function taskBase(ReportFilters $f): Builder
     {
         return Task::query()
-            ->when($f->teamId, fn (Builder $q, int $v) => $q->where('team_id', $v))
+            ->when($f->teamId !== null, fn (Builder $q) => $q->where('team_id', $f->teamId))
             ->when($f->priority, fn (Builder $q, string $v) => $q->where('priority', $v))
             ->when($f->sprintId, fn (Builder $q, int $v) => $q->where('sprint_id', $v))
             ->when($f->assigneeId, fn (Builder $q, int $v) => $q->whereHas('assignees', fn (Builder $a) => $a->where('users.id', $v)));
@@ -403,7 +410,7 @@ class ReportService
             return Sprint::query()->find($f->sprintId);
         }
 
-        return Sprint::query()->when($f->teamId, fn ($q, int $v) => $q->where('team_id', $v))
+        return Sprint::query()->when($f->teamId !== null, fn ($q) => $q->where('team_id', $f->teamId))
             ->orderByRaw("case status when 'active' then 0 when 'completed' then 1 else 2 end")->orderByDesc('start_date')->first();
     }
 

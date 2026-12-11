@@ -12,6 +12,7 @@ class EmployeeWorkController extends Controller
 {
     public function show(User $user, EmployeeWork $work): View
     {
+        $this->authorize('viewReports', User::class);
         $this->authorize('viewAchievement', $user);
 
         return view('employees.work', ['user' => $user->load('team'), 'work' => $work->for($user)]);

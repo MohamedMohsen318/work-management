@@ -37,7 +37,7 @@ class OverviewAttentionRulesTest extends TestCase
         $overdue = $this->ticket(['due_date' => now()->subDay()]);
         $soon = $this->ticket(['due_date' => now()->addDay()]);
         $critical = $this->ticket(['priority' => Priority::Critical]);
-        $this->ticket(['due_date' => now()->addDays(3)]);
+        $this->ticket(['due_date' => now()->startOfDay()->addDays(4)]);
         $this->ticket(['priority' => Priority::Critical, 'status' => 'resolved', 'resolved_at' => now()]);
 
         $ids = $this->attention()['tickets']['items']->pluck('model.id')->all();
@@ -46,11 +46,11 @@ class OverviewAttentionRulesTest extends TestCase
         $this->assertSame(3, $this->attention()['tickets']['total']);
     }
 
-    public function test_tasks_tab_takes_unfinished_unblocked_tasks_due_within_two_days(): void
+    public function test_tasks_tab_takes_unfinished_unblocked_tasks_due_within_three_days(): void
     {
         $overdue = $this->task(['due_date' => now()->subDay()->toDateString()]);
-        $edge = $this->task(['due_date' => now()->addDays(2)->toDateString()]);
-        $this->task(['due_date' => now()->addDays(3)->toDateString()]);
+        $edge = $this->task(['due_date' => now()->addDays(3)->toDateString()]);
+        $this->task(['due_date' => now()->addDays(4)->toDateString()]);
         $this->task(['status' => TaskStatus::Completed, 'due_date' => now()->subDay()->toDateString()]);
         $this->task(['status' => TaskStatus::Cancelled, 'due_date' => now()->subDay()->toDateString()]);
         $this->task(['status' => TaskStatus::Blocked, 'blocked_reason' => 'x', 'due_date' => now()->subDay()->toDateString()]);

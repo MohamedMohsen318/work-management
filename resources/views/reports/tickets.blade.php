@@ -13,11 +13,13 @@
 @php($owner = ['type' => 'bar', 'data' => ['labels' => [__('enums.workflow_owner.tech'), __('enums.workflow_owner.operations'), __('enums.workflow_owner.customer')], 'datasets' => [['data' => [$report['time_by_owner']['tech'], $report['time_by_owner']['operations'], $report['time_by_owner']['customer']], 'backgroundColor' => ['#0a4d2c', '#4d9a6a', '#b6f03c']]]], 'options' => ['indexAxis' => 'y', 'plugins' => ['legend' => ['display' => false]], 'scales' => ['x' => ['beginAtZero' => true]]]])
 
 <x-page-header :title="__('ui.nav.ticket_performance')" :subtitle="__('ui.reports.tickets_subtitle')">
+    @can('exportReports', \App\Models\User::class)
     <a href="{{ route('reports.tickets.export', $filters) }}" class="btn-outline"><i data-lucide="download" class="w-4 h-4"></i>{{ __('ui.reports.export_csv') }}</a>
     @if (Route::has('reports.tickets.export.file'))
         <a href="{{ route('reports.tickets.export.file', ['format' => 'pdf'] + $filters) }}" class="btn-outline"><i data-lucide="file-text" class="w-4 h-4"></i>{{ __('report_export.export_pdf') }}</a>
         <a href="{{ route('reports.tickets.export.file', ['format' => 'xlsx'] + $filters) }}" class="btn-outline"><i data-lucide="sheet" class="w-4 h-4"></i>{{ __('report_export.export_xlsx') }}</a>
     @endif
+    @endcan
 </x-page-header>
 @include('reports._filters', ['route' => 'reports.tickets', 'fields' => ['date', 'team', 'assignee', 'category', 'priority']])
 

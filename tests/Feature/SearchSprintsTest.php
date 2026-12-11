@@ -42,7 +42,7 @@ class SearchSprintsTest extends TestCase
 
     public function test_the_group_is_capped_and_links_to_the_sprint_list(): void
     {
-        $this->signIn();
+        $this->signIn('projectManager');
         Sprint::factory()->count(SearchService::PER_GROUP + 2)->create(['name' => 'Capprobe']);
 
         $this->get(route('search', ['q' => 'Capprobe']))->assertOk()

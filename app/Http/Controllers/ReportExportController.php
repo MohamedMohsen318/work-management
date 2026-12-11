@@ -24,6 +24,7 @@ class ReportExportController extends Controller
     public function tickets(ReportFilterRequest $request, string $format, TicketExporter $exporter): Response|RedirectResponse
     {
         Gate::authorize('view-reports');
+        Gate::authorize('exportReports', User::class);
 
         $query = $exporter->query($request->toFilters());
         $count = (clone $query)->count();
@@ -51,6 +52,7 @@ class ReportExportController extends Controller
         AchievementPdfExporter $pdf,
         AchievementXlsxExporter $xlsx,
     ): Response|RedirectResponse {
+        Gate::authorize('viewReports', User::class);
         Gate::authorize('viewAchievement', $user);
 
         // Anything other than 30 means 7.

@@ -17,6 +17,8 @@
         <x-field name="password_confirmation" :label="__('ui.auth.password_confirm')"><input id="password_confirmation" type="password" name="password_confirmation" class="input" autocomplete="new-password"></x-field></div>
     <div class="flex justify-end"><button class="btn-primary">{{ __('ui.common.save') }}</button></div>
 </form>
+@can('viewReports', \App\Models\User::class)
 <div class="card max-w-2xl">@include('reports._achievement-buttons', ['target' => $user])</div>
 @include('employees._work', ['work' => $work])
+@endcan
 @endsection

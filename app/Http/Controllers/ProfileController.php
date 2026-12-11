@@ -17,7 +17,7 @@ class ProfileController extends Controller
     {
         $user = $request->user()->load('team');
 
-        return view('profile.edit', ['user' => $user, 'work' => $work->for($user)]);
+        return view('profile.edit', ['user' => $user, 'work' => $user->role->canWork() ? $work->for($user) : null]);
     }
 
     public function update(UpdateProfileRequest $request, UserService $users): RedirectResponse

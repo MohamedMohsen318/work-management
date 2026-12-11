@@ -121,8 +121,9 @@ class OverviewService
 
     /**
      * "Needs attention", one list per tab (each capped at ATTENTION_LIMIT rows, with its real total):
-     *  - tickets: open tickets that are overdue, due within 2 days or critical;
-     *  - tasks:   unfinished, NOT blocked tasks that are overdue or due within 2 days;
+     *  - tickets: open tickets that are overdue, due soon or critical;
+     *  - tasks:   unfinished, NOT blocked tasks that are overdue or due soon;
+     *    "soon" is the same window as the health cards (SOON_DAYS days after today);
      *  - blocked: unfinished blocked tasks, whatever their due date.
      * A blocked task therefore shows up in the "blocked" tab only, never twice.
      *
@@ -134,14 +135,14 @@ class OverviewService
      */
     private function attention(): array
     {
-        $soon = now()->addDays(2);
+        $ticketLimit = now()->startOfDay()->addDays(TicketInsightService::SOON_DAYS + 1);
 
         $tickets = Ticket::query()->open()
-            ->where(fn ($q) => $q->where('due_date', '<=', $soon)->orWhere('priority', Priority::Critical->value));
+            ->where(fn ($q) => $q->where('due_date', '<', $ticketLimit)->orWhere('priority', Priority::Critical->value));
 
         $tasks = Task::query()->unfinished()
             ->where('status', '!=', TaskStatus::Blocked->value)
-            ->whereDate('due_date', '<=', $soon->toDateString());
+            ->whereDate('due_date', '<=', now()->addDays(TaskInsightService::SOON_DAYS)->toDateString());
 
         $blocked = Task::query()->unfinished()->where('status', TaskStatus::Blocked->value);
 
