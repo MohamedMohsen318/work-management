@@ -11,8 +11,9 @@ Mohsen Work Management: التشغيل المحلي على Windows، وتشغي�
 | PHP | 8.2 أو أحدث | `composer.json` ← `"php": "^8.2"` |
 | Composer | الإصدار 2.x | — |
 | MySQL | أي إصدار حديث من MySQL / MariaDB؛ الترميز `utf8mb4` والـ collation `utf8mb4_unicode_ci` | القيم الافتراضية في `config/database.php` |
-| امتدادات PHP | من `composer.lock`: `ctype` و`dom` و`fileinfo` و`filter` و`gd` (لـ mPDF) و`hash` و`iconv` و`json` و`libxml` و`mbstring` و`openssl` و`pcre` و`session` و`tokenizer` و`xmlreader` و`zip` (لـ OpenSpout) و`zlib`؛ ومعها `pdo_mysql` لـ MySQL (غير مذكور في ملف lock) | `composer.lock` و`config/database.php` |
+| امتدادات PHP | من `composer.lock`: `ctype` و`dom` و`fileinfo` و`filter` و`gd` (لـ mPDF) و`hash` و`iconv` و`json` و`libxml` و`mbstring` و`openssl` و`pcre` و`session` و`tokenizer` و`xmlreader` و`zip` (لـ OpenSpout) و`zlib`؛ ومعها `pdo_mysql` لـ MySQL (غير مذكور في ملف lock) و`intl` الذي تستخدمه `Number::fileSize` لأحجام المرفقات ولا يعلنه `composer.json` بعد (بند الجودة S-13؛ **⚠ يحتاج تأكيد**) | `composer.lock` و`config/database.php` |
 | Node.js وnpm | لازمان لبناء الواجهة الأمامية (القوالب تستخدم `@vite`)؛ و`package.json` لا يحدد إصدار Node | `package.json` (`vite ^5.4` و`tailwindcss ^3.4`) |
+| Git | أي إصدار حديث، لاستنساخ المستودع ورفع التعديلات (انظر [سير العمل مع Git](git-workflow.ar.md)) | — |
 
 بعد `composer install` افحص الامتدادات بالأمر:
 
@@ -41,7 +42,7 @@ CREATE DATABASE WorkMangment CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE DATABASE mohsen_test  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-الهجاء `WorkMangment` مكتوب هكذا بالضبط في `.env.example` (سطر `DB_DATABASE=WorkMangment` المعلّق). استخدم الهجاء نفسه في `.env` وفي أمر `CREATE DATABASE`، أو غيّر الثلاثة معاً. وما زال على مالك المشروع تأكيد أن هذا الهجاء مقصود.
+الهجاء `WorkMangment` مكتوب هكذا بالضبط في `.env.example` (سطر `DB_DATABASE=WorkMangment` المعلّق). استخدم الهجاء نفسه في `.env` وفي أمر `CREATE DATABASE`، أو غيّر الثلاثة معاً. وقد أكّد مالك المشروع أن هذا الهجاء مقصود، فلا "تصحّحه".
 
 عدّل `.env` (القسم 3) ثم:
 
@@ -145,8 +146,9 @@ composer check       # lint ثم analyse ثم test
 
 - أنشئ `mohsen_test` مرة واحدة (القسم 2). كل اختبارات Feature تقريباً تستخدم `RefreshDatabase` الذي يمسح القاعدة ويعيد بناءها. لا تعطها أبداً اسم قاعدة فيها بيانات حقيقية.
 - شغّل `php artisan config:clear` إذا جعل config محفوظ الاختبارات تتجه إلى قاعدة خاطئة (الأمر `composer test` يفعلها عنك).
+- تحتاج الاختبارات إلى وجود هذه المجلدات: `storage/framework/views` و`storage/framework/cache/data` و`storage/framework/sessions` و`storage/logs` و`bootstrap/cache`. Git لا يحتفظ بالمجلدات الفارغة، فقد تفتقد النسخة المستنسخة حديثاً `storage/framework/views` فيتوقف التشغيل برسالة **"Please provide a valid cache path"**. أنشئها بالأمر الوارد في القسم 13 الخطوة 4.
 
-**⚠ يحتاج تأكيد:** `composer analyse` يحتاج ملف إعداد PHPStan ولم يكن في النسخة.
+الأمر `composer analyse` لا يمكن تشغيله: لا يوجد في المستودع إعداد PHPStan (لا `phpstan.neon` ولا `phpstan.neon.dist`). وبقرار مالك المشروع لا تضف واحداً ولا تشغّل الأمر.
 
 ## 7. البيانات التجريبية
 
@@ -200,7 +202,7 @@ composer check       # lint ثم analyse ثم test
 
 هذه لم يمكن فحصها من الكود الموجود في النسخة:
 
-1. الأمر `composer analyse` يحتاج ملف إعداد PHPStan ولا يوجد في النسخة (لا `phpstan.neon` ولا `phpstan.neon.dist`).
+1. الأمر `composer analyse` لا يمكن تشغيله لأن المستودع بلا إعداد PHPStan (لا `phpstan.neon` ولا `phpstan.neon.dist`). قرار مالك المشروع: لا تضف واحداً ولا تشغّل `composer analyse`.
 2. الامتدادات التي يجب تفعيلها في `php.ini` تتوقف على نسخة PHP عندك؛ شغّل `composer check-platform-reqs` على جهازك.
 3. النسخة بلا مجلد `vendor/` ولم يتوفر خادم MySQL، فلم يُنفَّذ أي أمر في هذا الدليل.
 4. لا يوجد خادم Linux بعد، فالقسم 12 مخطط وليس إجراءً مجرَّباً.
@@ -217,3 +219,29 @@ composer check       # lint ثم analyse ثم test
 6. أضف مهمة cron تشغّل `php artisan schedule:run` كل دقيقة.
 7. اختيارياً بعد النشر: `php artisan config:cache` و`route:cache` و`view:cache`.
 8. التراجع: أعد نشر الإصدار السابق واستعد النسخة الاحتياطية لقاعدة البيانات، وافحص `down()` في كل migration قبل الاعتماد على `migrate:rollback`.
+
+## 13. النشر على جهاز جديد، بالترتيب
+
+هذا المسار الكامل من جهاز فارغ إلى تطبيق يعمل. الخطوات 1 إلى 9 واحدة لجهاز المطوّر وللخادم؛ وتبيّن الملاحظات مواضع الاختلاف. وفي القسم 12 نقاط إضافية خاصة بالخادم. الخطوات مستنتجة من الكود ولم تُنفَّذ.
+
+1. **ثبّت الأدوات.** Git وPHP 8.2 أو أحدث بالامتدادات الواردة في القسم 1 وComposer 2 وMySQL وNode.js مع npm. والدالة `Number::fileSize` (أحجام المرفقات) تحتاج أيضاً امتداد PHP باسم `intl`؛ ولا يعلنه `composer.json` بعد (بند الجودة S-13)، ففعّله وتحقق بـ`composer check-platform-reqs` (**⚠ يحتاج تأكيد**).
+2. **احصل على الكود.** `git clone <repository-address> work-management` ثم `cd work-management` (انظر [سير العمل مع Git](git-workflow.ar.md)).
+3. **ثبّت حزم PHP.** `composer install` (على الخادم: `composer install --no-dev --optimize-autoloader`).
+4. **أنشئ المجلدات التي لا يحملها Git.** إغفال هذه الخطوة يعطي *Please provide a valid cache path*:
+
+```powershell
+New-Item -ItemType Directory -Force `
+    storage\framework\views, storage\framework\cache\data, storage\framework\sessions, `
+    storage\logs, bootstrap\cache | Out-Null
+```
+
+5. **أنشئ `.env` والمفتاح.** `Copy-Item .env.example .env` ثم `php artisan key:generate`.
+6. **عدّل `.env`.** حوّل `DB_CONNECTION` إلى `mysql` وأزل التعليق عن كتلة MySQL (`DB_DATABASE=WorkMangment`، والهجاء صحيح)؛ واضبط `APP_URL` وإعدادات البريد. وعلى الخادم أيضاً `APP_ENV=production` و`APP_DEBUG=false`.
+7. **أنشئ قاعدتي البيانات** (القسم 2): `WorkMangment`، و`mohsen_test` فقط على جهاز يشغّل الاختبارات.
+8. **شغّل الـmigrations.** `php artisan migrate` (على الخادم: `php artisan migrate --force`).
+9. **بيانات تجريبية على جهاز المطوّر فقط.** `php artisan db:seed`. ولا تفعلها أبداً على الخادم. الحسابات التجريبية هي الطريقة الوحيدة لتسجيل الدخول على قاعدة مطوّر جديدة؛ والكود لا يحوي أمر console ينشئ أول أدمن، فطريقة إنشاء أول أدمن حقيقي على الخادم **⚠ يحتاج تأكيد**.
+10. **ابنِ الواجهة الأمامية.** `npm ci` (في المشروع `package-lock.json`) ثم `npm run build`. المجلد `public/build` موجود في المشروع؛ أعد البناء بعد أي تغيير تحت `resources/`.
+11. **شغّل العمل الخلفي.** `php artisan queue:work` والـscheduler (`php artisan schedule:work` محلياً، أو cron كل دقيقة يشغّل `php artisan schedule:run` على الخادم). انظر القسم 5.
+12. **افحص.** افتح التطبيق وسجّل الدخول. وعلى جهاز المطوّر شغّل `php vendor\bin\phpunit` (يجب أن ينتهي بصفر failures؛ انظر "الحالة الحالية" في README). وتفقّد `storage/logs/` بحثاً عن أخطاء جديدة.
+
+الأمر `php artisan storage:link` غير مطلوب؛ فالمرفقات تُقدَّم عبر التطبيق (القسم 8). وقبل جعل المستودع عاماً راجع [قائمة النشر](publishing-checklist.ar.md).

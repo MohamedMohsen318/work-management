@@ -11,8 +11,9 @@ Written from the project code (`composer.json`, `phpunit.xml`, `config/*`, `rout
 | PHP | 8.2 or newer | `composer.json` → `"php": "^8.2"` |
 | Composer | 2.x | — |
 | MySQL | any current MySQL / MariaDB; charset `utf8mb4`, collation `utf8mb4_unicode_ci` | `config/database.php` defaults |
-| PHP extensions | From `composer.lock`: `ctype`, `dom`, `fileinfo`, `filter`, `gd` (mPDF), `hash`, `iconv`, `json`, `libxml`, `mbstring`, `openssl`, `pcre`, `session`, `tokenizer`, `xmlreader`, `zip` (OpenSpout), `zlib`; plus `pdo_mysql` for MySQL (it is not in the lock file) | `composer.lock`, `config/database.php` |
+| PHP extensions | From `composer.lock`: `ctype`, `dom`, `fileinfo`, `filter`, `gd` (mPDF), `hash`, `iconv`, `json`, `libxml`, `mbstring`, `openssl`, `pcre`, `session`, `tokenizer`, `xmlreader`, `zip` (OpenSpout), `zlib`; plus `pdo_mysql` for MySQL (it is not in the lock file) and `intl`, which `Number::fileSize` uses for attachment sizes but `composer.json` does not declare yet (QA item S-13; **⚠ Needs confirmation**) | `composer.lock`, `config/database.php` |
 | Node.js + npm | needed to build the front-end (`@vite` is used by the layouts); `package.json` pins no Node version | `package.json` (`vite ^5.4`, `tailwindcss ^3.4`) |
+| Git | any current version, to clone the repository and push changes (see the [Git workflow](git-workflow.md)) | — |
 
 After `composer install`, check extensions with:
 
@@ -41,7 +42,7 @@ CREATE DATABASE WorkMangment CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE DATABASE mohsen_test  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-`WorkMangment` is spelled exactly like that in `.env.example` (the commented `DB_DATABASE=WorkMangment` line). Use the same spelling in `.env` and in the `CREATE DATABASE` statement, or change all three together. The project owner still has to confirm that this spelling is intended.
+`WorkMangment` is spelled exactly like that in `.env.example` (the commented `DB_DATABASE=WorkMangment` line). Use the same spelling in `.env` and in the `CREATE DATABASE` statement, or change all three together. The project owner has confirmed that this spelling is intended, so do not "correct" it.
 
 Edit `.env` (section 3), then:
 
@@ -145,8 +146,9 @@ Rules for the test database:
 
 - Create `mohsen_test` once (section 2). Almost every feature test uses `RefreshDatabase`, which wipes and rebuilds that database. Never give it the name of a database with real data.
 - Run `php artisan config:clear` if a cached config makes the tests hit the wrong database (`composer test` does it for you).
+- The suite needs these folders to exist: `storage/framework/views`, `storage/framework/cache/data`, `storage/framework/sessions`, `storage/logs` and `bootstrap/cache`. Git does not keep empty folders, so a fresh clone can lack `storage/framework/views`, and the run then stops with **"Please provide a valid cache path"**. Create them with the command in section 13, step 4.
 
-**⚠ Needs confirmation:** `composer analyse` needs a PHPStan config file, and none was in the snapshot.
+`composer analyse` cannot run: the repository has no PHPStan config (no `phpstan.neon` or `phpstan.neon.dist`). By the project owner's decision, do not add one and do not run it.
 
 ## 7. Demo data
 
@@ -200,7 +202,7 @@ Reset local data only (it deletes every table): `php artisan migrate:fresh --see
 
 These could not be checked from the code in the snapshot:
 
-1. `composer analyse` needs a PHPStan config file, and none is in the snapshot (no `phpstan.neon` or `phpstan.neon.dist`).
+1. `composer analyse` cannot run because the repository has no PHPStan config (no `phpstan.neon` or `phpstan.neon.dist`). Decision of the project owner: do not add one and do not run `composer analyse`.
 2. Which PHP extensions you must switch on in `php.ini` depends on your PHP build; run `composer check-platform-reqs` on your machine.
 3. The snapshot has no `vendor/` folder and no MySQL server was available, so nothing in this guide was run.
 4. No Linux server exists yet, so section 12 is an outline, not a tested procedure.
@@ -217,3 +219,29 @@ No server is deployed. The steps below follow from the code but have not been ru
 6. Add a cron entry that runs `php artisan schedule:run` every minute.
 7. Optional caches after deploy: `php artisan config:cache`, `route:cache`, `view:cache`.
 8. Rollback: redeploy the previous release and restore the database backup; check each migration's `down()` before relying on `migrate:rollback`.
+
+## 13. Deploying to a fresh machine, in order
+
+This is the whole path from an empty machine to a running application. Steps 1 to 9 are the same for a developer PC and for a server; the notes say where they differ. Section 12 has the extra server-only points. The steps follow from the code and were not run.
+
+1. **Install the tools.** Git, PHP 8.2 or newer with the extensions in section 1, Composer 2, MySQL, and Node.js with npm. `Number::fileSize` (attachment sizes) also needs the PHP `intl` extension; `composer.json` does not declare it yet (QA item S-13), so enable it and check with `composer check-platform-reqs` (**⚠ Needs confirmation**).
+2. **Get the code.** `git clone <repository-address> work-management`, then `cd work-management` (see the [Git workflow](git-workflow.md)).
+3. **Install PHP packages.** `composer install` (on a server: `composer install --no-dev --optimize-autoloader`).
+4. **Create the folders Git does not carry.** Skipping this gives *Please provide a valid cache path*:
+
+```powershell
+New-Item -ItemType Directory -Force `
+    storage\framework\views, storage\framework\cache\data, storage\framework\sessions, `
+    storage\logs, bootstrap\cache | Out-Null
+```
+
+5. **Create `.env` and the key.** `Copy-Item .env.example .env`, then `php artisan key:generate`.
+6. **Edit `.env`.** Switch `DB_CONNECTION` to `mysql` and uncomment the MySQL block (`DB_DATABASE=WorkMangment`, the spelling is correct); set `APP_URL` and the mail settings. On a server also `APP_ENV=production` and `APP_DEBUG=false`.
+7. **Create the databases** (section 2): `WorkMangment`, and `mohsen_test` only on a machine that runs the tests.
+8. **Migrate.** `php artisan migrate` (on a server: `php artisan migrate --force`).
+9. **Seed demo data on a developer PC only.** `php artisan db:seed`. Never on a server. The seeded demo accounts are the only way to log in on a fresh developer database; the code has no console command that creates a first admin, so how the first real admin is created on a server is **⚠ Needs confirmation**.
+10. **Build the front-end.** `npm ci` (the project has `package-lock.json`), then `npm run build`. `public/build` is already in the project; rebuild after any change under `resources/`.
+11. **Start the background work.** `php artisan queue:work` and the scheduler (`php artisan schedule:work` locally, or cron every minute running `php artisan schedule:run` on a server). See section 5.
+12. **Check it.** Open the application and log in. On a developer PC run `php vendor\bin\phpunit` (it should end with 0 failures; see "Current state" in the README). Look at `storage/logs/` for new errors.
+
+`php artisan storage:link` is not required; attachments are served through the application (section 8). Before making a repository public, go through the [publishing checklist](publishing-checklist.md).

@@ -32,9 +32,9 @@
 ## بنود محتاجة تأكيد
 
 1. **اتأكدت (11 ديسمبر):** `package.json` فيه سكربتين بس (`dev` = `vite` و`build` = `vite build`)، وامتدادات PHP اتقرت من `composer.lock`، و`.env.example` اتقرى. التلاتة دول كانوا في الزيب اللي قبل `wm-snapshot.zip` (`composer.json` و`package.json` ما اتغيّروش بين الزيبين)، لكن مش موجودين في `wm-snapshot.zip` نفسه مع `public/` وإعدادات Vite وTailwind. ناقص برضه: `vendor/`، فمفيش أمر اتنفذ.
-2. **اسم قاعدة البيانات `WorkMangment`:** مكتوب بنفس الهجاء في `.env.example` (سطر `DB_DATABASE` معلّق). الدليل بيستخدمه زي ما هو، وصاحب المشروع لسه هيأكد الهجاء. لاحظوا إن `.env.example` شغّال على `DB_CONNECTION=sqlite` وكتلة MySQL معلّقة، والدليل بيقول يتبدلوا.
-3. **`composer analyse`:** محتاج ملف إعداد PHPStan، ومالقيتوش في الزيب.
-4. **ملفات الكود لكل منطقة:** `docs/team/README.md` مش بيذكرها. ملفات التسليم الموجودة دلوقتي: `components` و`docs` و`main-account` و`qa` و`reports` و`sprints` و`tasks` و`tickets`؛ والناقص `wiring-and-upgrade.md` (بسمة). كتبت الملكية الظاهرة من الكود وملفات التسليم، والقايمة الكاملة في ملف كل منطقة.
+2. **اسم قاعدة البيانات `WorkMangment`:** اتأكد من صاحب المشروع (11 ديسمبر): الهجاء صح، متتغيرش. الدليل بيستخدمه زي ما هو. `.env.example` شغّال على `DB_CONNECTION=sqlite` وكتلة MySQL معلّقة، والدليل بيقول يتبدلوا.
+3. **`composer analyse`:** مفيش إعداد PHPStan في المشروع، وقرار صاحب المشروع: ما نضيفوش ولا نشغّل الأمر. الدليل بيقول كده.
+4. **ملفات الكود لكل منطقة:** `docs/team/README.md` مش بيذكرها، والقايمة الكاملة في ملف التسليم بتاع كل منطقة. ملفات التسليم دلوقتي: `components` و`docs` و`main-account` و`qa` و`reports` و`sprints` و`tasks` و`tickets` و`wiring-and-upgrade` (بسمة، اتضاف).
 5. **لقطات الشاشة:** مفيش، لأن التطبيق ماتشغلش عندي.
 
 ## تحديث 11 ديسمبر: الأساس الجديد (`wm-snapshot.zip`)
@@ -50,6 +50,19 @@
 - **قاعدة العرض:** ممنوع `{!! !!}` في أي view. الموضع الوحيد في الزيب ده `components/rich-text.blade.php` (نص منقّى)، و`RichTextFlowTest` بيتحقق إن مفيش view بيطبع الوصف من غير ترميز وإن `RichText::render(` مستخدم في `rich-text` و`rich-editor` بس. اتكتبت في README، ومفيش ملف view اتلمس.
 
 مفيش حاجة من دي اتشغلت: الأرقام والقواعد كلها مقروءة من الكود.
+
+
+## تحديث 11 ديسمبر (الجولة التانية): Git والحالة الحالية والنشر
+
+- **ملفات جديدة:** `docs/git-workflow.md` و`.ar.md` (أوامر الحفظ والرفع على `main`)، و`docs/publishing-checklist.md` و`.ar.md` (قايمة النشر)، و`docs/handoff/salma-delivery-note.md`.
+- **README بالنسختين:** Laravel 12 (`composer.json` بيطلب `^12.74` والـlock على 12.77.0)، وقسم "الحالة الحالية": 1325 اختبار و7782 assertion و42 incomplete و1 risky (أرقام الفريق)، وأمر التشغيل، والمجلدات اللي لازم تكون موجودة وإلا الاختبارات بتقف بـ"Please provide a valid cache path"، والوصول والصلاحيات، وبند بسمة في الملكية.
+- **دليل التشغيل بالنسختين:** قسم 13 (النشر على جهاز جديد بالترتيب)، وصف Git في المتطلبات، وامتداد `intl`، وقرار PHPStan، وتأكيد هجاء `WorkMangment`.
+- **`docs/status.md`:** كل السطور الثمانية اتحدّثت بالحالة الحقيقية من الكود وبأرقام الفريق (سكربت `apply-salma-status.ps1`).
+- **اللي ما لقيتوش في الكود (محتاج تأكيد):**
+  1. صاحب المشروع قال إن التسجيل بدعوة بس (D-2) وإن فيه طبقات نطاق للتذاكر والمهام والسبرنتات. في الكود: `Task::visibleTo` و`Sprint::visibleTo` موجودين، **لكن مفيش `Ticket::visibleTo`** (وتعليق `SearchService` بيقول كده)، و`routes/web.php` لسه بيسجّل `/register`. التوثيق كتب الحالة الفعلية وعلّم الفرق **⚠ Needs confirmation**.
+  2. الاختبار الـrisky: الاسم المعروف عندي من تقرير الجودة القديم (`ComponentsGalleryConventionsTest`). ما أعرفش لو ده لسه هو نفسه.
+  3. أول أدمن على سيرفر: مفيش أمر console بيعمله، والدليل بيقول إنه محتاج تأكيد.
+- **اقتراحات لأصحاب الملفات (ما لمستهاش):** مجلد `storage/framework/views` محتاج ملف حجز `.gitignore` عشان Git يحمله؛ و`.gitignore` فيه 4 بنود بس (فيه مخلّفات في الجذر مش متجاهَلة)؛ و`composer.json` لسه `description` بتاعه فيه "Laravel 11" والاسم `blend/work-management`.
 
 
 ## بقايا الاسم القديم (Blend) في الكود
@@ -77,5 +90,5 @@
 ## التسليم
 
 - الزيب: `docs/` بس (الملفات الجديدة اللي فوق).
-- `docs/status.md` ملف موجود، فسطري اتعدّل بسكربت PowerShell منفصل (`apply-docs-sync-status.ps1`). وباقي تعديلات الملفات الموجودة (README ودليل التشغيل والمسرد وهذا الملف) في `apply-docs-sync.ps1`. السكربتين بيطابقوا كل تعديل مرة واحدة وإلا ما بيكتبوش حاجة.
+- `docs/status.md` ملف موجود، فسطري وباقي السطور اتعدّلوا بسكربت PowerShell منفصل (`apply-salma-status.ps1`). وتعديلات الملفات الموجودة (README ودليل التشغيل وهذا الملف) في `apply-salma.ps1`، والاتنين بيطابقوا كل تعديل مرة واحدة وإلا ما بيكتبوش حاجة، ولو اتشغّلوا تاني ما بيعملوش حاجة (idempotent) وبيدعموا `-DryRun`.
 - ماحدش لمس `routes/web.php` ولا `bootstrap/app.php` ولا `AppServiceProvider` ولا ملفات `lang`.

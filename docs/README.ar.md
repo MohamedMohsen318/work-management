@@ -2,7 +2,7 @@
 
 الشعار: **M.M.G.** · الوصف المختصر: *إدارة العمل*
 
-تطبيق Laravel 11 (واجهات Blade) لإدارة **التذاكر والمهام والسبرنتات** للفرق الفنية وفرق العمليات. فيه صفحة عامة يتابع منها العميل تذكرة واحدة عبر رابط، دون تسجيل دخول.
+تطبيق Laravel 12 (واجهات Blade) لإدارة **التذاكر والمهام والسبرنتات** للفرق الفنية وفرق العمليات. فيه صفحة عامة يتابع منها العميل تذكرة واحدة عبر رابط، دون تسجيل دخول.
 
 النسخة الإنجليزية (الأصل): [README.en.md](README.en.md). كل ما يلي مكتوب من كود المشروع، وما لم يمكن تأكيده من الكود موسوم بعبارة **⚠ يحتاج تأكيد**.
 
@@ -10,7 +10,7 @@
 
 | | |
 |---|---|
-| الإطار | Laravel `^11.31` (من `composer.json`) |
+| الإطار | Laravel 12 (`composer.json` يشترط `^12.74`؛ و12.77.0 في `composer.lock`) |
 | PHP | `^8.2` |
 | قاعدة البيانات | MySQL (قرار الفريق). ملف `config/database.php` يرجع إلى SQLite إذا لم يُضبط `DB_CONNECTION`، فاضبطه صراحة. التفاصيل في [دليل التشغيل](operations-guide.ar.md) |
 | الاختبارات | PHPUnit على قاعدة MySQL باسم `mohsen_test` |
@@ -89,6 +89,39 @@
 - الاستجابة تحمل ترويسات `noindex` و`no-store` و`no-referrer`.
 - تعامل مع الروابط كأسرار: من يملك الرابط يقرأ تلك التذكرة.
 
+## الحالة الحالية
+
+لقطة 11 ديسمبر 2026. الأرقام من تشغيلات الفريق نفسه؛ ولم تشغّل منطقة التوثيق الاختبارات.
+
+| | |
+|---|---|
+| Laravel | 12.77.0 (من `composer.lock`؛ و`composer.json` يشترط `^12.74`) |
+| الاختبارات | 1325 اختباراً و7782 assertion، صفر failures، و42 incomplete، و1 risky |
+| Incomplete | عناصر مؤجلة لعمل لم يُبنَ بعد (انظر `docs/qa/incomplete-triage.md`) وليست فشلاً |
+| Risky | اختبار واحد معروف؛ انظر [قائمة النشر](publishing-checklist.ar.md) |
+
+شغّل كل الاختبارات من جذر المشروع:
+
+```powershell
+php vendor\bin\phpunit
+```
+
+تحتاج قاعدة MySQL باسم `mohsen_test` (انظر "تشغيل الاختبارات" أدناه) وهذه المجلدات، ويجب أن توجد قبل أول تشغيل:
+
+```powershell
+New-Item -ItemType Directory -Force `
+    storage\framework\views, storage\framework\cache\data, storage\framework\sessions, `
+    storage\logs, bootstrap\cache | Out-Null
+```
+
+Git لا يخزّن المجلدات الفارغة، والمجلد `storage/framework/views` فارغ في المشروع (لا يحوي ملف حجز)، فلا يوجد في أي نسخة مستنسخة حديثاً. وبدونه تتوقف كل صفحة تعرض Blade view برسالة **"Please provide a valid cache path"** وتفشل اختبارات HTTP. إنشاء المجلدات آمن حتى لو كُرّر.
+
+### الوصول والصلاحيات
+
+- **التسجيل بدعوة فقط** (القرار D-2): ينشئ الأدمن الحسابات، ومنها حساب العميل. **⚠ يحتاج تأكيد:** في هذه النسخة ما زال `routes/web.php` يسجّل `/register` و`RegisterController`، ولم أجد كود دعوة، فالقرار مسجَّل لكن لم أرَ بناءه.
+- **طبقات النطاق.** `Task::visibleTo` و`Sprint::visibleTo` تطبّقان قاعدة واحدة على كل قائمة وعدّاد وبحث: الأدمن ومدير المشروع يرون كل شيء؛ وعضو الفريق يرى عناصر فريقه وما أنشأه (والمهام أيضاً ما أُسند إليه)؛ والعميل (stakeholder) لا يرى شيئاً. خارج النطاق تجيب الصفحة 404، ويحصل العميل على 403 في صفحات السبرنتات (`SprintPolicy`).
+- **التذاكر.** `TicketPolicy` تخفي المسودة عن الجميع عدا منشئها والأدمن ومدير المشروع. ولا يوجد `Ticket::visibleTo` في هذه النسخة، وتعليق في `SearchService` يقول إن التذاكر بلا نطاق فريق بعد. صاحب المشروع يفيد بوجود طبقات نطاق للتذاكر والمهام والسبرنتات، فهذا **⚠ يحتاج تأكيد**.
+
 ## بدء سريع (Windows وPowerShell)
 
 التفاصيل الكاملة وحل المشاكل وملاحظات Linux في [دليل التشغيل](operations-guide.ar.md). باختصار:
@@ -158,7 +191,7 @@ php vendor\bin\phpunit
 - قبل أي وقوف: حدّث docs/handoff/<منطقتك>.md وحدّث سطرك في docs/status.md.
 - قاعدة البيانات MySQL، والاختبارات بتتشاف بـ php vendor\bin\phpunit.
 
-**ملفات الكود لكل منطقة:** ملف `docs/team/README.md` لا يذكر ملفات الكود لكل منطقة؛ وقائمة كل منطقة في ملف التسليم الخاص بها. في النسخة الآن ملفات التسليم: `components` و`docs` و`main-account` و`qa` و`reports` و`sprints` و`tasks` و`tickets`. أما `docs/handoff/wiring-and-upgrade.md` فليس فيها، فمنطقة بسمة **⚠ يحتاج تأكيد**. الملكية الظاهرة من الكود وملفات التسليم حالياً (والقائمة الكاملة في كل ملف):
+**ملفات الكود لكل منطقة:** ملف `docs/team/README.md` لا يذكر ملفات الكود لكل منطقة؛ وقائمة كل منطقة في ملف التسليم الخاص بها. في النسخة الآن ملفات التسليم: `components` و`docs` و`main-account` و`qa` و`reports` و`sprints` و`tasks` و`tickets` و`wiring-and-upgrade`. الملكية الظاهرة من الكود وملفات التسليم حالياً (والقائمة الكاملة في كل ملف):
 
 - منة (التقارير): `app/Services/Reports/*` و`app/Http/Controllers/ReportExportController.php` و`routes/reports-export.php` واختبارات `tests/Feature/Reports/`. تصدير PDF وXLSX مربوط فعلاً: الملف `routes/reports-export.php` يُحمَّل من `bootstrap/app.php` ويخدم `reports/tickets/export/{pdf|xlsx}` (الراوت `reports.tickets.export.file`) و`reports/achievement/{user}/{pdf|xlsx}` (الراوت `reports.achievement.export`). وتصدير CSV في `reports/tickets/export` ما زال موجوداً. التفاصيل في `docs/handoff/reports.md`.
 - أمل (التذاكر): `TicketInsightService` و`TicketWorkloadController` و`routes/tickets.php` مع `routes/tickets/` ومكوّنات `<x-tickets.*>` (كارت الصحة وكارت المفتوحة والعدّاد). التفاصيل في `docs/handoff/tickets.md`.
@@ -166,12 +199,15 @@ php vendor\bin\phpunit
 - كريمة (Components): `ComponentsGalleryController` و`routes/components.php` و`app/Support/ComponentsGallery/` و`resources/views/components-gallery/` و`lang/*/components_gallery.php`. التفاصيل في `docs/handoff/components.md`.
 - سهير (السبرنتات) ونور (الاختبارات): انظر `docs/handoff/sprints.md` و`docs/handoff/qa.md`.
 - سلمى (التوثيق): كل ما تحت `docs/` عدا ملفات التسليم الخاصة بالمناطق الأخرى.
+- بسمة (التوصيلات والترقية): الترقية إلى Laravel 12 (`docs/upgrade/laravel-12.md`) ومراجعة ما يجب تسجيله في `bootstrap/app.php`. التفاصيل في `docs/handoff/wiring-and-upgrade.md`.
 
 قاعدة العرض (من صاحب المشروع): ممنوع `{!! !!}` في أي view. وفي هذه النسخة الموضع الوحيد هو المكوّن المعتمد `components/rich-text.blade.php` الذي يطبع نصاً منقّى. واختبار `RichTextFlowTest` يتحقق ألّا يطبع أي view الوصف دون ترميز، وألّا يُستدعى `RichText::render(` إلا من `components/rich-editor.blade.php` و`components/rich-text.blade.php`؛ ويجب أن يبقى أخضر.
 
 ## مزيد من التوثيق
 
 - [دليل التشغيل](operations-guide.ar.md) · [Operations guide](operations-guide.md)
+- [سير العمل مع Git](git-workflow.ar.md) · [Git workflow](git-workflow.md)
+- [قائمة النشر](publishing-checklist.ar.md) · [Publishing checklist](publishing-checklist.md)
 - [المسرد](glossary.md)
 - `docs/status.md` حالة الفريق، و`docs/backlog.md` الأعمال المفتوحة، و`docs/verification-report.md` آخر مراجعة، و`docs/qa/` مواد الجودة.
 

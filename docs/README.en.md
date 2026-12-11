@@ -2,7 +2,7 @@
 
 Logo: **M.M.G.** · Tagline: *Work Management*
 
-A Laravel 11 application (Blade views) for managing **tickets, tasks and sprints** for technical and operations teams. It includes a public page where a customer can follow one ticket from a link, without logging in.
+A Laravel 12 application (Blade views) for managing **tickets, tasks and sprints** for technical and operations teams. It includes a public page where a customer can follow one ticket from a link, without logging in.
 
 Arabic copy of this file: [README.ar.md](README.ar.md). Everything below was written from the project code; items that could not be confirmed from the code are marked **⚠ Needs confirmation**.
 
@@ -10,7 +10,7 @@ Arabic copy of this file: [README.ar.md](README.ar.md). Everything below was wri
 
 | | |
 |---|---|
-| Framework | Laravel `^11.31` (`composer.json`) |
+| Framework | Laravel 12 (`composer.json` requires `^12.74`; 12.77.0 in `composer.lock`) |
 | PHP | `^8.2` |
 | Database | MySQL (the team decision). `config/database.php` falls back to SQLite when `DB_CONNECTION` is not set, so set it explicitly; see the [operations guide](operations-guide.md) |
 | Tests | PHPUnit on MySQL database `mohsen_test` |
@@ -89,6 +89,39 @@ Route files: `routes/web.php` is registered by Laravel, and `bootstrap/app.php` 
 - Responses carry `noindex`, `no-store` and `no-referrer` headers.
 - Treat the links as secrets: anyone holding one can read that ticket.
 
+## Current state
+
+Snapshot of 11 December 2026. The figures come from the team's own runs; the documentation area did not run the suite.
+
+| | |
+|---|---|
+| Laravel | 12.77.0 (`composer.lock`; `composer.json` requires `^12.74`) |
+| Tests | 1325 tests, 7782 assertions, 0 failures, 42 incomplete, 1 risky |
+| Incomplete | placeholders for work not built yet (see `docs/qa/incomplete-triage.md`), not failures |
+| Risky | one known risky test; see [publishing checklist](publishing-checklist.md) |
+
+Run the whole suite from the project root:
+
+```powershell
+php vendor\bin\phpunit
+```
+
+It needs the MySQL database `mohsen_test` (see "Running the tests" below) and these folders, which must exist before the first run:
+
+```powershell
+New-Item -ItemType Directory -Force `
+    storage\framework\views, storage\framework\cache\data, storage\framework\sessions, `
+    storage\logs, bootstrap\cache | Out-Null
+```
+
+Git does not store empty folders, and `storage/framework/views` is empty in the project (it has no placeholder file), so a fresh clone does not have it. Without it every page that renders a Blade view stops with **"Please provide a valid cache path"**, and the HTTP tests fail. Creating the folders is safe to repeat.
+
+### Access and permissions
+
+- **Registration is invite-only** (decision D-2): accounts are created by an admin, and the client account too. **⚠ Needs confirmation:** in this snapshot `routes/web.php` still registers `/register` and `RegisterController`, and no invitation code was found, so the decision is recorded but its build was not seen.
+- **Scope layers.** `Task::visibleTo` and `Sprint::visibleTo` apply one rule to every list, counter and lookup: admins and project managers see everything; a team member sees their team's items plus the ones they created (tasks: plus the ones assigned to them); a client (stakeholder) sees none. Outside the scope a page answers 404, and clients get 403 on the sprint pages (`SprintPolicy`).
+- **Tickets.** `TicketPolicy` hides a draft from everyone except its creator and admins or project managers. No `Ticket::visibleTo` exists in this snapshot, and a comment in `SearchService` says tickets have no team scope yet. The project owner reports scope layers for tickets, tasks and sprints, so this is **⚠ Needs confirmation**.
+
 ## Quick start (Windows, PowerShell)
 
 Full steps, troubleshooting and the Linux notes are in the [operations guide](operations-guide.md). In short:
@@ -145,7 +178,7 @@ Eight accounts, one area each. Nobody edits files that belong to another area. T
 | 7 | Salma | Docs | no migrations | `docs/handoff/docs.md` |
 | 8 | Basma | Wiring and upgrade | `2026_12_11_40` | `docs/handoff/wiring-and-upgrade.md` |
 
-**Which code files each area owns:** `docs/team/README.md` does not list code files per area; each area's list is in its hand-off file. The snapshot has the hand-off files for `components`, `docs`, `main-account`, `qa`, `reports`, `sprints`, `tasks` and `tickets`. `docs/handoff/wiring-and-upgrade.md` is not in it, so Basma's area is **⚠ Needs confirmation**. Ownership visible in the code and the hand-off files today (see each file for the full list):
+**Which code files each area owns:** `docs/team/README.md` does not list code files per area; each area's list is in its hand-off file. The snapshot has the hand-off files for `components`, `docs`, `main-account`, `qa`, `reports`, `sprints`, `tasks`, `tickets` and `wiring-and-upgrade`. Ownership visible in the code and the hand-off files today (see each file for the full list):
 
 - Menna (Reports): `app/Services/Reports/*`, `app/Http/Controllers/ReportExportController.php`, `routes/reports-export.php` and the tests under `tests/Feature/Reports/`. The PDF and XLSX exports are wired: `routes/reports-export.php` is loaded from `bootstrap/app.php` and serves `reports/tickets/export/{pdf|xlsx}` (route `reports.tickets.export.file`) and `reports/achievement/{user}/{pdf|xlsx}` (route `reports.achievement.export`). The CSV at `reports/tickets/export` still exists. Details: `docs/handoff/reports.md`.
 - Amal (Tickets): `TicketInsightService`, `TicketWorkloadController`, `routes/tickets.php` with `routes/tickets/`, and the `<x-tickets.*>` components (health card, open card, countdown). Details: `docs/handoff/tickets.md`.
@@ -153,6 +186,7 @@ Eight accounts, one area each. Nobody edits files that belong to another area. T
 - Karima (Components): `ComponentsGalleryController`, `routes/components.php`, `app/Support/ComponentsGallery/`, `resources/views/components-gallery/` and `lang/*/components_gallery.php`. Details: `docs/handoff/components.md`.
 - Soheir (Sprints) and Nour (QA): see `docs/handoff/sprints.md` and `docs/handoff/qa.md`.
 - Salma (Docs): everything under `docs/` except the other areas' hand-off files.
+- Basma (Wiring and upgrade): the Laravel 12 upgrade (`docs/upgrade/laravel-12.md`) and the review of what must be registered in `bootstrap/app.php`. Details: `docs/handoff/wiring-and-upgrade.md`.
 
 ### Team rules (from `docs/team/README.md`)
 
@@ -168,6 +202,8 @@ Views rule (from the project owner): no `{!! !!}` in any view. In this snapshot 
 ## More documentation
 
 - [Operations guide](operations-guide.md) · [دليل التشغيل](operations-guide.ar.md)
+- [Git workflow](git-workflow.md) · [سير العمل مع Git](git-workflow.ar.md)
+- [Publishing checklist](publishing-checklist.md) · [قائمة النشر](publishing-checklist.ar.md)
 - [Glossary](glossary.md)
 - `docs/status.md` — team status, `docs/backlog.md` — open work, `docs/verification-report.md` — last verification, `docs/qa/` — QA material.
 
