@@ -131,17 +131,38 @@ class ComponentsGalleryConventionsTest extends TestCase
 
     public function test_every_snippet_compiles_to_valid_php(): void
     {
+        $context = $this->context();
+        $expected = 0;
+
+        foreach (Catalog::KEYS as $key) {
+            $section = Catalog::section($key, $context);
+            $expected += 2 + count($section['data']); // the usage sample, the empty state, every data demo
+        }
+
         foreach (['en', 'ar'] as $locale) {
             app()->setLocale($locale);
 
-            foreach (Gallery::allCode($this->context()) as $i => $code) {
+            $codes = Gallery::allCode($context);
+            $this->assertCount($expected, $codes, "[$locale] a snippet is missing from the list that gets compiled");
+
+            foreach ($codes as $i => $code) {
                 $compiled = Blade::compileString($code);
 
+                $this->assertNotSame('', trim($compiled), "[$locale] snippet #$i compiled to nothing");
+                $this->assertStringNotContainsString('<x-', $compiled, "[$locale] snippet #$i left a component tag uncompiled:\n$code");
+                $this->assertDoesNotMatchRegularExpression('/@(?:if|elseif|else|endif|foreach|endforeach|forelse|empty|endforelse|php|endphp)\b/', $compiled, "[$locale] snippet #$i left a directive uncompiled:\n$code");
+
+                if (str_contains($code, '<x-')) {
+                    $this->assertStringContainsString('<?php', $compiled, "[$locale] snippet #$i has a component tag but no compiled PHP:\n$code");
+                }
+
                 try {
-                    token_get_all($compiled, TOKEN_PARSE);
+                    $tokens = token_get_all($compiled, TOKEN_PARSE);
                 } catch (\ParseError $e) {
                     $this->fail("[$locale] snippet #$i does not compile: ".$e->getMessage()."\n".$code);
                 }
+
+                $this->assertNotEmpty($tokens, "[$locale] snippet #$i produced no PHP tokens");
             }
         }
     }
