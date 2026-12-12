@@ -165,7 +165,7 @@ class MassAssignmentTest extends TestCase
         $this->assertSame(UserRole::TeamMember, $after->role);
     }
 
-    public function test_self_registration_can_never_grant_more_than_the_lowest_working_role(): void
+    public function test_self_registration_is_closed_and_creates_no_account(): void
     {
         Mail::fake();
 
@@ -173,13 +173,9 @@ class MassAssignmentTest extends TestCase
             'name' => 'Mallory', 'username' => 'mallory', 'email' => 'mallory@example.test',
             'password' => 'password123', 'password_confirmation' => 'password123',
             'role' => UserRole::Admin->value, 'is_active' => '1', 'email_verified_at' => now()->toDateTimeString(),
-        ])->assertRedirect(route('overview'));
+        ])->assertNotFound();
 
-        $user = User::query()->where('username', 'mallory')->firstOrFail();
-
-        $this->assertSame(UserRole::TeamMember, $user->role);
-        $this->assertFalse($user->isAdmin());
-        $this->assertFalse($user->canManageProjects());
+        $this->assertDatabaseMissing('users', ['username' => 'mallory']);
     }
 
     public function test_an_admin_cannot_use_the_user_form_to_set_a_password_or_an_email(): void

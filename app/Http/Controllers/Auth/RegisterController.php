@@ -5,28 +5,21 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Auth\RegisterRequest;
-use App\Services\LookupService;
-use App\Services\UserService;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\App;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\View\View;
 
+/**
+ * Registration is invite-only (D-2): an admin creates client accounts at admin.clients.create.
+ * Both actions answer 404 so nobody can create an account here. Once the two register routes are
+ * removed from routes/web.php by the project owner, this controller can be deleted.
+ */
 class RegisterController extends Controller
 {
-    public function create(LookupService $lookups): View
+    public function create(): never
     {
-        return view('auth.register', ['teams' => $lookups->teams()]);
+        abort(404);
     }
 
-    public function store(RegisterRequest $request, UserService $users): RedirectResponse
+    public function store(): never
     {
-        $user = $users->register($request->validated(), App::getLocale());
-
-        Auth::login($user);
-        $request->session()->regenerate();
-
-        return redirect()->route('overview')->with('success', __('ui.flash.welcome', ['name' => $user->name]));
+        abort(404);
     }
 }

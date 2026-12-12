@@ -11,9 +11,6 @@
             <a class="link" href="{{ route('password.request') }}">{{ __('ui.auth.forgot') }}</a>
         </div>
         <button class="btn-primary w-full justify-center">{{ __('ui.auth.login') }}</button>
-        <p class="text-sm text-center text-gray-600">{{ __('ui.auth.no_account') }} <a class="link" href="{{ route('register') }}">{{ __('ui.auth.register') }}</a></p>
     </form>
-    @if (app()->environment('local'))
-        <p class="text-xs text-gray-500 border-t pt-3">{{ __('ui.auth.demo_hint') }}: <code>admin@blend.test</code> / <code>password</code></p>
-    @endif
+    @include('partials.demo-accounts')
 @endsection

@@ -1,13 +1,12 @@
 <?php
 
-declare(strict_types=1);
-
-namespace App\Http\Requests\Auth;
+namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
-class RegisterRequest extends FormRequest
+class ClientAccountRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -22,25 +21,22 @@ class RegisterRequest extends FormRequest
         ]);
     }
 
-    /** @return array<string, mixed> */
     public function rules(): array
     {
         return [
             'name' => ['required', 'string', 'max:120'],
-            'username' => ['required', 'string', 'min:3', 'max:40', 'regex:/^[A-Za-z0-9][A-Za-z0-9._-]*$/', 'unique:users,username'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
+            'username' => ['required', 'string', 'min:3', 'max:40', 'regex:/^[A-Za-z0-9][A-Za-z0-9._-]*$/', Rule::unique('users', 'username')],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')],
             'password' => ['required', 'confirmed', Password::defaults()],
-            'team_id' => ['nullable', 'integer', 'exists:teams,id'],
+            'team_id' => ['nullable', 'integer', Rule::exists('teams', 'id')],
         ];
     }
 
-    /** @return array<string, string> */
     public function messages(): array
     {
         return (array) __('requests.register');
     }
 
-    /** @return array<string, string> */
     public function attributes(): array
     {
         return (array) __('requests.attributes');

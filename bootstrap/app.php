@@ -27,6 +27,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
             \Illuminate\Support\Facades\Route::middleware('web')
                 ->group(base_path('routes/components.php'));
+
+            \Illuminate\Support\Facades\Route::middleware('web')
+                ->group(base_path('routes/client-accounts.php'));
         },
     )
     // Listeners are registered explicitly in AppServiceProvider; auto-discovery would register them twice.

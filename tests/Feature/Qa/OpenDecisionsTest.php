@@ -22,12 +22,19 @@ class OpenDecisionsTest extends TestCase
     // CLOSED: finding S-04 is fixed (App\Services\Reports\CsvRow) and covered by tests/Feature/Reports/CsvFormulaTest.php.
 
     /**
-     * OPEN (owner: project lead). Self-registration is open (/register) and every signed-in user can read every
-     * ticket, task and attachment. If registration becomes invite-only or approval-based, add: a fresh account
-     * cannot open tickets.show / attachments.download until approved.
+     * CLOSED: decision D-2 is built. Registration is invite-only and a client account is created by an admin.
+     * /register answers 404 and creates nobody; the admin screen is covered by
+     * tests/Feature/Auth/InviteOnlyRegistrationTest.php.
      */
-    public function test_a_self_registered_account_has_limited_reach(): void
+    public function test_self_registration_is_refused_and_creates_no_account(): void
     {
-        $this->markTestIncomplete('D-2 is decided (invitation only, clients created by the admin) but not built: /register is still open (security-review.md S-01).');
+        $this->get('/register')->assertNotFound();
+
+        $this->post('/register', [
+            'name' => 'Mallory', 'username' => 'mallory', 'email' => 'mallory@example.test',
+            'password' => 'password123', 'password_confirmation' => 'password123',
+        ])->assertNotFound();
+
+        $this->assertGuest();
     }
 }

@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Enums\UserRole;
-use App\Mail\WelcomeMail;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -62,36 +59,6 @@ class AuthTest extends TestCase
 
         $this->actingAs($user)->get(route('overview'))->assertRedirect(route('login'));
         $this->assertGuest();
-    }
-
-    public function test_registration_creates_a_team_member_and_queues_a_welcome_mail(): void
-    {
-        Mail::fake();
-
-        $this->post(route('register.store'), [
-            'name' => 'Nora Test', 'username' => 'nora.test', 'email' => 'Nora@Example.test',
-            'password' => 'password123', 'password_confirmation' => 'password123',
-        ])->assertRedirect(route('overview'));
-
-        $user = User::query()->where('username', 'nora.test')->firstOrFail();
-        $this->assertSame(UserRole::TeamMember, $user->role);
-        $this->assertSame('nora@example.test', $user->email);
-        $this->assertAuthenticatedAs($user);
-        Mail::assertQueued(WelcomeMail::class, fn (WelcomeMail $m) => $m->user->is($user));
-    }
-
-    public function test_registration_validates_with_arabic_messages(): void
-    {
-        $this->withSession(['locale' => 'ar'])->post(route('register.store'), [])
-            ->assertSessionHasErrors(['name' => 'الاسم مطلوب.', 'email' => 'البريد الإلكتروني مطلوب.']);
-    }
-
-    public function test_user_cannot_register_a_taken_username_or_email(): void
-    {
-        User::factory()->create(['username' => 'taken', 'email' => 'taken@example.test']);
-
-        $this->post(route('register.store'), ['name' => 'X', 'username' => 'taken', 'email' => 'taken@example.test', 'password' => 'password123', 'password_confirmation' => 'password123'])
-            ->assertSessionHasErrors(['username', 'email']);
     }
 
     public function test_forgot_password_never_reveals_whether_an_account_exists(): void
