@@ -70,8 +70,8 @@
 الاسم الجديد Mohsen Work Management، بس الزيب لسه فيه الاسم القديم في ملفات مش بتاعتي، فما غيّرتهاش:
 
 - `composer.json`: `"name": "blend/work-management"` والـ`description`.
-- `database/seeders/*`: مستخدمين تجريبيين بإيميلات `*@blend.test` (منهم `Admin Blend`) وأمثلة في `TicketSeeder`.
-- `resources/views/auth/login.blade.php`: تلميح الحساب التجريبي `admin@blend.test`.
+- `database/seeders/*`: مستخدمين تجريبيين بإيميلات `*@workmangment.test` (منهم `Admin MMG`) وأمثلة في `TicketSeeder`.
+- `resources/views/auth/login.blade.php`: تلميح الحساب التجريبي `admin@workmangment.test`.
 - `app/Providers/AppServiceProvider.php`: `Paginator::defaultView('vendor.pagination.blend')` (ملف ممنوع تعديله).
 
 لو اتغيروا بعدين، دليل التشغيل لازم يتحدّث (القسم 7 عن الحسابات التجريبية، وقسم "بقايا التسمية" في README).

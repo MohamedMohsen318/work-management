@@ -7,9 +7,9 @@ return [
     'password' => 'password',
 
     'accounts' => [
-        ['role' => 'admin', 'email' => 'admin@blend.test'],
-        ['role' => 'project_manager', 'email' => 'pm@blend.test'],
-        ['role' => 'team_member', 'email' => 'maria@blend.test'],
-        ['role' => 'stakeholder', 'email' => 'lama@blend.test'],
+        ['role' => 'admin', 'email' => 'admin@workmangment.test'],
+        ['role' => 'project_manager', 'email' => 'pm@workmangment.test'],
+        ['role' => 'team_member', 'email' => 'maria@workmangment.test'],
+        ['role' => 'stakeholder', 'email' => 'lama@workmangment.test'],
     ],
 ];

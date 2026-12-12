@@ -50,7 +50,7 @@ Not in the project owner's list, but present in the snapshot. Decide each one wi
 
 ## 6. Naming and access
 
-- [ ] The old name **Blend** is gone from `composer.json` (`name` and `description`, which also still says "Laravel 11"), the demo accounts `*@blend.test` in `database/seeders`, the login-page hint and `AppServiceProvider`. These belong to other areas; see `docs/handoff/docs.md`.
+- [ ] The old name **Blend** is gone from `composer.json` (`name` and `description`, which also still says "Laravel 11"), the demo accounts `*@workmangment.test` in `database/seeders`, the login-page hint and `AppServiceProvider`. These belong to other areas; see `docs/handoff/docs.md`.
 - [ ] Registration is invite-only (decision D-2). In this snapshot `routes/web.php` still registers `/register`, and no invitation code was found. **⚠ Needs confirmation** that D-2 is built before publishing.
 - [ ] Ticket visibility: tasks and sprints have a scope layer (`visibleTo`); no `Ticket::visibleTo` was found. **⚠ Needs confirmation** (see "Current state" in the README).
 

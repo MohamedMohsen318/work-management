@@ -15,7 +15,7 @@ class SprintSeeder extends Seeder
 {
     public function run(): void
     {
-        $creator = User::query()->where('email', 'pm@blend.test')->firstOrFail();
+        $creator = User::query()->where('email', 'pm@workmangment.test')->firstOrFail();
         $monday = now()->startOfWeek();
 
         // Platform Engineering: two finished sprints, the active one and the next one.

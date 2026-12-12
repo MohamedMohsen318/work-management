@@ -55,6 +55,6 @@ class DemoAccountsTest extends TestCase
     {
         config(['demo.enabled' => false]);
 
-        $this->get(route('login'))->assertOk()->assertDontSee(__('demo.title'))->assertDontSee('lama@blend.test');
+        $this->get(route('login'))->assertOk()->assertDontSee(__('demo.title'))->assertDontSee('lama@workmangment.test');
     }
 }

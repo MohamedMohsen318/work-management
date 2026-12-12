@@ -63,7 +63,7 @@ class TicketSeeder extends Seeder
             'due_date' => $t0->copy()->addDays(2)->setTime(18, 0),
             'assignee_ids' => [$users['ahmed.alharbi'], $users['sara.khalid'], $users['yousef.nasser']],
             'follower_ids' => [$users['lama.fahad'], $users['omar.saad']],
-            'links' => ['https://docs.blend.test/integrations/jahez', 'https://docs.blend.test/runbooks/integration-service'],
+            'links' => ['https://docs.workmangment.test/integrations/jahez', 'https://docs.workmangment.test/runbooks/integration-service'],
         ], $user('noura.ali'), [File::create('jahez_error_log.png', 421), File::create('integration_log_excerpt.txt', 18)]);
 
         $ahmed = $user('ahmed.alharbi');
@@ -140,7 +140,7 @@ class TicketSeeder extends Seeder
         $teams = Team::query()->pluck('id');
         $categories = Category::query()->pluck('id');
         $ids = $users->values();
-        $creator = User::query()->where('email', 'noura@blend.test')->value('id');
+        $creator = User::query()->where('email', 'noura@workmangment.test')->value('id');
 
         foreach (range(1, 90) as $i) {
             $created = now()->subDays(mt_rand(0, 44))->subHours(mt_rand(0, 20));

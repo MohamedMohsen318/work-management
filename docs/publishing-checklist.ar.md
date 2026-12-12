@@ -50,7 +50,7 @@ Test-Path _bak, _reference           # True تعني أن المجلد ما زا
 
 ## 6. التسمية والوصول
 
-- [ ] الاسم القديم **Blend** غير موجود في `composer.json` (`name` و`description` الذي ما زال يذكر "Laravel 11") ولا في الحسابات التجريبية `*@blend.test` في `database/seeders` ولا في تلميح صفحة الدخول ولا في `AppServiceProvider`. هذه تخص مناطق أخرى؛ انظر `docs/handoff/docs.md`.
+- [ ] الاسم القديم **Blend** غير موجود في `composer.json` (`name` و`description` الذي ما زال يذكر "Laravel 11") ولا في الحسابات التجريبية `*@workmangment.test` في `database/seeders` ولا في تلميح صفحة الدخول ولا في `AppServiceProvider`. هذه تخص مناطق أخرى؛ انظر `docs/handoff/docs.md`.
 - [ ] التسجيل بدعوة فقط (القرار D-2). في هذه النسخة ما زال `routes/web.php` يسجّل `/register` ولم أجد كود دعوة. **⚠ يحتاج تأكيد** أن D-2 مبني قبل النشر.
 - [ ] رؤية التذاكر: للمهام والسبرنتات طبقة نطاق (`visibleTo`)، ولم أجد `Ticket::visibleTo`. **⚠ يحتاج تأكيد** (انظر "الحالة الحالية" في README).
 

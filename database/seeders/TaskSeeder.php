@@ -51,7 +51,7 @@ class TaskSeeder extends Seeder
     {
         Event::fake(); // seeding must not fan out notifications / mails
 
-        $admin = User::query()->where('email', 'admin@blend.test')->firstOrFail();
+        $admin = User::query()->where('email', 'admin@workmangment.test')->firstOrFail();
         $users = User::query()->pluck('id', 'username');
         $platform = Team::query()->where('name', 'Platform Engineering')->firstOrFail();
         $active = Sprint::query()->where('team_id', $platform->id)->where('name', 'Sprint 24')->firstOrFail();

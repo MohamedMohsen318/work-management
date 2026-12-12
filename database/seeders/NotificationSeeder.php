@@ -19,7 +19,7 @@ class NotificationSeeder extends Seeder
         $tickets = Ticket::query()->orderBy('id')->limit(6)->get();
         $tasks = Task::query()->orderBy('id')->limit(4)->get();
 
-        $admin = User::query()->where('email', 'admin@blend.test')->firstOrFail();
+        $admin = User::query()->where('email', 'admin@workmangment.test')->firstOrFail();
 
         $items = [
             [NotificationType::Assigned, 'You were assigned to a ticket', 'Alex Carter assigned you to this ticket.', $tickets[0], 15, false],

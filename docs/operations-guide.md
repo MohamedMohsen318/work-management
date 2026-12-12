@@ -155,8 +155,8 @@ Rules for the test database:
 `php artisan db:seed` runs `TeamSeeder`, `CategorySeeder`, `UserSeeder`, `SprintSeeder`, `TaskSeeder`, `TicketSeeder`, `NotificationSeeder`.
 
 - It creates 16 demo users. **Every password is `password`** (`database/seeders/UserSeeder.php`).
-- Example logins: `admin@blend.test` (admin), `pm@blend.test` (project manager), `maria@blend.test` (team member), `lama@blend.test` (stakeholder). The login page prints the admin demo hint.
-- The demo emails still use the old `blend.test` domain; renaming them is outside the docs area.
+- Example logins: `admin@workmangment.test` (admin), `pm@workmangment.test` (project manager), `maria@workmangment.test` (team member), `lama@workmangment.test` (stakeholder). The login page prints the admin demo hint.
+- The demo emails still use the old `workmangment.test` domain; renaming them is outside the docs area.
 - **Never run the seeders on a real server.** They create admin and manager accounts with a known password.
 
 ## 8. Files, uploads and data locations

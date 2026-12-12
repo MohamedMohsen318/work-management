@@ -33,10 +33,10 @@ php artisan schedule:work           # due reminders + housekeeping
 
 | E-mail | Role |
 |---|---|
-| `admin@blend.test` | Admin |
-| `pm@blend.test` | Project manager |
-| `maria@blend.test`, `emma@blend.test`, … | Team member |
-| `lama@blend.test`, `omar@blend.test` | Stakeholder (read-only) |
+| `admin@workmangment.test` | Admin |
+| `pm@workmangment.test` | Project manager |
+| `maria@workmangment.test`, `emma@workmangment.test`, … | Team member |
+| `lama@workmangment.test`, `omar@workmangment.test` | Stakeholder (read-only) |
 
 The seeders create 16 users, 7 teams, 7 sprints, ~57 tasks and ~97 tickets (incl. a complete resolved ticket whose history gives *4 hours tech · 1 day operations · 12 h 15 min customer*).
 

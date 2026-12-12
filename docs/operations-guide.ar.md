@@ -155,8 +155,8 @@ composer check       # lint ثم analyse ثم test
 الأمر `php artisan db:seed` يشغّل `TeamSeeder` و`CategorySeeder` و`UserSeeder` و`SprintSeeder` و`TaskSeeder` و`TicketSeeder` و`NotificationSeeder`.
 
 - ينشئ 16 مستخدماً تجريبياً. **كلمة مرور الجميع `password`** (`database/seeders/UserSeeder.php`).
-- أمثلة للدخول: `admin@blend.test` (مدير نظام) و`pm@blend.test` (مدير مشروع) و`maria@blend.test` (عضو فريق) و`lama@blend.test` (جهة معنية). صفحة الدخول تعرض تلميح حساب المدير التجريبي.
-- بريد الحسابات التجريبية ما زال بالنطاق القديم `blend.test`؛ تغييره خارج منطقة التوثيق.
+- أمثلة للدخول: `admin@workmangment.test` (مدير نظام) و`pm@workmangment.test` (مدير مشروع) و`maria@workmangment.test` (عضو فريق) و`lama@workmangment.test` (جهة معنية). صفحة الدخول تعرض تلميح حساب المدير التجريبي.
+- بريد الحسابات التجريبية ما زال بالنطاق القديم `workmangment.test`؛ تغييره خارج منطقة التوثيق.
 - **لا تشغّل الـ seeders على خادم حقيقي أبداً.** فهي تنشئ حسابات مدير ومدير مشروع بكلمة مرور معروفة.
 
 ## 8. الملفات والمرفقات ومواضع البيانات

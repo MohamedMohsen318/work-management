@@ -213,4 +213,4 @@ php vendor\bin\phpunit
 
 ## بقايا التسمية القديمة في هذه النسخة
 
-اسم المشروع Mohsen Work Management، لكن الكود ما زال يحمل الاسم القديم في أماكن تتبع مناطق أخرى، فلا يغيّرها التوثيق: `composer.json` (`name` و`description`)، والمستخدمون التجريبيون وبريدهم `*@blend.test` في `database/seeders`، وتلميح الحساب التجريبي في صفحة الدخول، و`AppServiceProvider` (`vendor.pagination.blend`). التفاصيل في `docs/handoff/docs.md`.
+اسم المشروع Mohsen Work Management، لكن الكود ما زال يحمل الاسم القديم في أماكن تتبع مناطق أخرى، فلا يغيّرها التوثيق: `composer.json` (`name` و`description`)، والمستخدمون التجريبيون وبريدهم `*@workmangment.test` في `database/seeders`، وتلميح الحساب التجريبي في صفحة الدخول، و`AppServiceProvider` (`vendor.pagination.blend`). التفاصيل في `docs/handoff/docs.md`.

@@ -210,4 +210,4 @@ Views rule (from the project owner): no `{!! !!}` in any view. In this snapshot 
 ## Naming leftovers in this snapshot
 
 The project name is Mohsen Work Management, but the code still contains the old name in places that belong to other areas, so the docs do not change them:
-`composer.json` (`name`, `description`), the demo users and `*@blend.test` emails in `database/seeders`, the login-page demo hint, and `AppServiceProvider` (`vendor.pagination.blend`). Details are in `docs/handoff/docs.md`.
+`composer.json` (`name`, `description`), the demo users and `*@workmangment.test` emails in `database/seeders`, the login-page demo hint, and `AppServiceProvider` (`vendor.pagination.blend`). Details are in `docs/handoff/docs.md`.
