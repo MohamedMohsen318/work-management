@@ -1,7 +1,7 @@
 {
-    "name": "blend/work-management",
+    "name": "mohsen/work-management",
     "type": "project",
-    "description": "Blend \u2013 tickets, tasks and sprints for work teams (Laravel 11 + Blade).",
+    "description": "Mohsen Work Management \u2013 tickets, tasks and sprints for work teams (Laravel 12 + Blade).",
     "keywords": [
         "laravel",
         "blade",

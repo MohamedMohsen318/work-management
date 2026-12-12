@@ -1,4 +1,4 @@
-# Blend – Work Management (Laravel 11 + Blade)
+# Mohsen Work Management (Laravel 12 + Blade)
 
 Tickets, tasks, backlog and sprints for work teams, with performance reports, notifications, roles and a full Arabic / English UI (RTL aware).
 
@@ -96,7 +96,7 @@ The suite covers authentication & throttling, the ticket / task / sprint / backl
 
 ## Notes
 
-* Tested with PHP 8.3, Laravel 11.57, SQLite. The migrations use only portable column types (MySQL / PostgreSQL friendly).
+* Tested with PHP 8.3, Laravel 12.57, SQLite. The migrations use only portable column types (MySQL / PostgreSQL friendly).
 * Reports aggregate in PHP collections for clarity; for very large datasets move the heavy parts into scheduled snapshots.
 
 ---
