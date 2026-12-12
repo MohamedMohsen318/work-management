@@ -15,7 +15,7 @@
 
 <form method="GET" action="{{ route('sprints.index') }}" class="flex flex-wrap items-center gap-2">
     <div class="relative flex-1 min-w-[220px]"><i data-lucide="search" class="w-4 h-4 absolute start-3 top-2.5 text-gray-400"></i><input name="q" value="{{ $filters['q'] ?? '' }}" class="input ps-9" placeholder="{{ __('ui.sprints.search') }}"></div>
-    <x-filter-select name="status" :label="__('ui.common.status')" :options="\App\Enums\SprintStatus::options()" :value="$filters['status'] ?? null" />
+    <x-filter-select name="status" :label="__('ui.common.status')" :options="collect($statuses)->mapWithKeys(fn ($status) => [$status->value => $status->label()])" :value="$filters['status'] ?? null" />
     <x-filter-select name="team_id" :label="__('ui.common.team')" :options="$teams->pluck('name', 'id')" :value="$filters['team_id'] ?? null" />
     @if ($filters)<a href="{{ route('sprints.index') }}" class="btn-outline"><i data-lucide="x" class="w-4 h-4"></i>{{ __('ui.common.clear') }}</a>@endif
 </form>
