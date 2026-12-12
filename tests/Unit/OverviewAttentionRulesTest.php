@@ -19,7 +19,7 @@ class OverviewAttentionRulesTest extends TestCase
 
     private function attention(): array
     {
-        return app(OverviewService::class)->summary($this->makeUser())['attention'];
+        return app(OverviewService::class)->summary($this->makeUser('projectManager'))['attention'];
     }
 
     private function ticket(array $attributes = []): Ticket
@@ -105,6 +105,6 @@ class OverviewAttentionRulesTest extends TestCase
     {
         $this->task(['status' => TaskStatus::Blocked, 'blocked_reason' => 'Vendor']);
 
-        $this->assertSame('blocked', app(OverviewService::class)->summary($this->makeUser())['attention_tab']);
+        $this->assertSame('blocked', app(OverviewService::class)->summary($this->makeUser('projectManager'))['attention_tab']);
     }
 }

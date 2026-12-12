@@ -39,7 +39,7 @@ class OverviewAttentionTest extends TestCase
 
     public function test_the_card_has_three_tabs_with_their_counts(): void
     {
-        $this->signIn();
+        $this->signIn('projectManager');
         $this->quietTicket(['priority' => Priority::Critical]);
         $this->quietTask(['due_date' => now()->subDay()->toDateString()]);
         $this->quietTask(['status' => TaskStatus::Blocked, 'blocked_reason' => 'Waiting for vendor']);
@@ -54,7 +54,7 @@ class OverviewAttentionTest extends TestCase
 
     public function test_each_item_is_listed_in_its_own_tab_only(): void
     {
-        $this->signIn();
+        $this->signIn('projectManager');
         $this->quietTicket(['title' => 'Critical ticket here', 'priority' => Priority::Critical]);
         $this->quietTicket(['title' => 'Calm ticket here']);
         $this->quietTask(['title' => 'Late task here', 'due_date' => now()->subDays(2)->toDateString()]);
@@ -77,7 +77,7 @@ class OverviewAttentionTest extends TestCase
 
     public function test_finished_work_is_never_listed(): void
     {
-        $this->signIn();
+        $this->signIn('projectManager');
         Ticket::factory()->resolved()->create(['title' => 'Resolved critical ticket', 'priority' => Priority::Critical]);
         $this->quietTask(['title' => 'Completed late task', 'status' => TaskStatus::Completed, 'due_date' => now()->subDay()->toDateString()]);
         $this->quietTask(['title' => 'Cancelled late task', 'status' => TaskStatus::Cancelled, 'due_date' => now()->subDay()->toDateString()]);
@@ -99,7 +99,7 @@ class OverviewAttentionTest extends TestCase
 
     public function test_the_first_tab_with_content_opens_first(): void
     {
-        $this->signIn();
+        $this->signIn('projectManager');
         $this->quietTask(['status' => TaskStatus::Blocked, 'blocked_reason' => 'Waiting for vendor']);
 
         $this->get(route('overview'))->assertOk()->assertSee('data-attn-default="blocked"', false);
@@ -120,7 +120,7 @@ class OverviewAttentionTest extends TestCase
 
     public function test_rows_link_to_the_ticket_or_the_task(): void
     {
-        $this->signIn();
+        $this->signIn('projectManager');
         $ticket = $this->quietTicket(['priority' => Priority::Critical]);
         $task = $this->quietTask(['status' => TaskStatus::Blocked, 'blocked_reason' => 'Waiting']);
 
@@ -130,7 +130,7 @@ class OverviewAttentionTest extends TestCase
 
     public function test_the_card_is_translated_and_rtl_in_arabic(): void
     {
-        $this->signIn()->update(['locale' => 'ar']);
+        $this->signIn('projectManager')->update(['locale' => 'ar']);
         $this->quietTask(['status' => TaskStatus::Blocked, 'blocked_reason' => 'Waiting']);
 
         $html = $this->get(route('overview'))->assertOk()->assertSee('dir="rtl"', false)->getContent();

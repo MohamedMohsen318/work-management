@@ -31,9 +31,9 @@ class LookupService
         return User::query()->active()->orderBy('name')->get();
     }
 
-    /** Sprints that can still receive tasks (planned + active). @return Collection<int, Sprint> */
-    public function openSprints(): Collection
+    /** Sprints that can still receive tasks (planned + active) and that $viewer may see. @return Collection<int, Sprint> */
+    public function openSprints(User $viewer): Collection
     {
-        return Sprint::query()->acceptingTasks()->with('team')->orderBy('start_date')->get();
+        return Sprint::query()->visibleTo($viewer)->acceptingTasks()->with('team')->orderBy('start_date')->get();
     }
 }

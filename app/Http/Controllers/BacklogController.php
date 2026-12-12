@@ -37,7 +37,7 @@ class BacklogController extends Controller
             'stats' => $this->backlog->stats($user),
             'filters' => $filters,
             'users' => $lookups->users(),
-            'sprints' => $user->canManageProjects() ? $lookups->openSprints() : collect(),
+            'sprints' => $user->canManageProjects() ? $lookups->openSprints($user) : collect(),
         ]);
     }
 

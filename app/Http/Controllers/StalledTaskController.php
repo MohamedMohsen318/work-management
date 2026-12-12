@@ -24,7 +24,7 @@ class StalledTaskController extends Controller
 
         return view('tasks.stalled', [
             'tasks' => $this->tasks->stalled(auth()->user()),
-            'sprints' => $this->lookups->openSprints(),
+            'sprints' => $this->lookups->openSprints(auth()->user()),
         ]);
     }
 

@@ -35,7 +35,7 @@ class TaskController extends Controller
             'stats' => $this->stats->for($request->user()),
             'filters' => $request->filters(),
             'users' => $this->lookups->users(),
-            'sprints' => $this->lookups->openSprints(),
+            'sprints' => $this->lookups->openSprints($request->user()),
         ]);
     }
 
@@ -46,7 +46,7 @@ class TaskController extends Controller
         return view('tasks.create', [
             'teams' => $this->lookups->teams(),
             'users' => $this->lookups->users(),
-            'sprints' => $this->lookups->openSprints(),
+            'sprints' => $this->lookups->openSprints($request->user()),
             'priorities' => Priority::cases(),
             'defaultTeam' => $request->user()->team_id,
         ]);
@@ -69,7 +69,7 @@ class TaskController extends Controller
             'task' => $task,
             'users' => $this->lookups->users(),
             'teams' => $this->lookups->teams(),
-            'sprints' => $this->lookups->openSprints()->where('team_id', $task->team_id),
+            'sprints' => $this->lookups->openSprints($request->user())->where('team_id', $task->team_id),
             'priorities' => Priority::cases(),
             'statuses' => [$task->status, ...$task->status->allowedTransitions()],
             'canEdit' => $request->user()->can('update', $task),

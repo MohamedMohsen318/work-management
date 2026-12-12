@@ -45,18 +45,18 @@ class OverviewService
     public function summary(User $user, ?UserRole $roleScope = null): array
     {
         $weekAgo = now()->subDays(7);
-        $attention = $this->attention();
+        $attention = $this->attention($user);
 
         return [
             'stats' => [
                 'open_tickets' => $this->stat(Ticket::query()->open()->count(), $this->openTicketsAt($weekAgo)),
-                'open_tasks' => $this->stat(Task::query()->unfinished()->count(), $this->openTasksAt($weekAgo)),
+                'open_tasks' => $this->stat(Task::query()->visibleTo($user)->unfinished()->count(), $this->openTasksAt($weekAgo, $user)),
                 'overdue' => $this->stat(
-                    Ticket::query()->overdue()->count() + Task::query()->overdue()->count(),
-                    $this->overdueAt($weekAgo),
+                    Ticket::query()->overdue()->count() + Task::query()->visibleTo($user)->overdue()->count(),
+                    $this->overdueAt($weekAgo, $user),
                 ),
             ],
-            'workload' => $this->workload($roleScope),
+            'workload' => $this->workload($roleScope, $user),
             'sprint' => $this->currentSprint($user),
             'attention' => $attention,
             'attention_tab' => self::defaultAttentionTab($attention),
@@ -75,31 +75,31 @@ class OverviewService
         return Ticket::query()->where('created_at', '<=', $moment)->where(fn ($q) => $q->whereNull('resolved_at')->orWhere('resolved_at', '>', $moment))->count();
     }
 
-    private function openTasksAt(CarbonInterface $moment): int
+    private function openTasksAt(CarbonInterface $moment, User $viewer): int
     {
-        return Task::query()->where('created_at', '<=', $moment)->where(fn ($q) => $q->whereNull('completed_at')->orWhere('completed_at', '>', $moment))->count();
+        return Task::query()->visibleTo($viewer)->where('created_at', '<=', $moment)->where(fn ($q) => $q->whereNull('completed_at')->orWhere('completed_at', '>', $moment))->count();
     }
 
-    private function overdueAt(CarbonInterface $moment): int
+    private function overdueAt(CarbonInterface $moment, User $viewer): int
     {
         $tickets = Ticket::query()->where('created_at', '<=', $moment)->whereNotNull('due_date')->where('due_date', '<', $moment)
             ->where(fn ($q) => $q->whereNull('resolved_at')->orWhere('resolved_at', '>', $moment))->count();
 
-        $tasks = Task::query()->where('created_at', '<=', $moment)->whereNotNull('due_date')->where('due_date', '<', $moment->toDateString())
+        $tasks = Task::query()->visibleTo($viewer)->where('created_at', '<=', $moment)->whereNotNull('due_date')->where('due_date', '<', $moment->toDateString())
             ->where(fn ($q) => $q->whereNull('completed_at')->orWhere('completed_at', '>', $moment))->count();
 
         return $tickets + $tasks;
     }
 
     /** @return Collection<int, User> */
-    private function workload(?UserRole $scope): Collection
+    private function workload(?UserRole $scope, User $viewer): Collection
     {
         return User::query()->active()
             ->when($scope, fn ($q, UserRole $r) => $q->where('role', $r->value))
             ->whereIn('role', [UserRole::Admin->value, UserRole::ProjectManager->value, UserRole::TeamMember->value])
             ->withCount([
                 'assignedTickets as tickets_count' => fn ($q) => $q->open(),
-                'assignedTasks as tasks_count' => fn ($q) => $q->unfinished(),
+                'assignedTasks as tasks_count' => fn ($q) => $q->visibleTo($viewer)->unfinished(),
                 'followedTickets as followed_count' => fn ($q) => $q->open(),
             ])
             ->with('team')
@@ -112,11 +112,11 @@ class OverviewService
     /** @return array{model: Sprint, overview: array<string, mixed>}|null */
     private function currentSprint(User $user): ?array
     {
-        $sprint = Sprint::query()->active()->with('team')
+        $sprint = Sprint::query()->visibleTo($user)->active()->with('team')
             ->orderByRaw('case when team_id = ? then 0 else 1 end', [$user->team_id ?? 0])
             ->orderBy('start_date')->first();
 
-        return $sprint ? ['model' => $sprint, 'overview' => $this->sprints->overview($sprint)] : null;
+        return $sprint ? ['model' => $sprint, 'overview' => $this->sprints->overview($sprint, $user)] : null;
     }
 
     /**
@@ -133,18 +133,18 @@ class OverviewService
      *     blocked: array{items: Collection<int, array<string, mixed>>, total: int}
      * }
      */
-    private function attention(): array
+    private function attention(User $viewer): array
     {
         $ticketLimit = now()->startOfDay()->addDays(TicketInsightService::SOON_DAYS + 1);
 
         $tickets = Ticket::query()->open()
             ->where(fn ($q) => $q->where('due_date', '<', $ticketLimit)->orWhere('priority', Priority::Critical->value));
 
-        $tasks = Task::query()->unfinished()
+        $tasks = Task::query()->visibleTo($viewer)->unfinished()
             ->where('status', '!=', TaskStatus::Blocked->value)
             ->whereDate('due_date', '<=', now()->addDays(TaskInsightService::SOON_DAYS)->toDateString());
 
-        $blocked = Task::query()->unfinished()->where('status', TaskStatus::Blocked->value);
+        $blocked = Task::query()->visibleTo($viewer)->unfinished()->where('status', TaskStatus::Blocked->value);
 
         return [
             self::TAB_TICKETS => $this->attentionGroup($tickets),
