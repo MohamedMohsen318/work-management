@@ -49,9 +49,9 @@ class InviteOnlyRegistrationTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'client.one@example.test']);
     }
 
-    public function test_a_signed_in_user_is_bounced_from_the_register_endpoint_and_creates_nothing(): void
+    public function test_a_signed_in_admin_gets_a_404_from_the_register_endpoint_and_creates_nothing(): void
     {
-        $this->actingAs($this->makeUser('admin'))->post('/register', $this->payload())->assertRedirect(route('overview'));
+        $this->actingAs($this->makeUser('admin'))->post('/register', $this->payload())->assertNotFound();
 
         $this->assertDatabaseMissing('users', ['email' => 'client.one@example.test']);
     }

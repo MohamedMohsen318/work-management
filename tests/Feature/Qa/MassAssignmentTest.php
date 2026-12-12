@@ -169,7 +169,7 @@ class MassAssignmentTest extends TestCase
     {
         Mail::fake();
 
-        $this->post(route('register.store'), [
+        $this->post('/register', [
             'name' => 'Mallory', 'username' => 'mallory', 'email' => 'mallory@example.test',
             'password' => 'password123', 'password_confirmation' => 'password123',
             'role' => UserRole::Admin->value, 'is_active' => '1', 'email_verified_at' => now()->toDateTimeString(),

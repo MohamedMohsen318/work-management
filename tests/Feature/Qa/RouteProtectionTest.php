@@ -173,9 +173,12 @@ class RouteProtectionTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
 
-        foreach (['login', 'register', 'password.request'] as $name) {
+        foreach (['login', 'password.request'] as $name) {
             $this->get(route($name))->assertRedirect(route('overview'));
         }
+
+        // Registration is closed (D-2): there is no register route to bounce, the path does not exist.
+        $this->get('/register')->assertNotFound();
     }
 
     // ------------------------------------------------------------------ 3
