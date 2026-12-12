@@ -63,6 +63,12 @@ Draft: بيتحسب في كارت الـBacklog لوحده (`drafts`) ومش د�
 - **الاختبارات القديمة اللي اتغيّرت** (بتدخل بعضو عادي وتشوف مهام فريق تاني، أو بتتوقع إن العميل يفتح صفحة مهام): `TaskTest` (اتنين)، `DraftTaskTest` (واحد)، `RichTextFlowTest` (اتنين، ملف مش بتاعي بس لازم يفضل أخضر)، `StalledTaskMoveTest` (العميل 404 بدل 403)، `TaskWidgetsTest` (التوزيع بفريق العضو، والعميل 403). كلهم في `apply-aya.ps1`.
 - **اللي برا ملفاتي (محتاج صاحبه):** (1) تعليقات ومرفقات وروابط المهمة بـ`{attachment}` و`{comment}` و`{link}` (الـbinding في موديلات مشتركة مع أمل)، فاليوم بترجع 403 مش 404 لمهمة برا النطاق (مفيش خلية في المصفوفة عليها لسه). (2) البحث والـOverview والتقارير والإشعارات والـLookupService (أسماء المستخدمين والسبرنتات في الفلاتر) لسه بتشوف مهام كل الفرق. (3) `OpenDecisionsTest` (خريطة الانتقالات) و`UploadLimitsTest` (الحد التراكمي وسقف الطلب) لسه incomplete في ملفات نور رغم إن الكود جاهز عندي (item5 وattachments)؛ لازم نور تفعّلهم.
 
+## اختبار HTTP لصفحة المهام المتوقفة
+- `tests/Feature/StalledTaskScopeTest.php` (ملف جديد): العضو بيفتح `/stalled-tasks` ويشوف المتوقف في فريقه بس، والمدير يشوف كل الفرق، والعميل 403.
+- العضو يقدر يفتح الصفحة: الـroute تحت `auth` بس، و`TaskPolicy::viewAny` = `canWork()`. العميل بيقف عند الـ`authorize` بـ403 قبل أي استعلام.
+- الاختبار اتكتب من غير تشغيل (مفيش phpunit عندي)، والنتيجة على جهازكم.
+- ملحوظة: العضو بيشوف كمان مهمة متوقفة في فريق تاني لو هو منشئها أو مسند له (قاعدة `visibleTo`)، والاختبار مبيغطيش الحالة دي.
+
 ## أول أمر لما نكمل
 `php vendor\bin\phpunit --filter "StalledTaskMoveTest|DraftTaskTest|TaskInsightServiceTest|TaskWidgetsTest|TaskStatusTransitionsTest|TaskEscalationTest|TaskAttachmentLimitTest|TaskCompletionSnapshotTest|TaskAreaLanguageTest"` ثم أصلّح أي فشل يظهر. (RichTextFlowTest: مفيش `{!! !!}` في أي view عندي.)
 
