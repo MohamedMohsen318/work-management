@@ -4,3 +4,12 @@
 /.phpunit.result.cache
 apply-*.ps1
 *-refactor/
+*.zip
+apply-*.ps1
+*-refactor/
+DELIVERY-*.md
+tests-*.txt
+/.idea
+/_bak
+/_reference
+/.apply-backup
