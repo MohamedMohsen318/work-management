@@ -61,6 +61,7 @@ class SprintController extends Controller
             'overview' => $this->sprints->overview($sprint, $request->user()),
             'preview' => $this->sprints->completionPreview($sprint),
             'modes' => CompleteSprintMode::cases(),
+            'activities' => $this->sprints->recentActivity($sprint),
         ]);
     }
 

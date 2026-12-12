@@ -274,6 +274,16 @@ class SprintService
         ];
     }
 
+    /**
+     * The latest entries of the sprint's activity feed (the card on the sprint details page), newest first.
+     *
+     * @return Collection<int, \App\Models\ActivityLog>
+     */
+    public function recentActivity(Sprint $sprint, int $limit = 8): Collection
+    {
+        return $sprint->activities()->with('causer')->limit($limit)->get();
+    }
+
     /** Throws unless $sprint can receive a task that belongs to $teamId. */
     public function assertAcceptsTask(Sprint $sprint, int $teamId, string $reference = ''): void
     {

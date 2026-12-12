@@ -98,7 +98,7 @@
                 </ul>
             </div>
         </section>
-        <section class="card"><h2 class="text-lg font-bold text-brand-900 mb-3">{{ __('ui.common.activity') }}</h2><x-activity-feed :activities="$sprint->activities()->with('causer')->limit(8)->get()" /></section>
+        <section class="card"><h2 class="text-lg font-bold text-brand-900 mb-3">{{ __('ui.common.activity') }}</h2><x-activity-feed :activities="$activities" /></section>
     </div>
 </div>
 
