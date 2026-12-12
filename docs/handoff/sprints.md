@@ -2,6 +2,8 @@
 
 آخر تحديث: 11 ديسمبر 2026. المرجع: `wm-snapshot-1401.zip` (Laravel 12.77.0، 1295 اختبار، 81 incomplete). ما كتبتش migration. **ما اتشغّلش أي اختبار** (ولا `composer`)، وكل أرقام النتائج المتوقعة تحت توقع مش نتيجة.
 
+> **تحديث 12 ديسمبر 2026 (سلمى، توثيق بس، متأكد من الكود في commit d0591b9):** من طلبات القسم 4 اتنفّذ: `SearchService` (المهام والسبرنتات بـ`visibleTo`)، و`LookupService::openSprints(User $viewer)` بـ`Sprint::visibleTo`، وكارت السبرنت النشط في `OverviewService` (انظر `docs/handoff/sprints-lookup-overview.md`). لسه زي ما هو: روابط الـBacklog والسبرنتات والتقارير ظاهرة للعميل في `layouts/app.blade.php` (القايمة الجانبية من غير شرط دور، وبتودّيه على 403). الباقي (`ReportController` وقايمة السبرنتات في الفلاتر، و`StatsService::sprints()`، وكارت السبرنت في `tasks/show`) ما اتراجعش في التحديث ده: **pending**. جزء التذاكر في `OverviewService` مستني `Ticket::visibleTo` (عند أمل).
+
 ## 1) الـ28 خلية
 التريّاج (`docs/qa/incomplete-triage.md`) بيسند لي 28 خلية في الـmatrix. بعد قراءة الكود على snapshot 1401:
 

@@ -37,10 +37,10 @@
 |---|---|---|
 | `admin` | مدير النظام | كل شيء، ومنه صفحة المستخدمون |
 | `project_manager` | مدير مشروع | العمل على العناصر، وإدارة الـ Backlog والسبرنتات |
-| `team_member` | عضو فريق | إنشاء العناصر وتعديلها (الدور الافتراضي للتسجيل الجديد) |
+| `team_member` | عضو فريق | إنشاء العناصر وتعديلها |
 | `stakeholder` | جهة معنية (قراءة فقط) | قراءة فقط |
 
-التسجيل مفتوح للزوار (`/register`) وينشئ حساب `team_member`.
+التسجيل العام مغلق (القرار D-2): لا يوجد مسار `/register` والمسار يجيب 404. ينشئ الأدمن حساب العميل (`stakeholder`) من `/admin/clients/create` (للأدمن فقط، ولم أجد رابطاً له في الواجهة). **⚠ يحتاج تأكيد:** كيف تُنشأ حسابات الأدوار الأخرى؛ فصفحة المستخدمين (`/users`) تعرض الحسابات وتعدّلها فقط، ولم أجد شاشة إنشاء لها في الكود.
 
 ### الحالات
 
@@ -58,7 +58,8 @@
 
 | المسار | اسم الراوت | لمن |
 |---|---|---|
-| `/login` و`/register` و`/forgot-password` و`/reset-password/{token}` | `login` و`register` و`password.request` و`password.reset` | الزوار |
+| `/login` و`/forgot-password` و`/reset-password/{token}` | `login` و`password.request` و`password.reset` | الزوار |
+| `/register` | لا يوجد (أُزيل بالقرار D-2) | يجيب 404 |
 | `/s/{token}` | `public-ticket` | كل من معه الرابط |
 | `/` | `overview` | المستخدمون المسجّلون |
 | `/search` و`/profile` | `search` و`profile.edit` | المستخدمون المسجّلون |
@@ -75,10 +76,11 @@
 | `/reports/achievement/{user}/{pdf\|xlsx}` | `reports.achievement.export` | صاحب التقرير أو المدير (`UserPolicy::viewAchievement`) |
 | `/notifications` | `notifications.index` | المستخدمون المسجّلون |
 | `/users` | `users.index` | المدير فقط |
+| `/admin/clients/create` | `admin.clients.create` و`admin.clients.store` | المدير فقط (لا رابط له في الواجهة بعد) |
 | `/components` | `components.index` | المدير فقط (لا رابط له في الواجهة بعد) |
 | `/up` | فحص الصحة | الجميع |
 
-ملفات المسارات: يسجّل Laravel الملف `routes/web.php`، ويحمّل `bootstrap/app.php` ثلاثة ملفات أخرى داخل مجموعة الـ middleware المسماة `web`: `routes/reports-export.php` و`routes/tasks.php` (وهو يحمّل أيضاً `routes/tasks/*.php` و`routes/tickets.php`، وذاك يحمّل `routes/tickets/*.php`) و`routes/components.php`. والمجدوِل في `routes/console.php`.
+ملفات المسارات: يسجّل Laravel الملف `routes/web.php`، ويحمّل `bootstrap/app.php` أربعة ملفات أخرى داخل مجموعة الـ middleware المسماة `web`: `routes/reports-export.php` و`routes/tasks.php` (وهو يحمّل أيضاً `routes/tasks/*.php` و`routes/tickets.php`، وذاك يحمّل `routes/tickets/*.php`) و`routes/components.php` و`routes/client-accounts.php`. والمجدوِل في `routes/console.php`.
 
 ## صفحة التذكرة العامة
 
@@ -91,14 +93,14 @@
 
 ## الحالة الحالية
 
-لقطة 11 ديسمبر 2026. الأرقام من تشغيلات الفريق نفسه؛ ولم تشغّل منطقة التوثيق الاختبارات.
+لقطة 12 ديسمبر 2026 (commit `d0591b9`). الأرقام من تشغيلات الفريق نفسه؛ ولم تشغّل منطقة التوثيق الاختبارات.
 
 | | |
 |---|---|
 | Laravel | 12.77.0 (من `composer.lock`؛ و`composer.json` يشترط `^12.74`) |
-| الاختبارات | 1325 اختباراً و7782 assertion، صفر failures، و42 incomplete، و1 risky |
-| Incomplete | عناصر مؤجلة لعمل لم يُبنَ بعد (انظر `docs/qa/incomplete-triage.md`) وليست فشلاً |
-| Risky | اختبار واحد معروف؛ انظر [قائمة النشر](publishing-checklist.ar.md) |
+| الاختبارات | 1349 اختباراً، صفر failures، و41 incomplete، وصفر risky. عدد الـ assertions في هذا التشغيل لم يصلني فلا يُذكر (**معلّق**) |
+| Incomplete | عناصر مؤجلة لعمل التذاكر الذي لم يُبنَ بعد (T-01 إلى T-04 وحدود رفع ملفات التذاكر؛ انظر `docs/qa/incomplete-triage.md`) وليست فشلاً. هذا التوزيع مستنتج وليس من خرج التشغيل |
+| Risky | لا شيء في آخر تشغيل |
 
 شغّل كل الاختبارات من جذر المشروع:
 
@@ -118,9 +120,9 @@ Git لا يخزّن المجلدات الفارغة، والمجلد `storage/fr
 
 ### الوصول والصلاحيات
 
-- **التسجيل بدعوة فقط** (القرار D-2): ينشئ الأدمن الحسابات، ومنها حساب العميل. **⚠ يحتاج تأكيد:** في هذه النسخة ما زال `routes/web.php` يسجّل `/register` و`RegisterController`، ولم أجد كود دعوة، فالقرار مسجَّل لكن لم أرَ بناءه.
-- **طبقات النطاق.** `Task::visibleTo` و`Sprint::visibleTo` تطبّقان قاعدة واحدة على كل قائمة وعدّاد وبحث: الأدمن ومدير المشروع يرون كل شيء؛ وعضو الفريق يرى عناصر فريقه وما أنشأه (والمهام أيضاً ما أُسند إليه)؛ والعميل (stakeholder) لا يرى شيئاً. خارج النطاق تجيب الصفحة 404، ويحصل العميل على 403 في صفحات السبرنتات (`SprintPolicy`).
-- **التذاكر.** `TicketPolicy` تخفي المسودة عن الجميع عدا منشئها والأدمن ومدير المشروع. ولا يوجد `Ticket::visibleTo` في هذه النسخة، وتعليق في `SearchService` يقول إن التذاكر بلا نطاق فريق بعد. صاحب المشروع يفيد بوجود طبقات نطاق للتذاكر والمهام والسبرنتات، فهذا **⚠ يحتاج تأكيد**.
+- **التسجيل مغلق** (القرار D-2، مبني): أُزيل مسارا `/register` وحُذف `RegisterController` والمسار يجيب 404. ينشئ الأدمن حساب العميل من `/admin/clients/create`. **⚠ يحتاج تأكيد:** كيف تُنشأ حسابات الأدوار الأخرى (انظر الأدوار).
+- **طبقات النطاق.** `Task::visibleTo` و`Sprint::visibleTo` تطبّقان قاعدة واحدة على كل قائمة وعدّاد وبحث: الأدمن ومدير المشروع يرون كل شيء؛ وعضو الفريق يرى عناصر فريقه وما أنشأه (والمهام أيضاً ما أُسند إليه)؛ والعميل (stakeholder) لا يرى شيئاً. خارج النطاق تجيب الصفحة 404، ويحصل العميل على 403 في صفحات السبرنتات (`SprintPolicy`). وتستخدمهما `LookupService` و`OverviewService` و`SearchService` للمهام والسبرنتات؛ أما جزء التذاكر في `OverviewService` ومجموعة التذاكر في `SearchService` فبلا نطاق بعد.
+- **التذاكر: لا طبقة نطاق بعد.** `TicketPolicy` تخفي المسودة عن الجميع عدا منشئها والأدمن ومدير المشروع، وهذا كل شيء. `Ticket::visibleTo` غير موجود (لم يُحفظ في أي commit). البنود T-01 إلى T-04 (نطاق التذاكر، قيود العميل، مشاركة الرابط، المتابعة) لم تُبنَ، وأمل تبنيها الآن (**معلّق**). إلى أن تصل، تبقى التذاكر ظاهرة لكل مستخدم مسجّل عدا المسودات.
 
 ## بدء سريع (Windows وPowerShell)
 
@@ -211,6 +213,6 @@ php vendor\bin\phpunit
 - [المسرد](glossary.md)
 - `docs/status.md` حالة الفريق، و`docs/backlog.md` الأعمال المفتوحة، و`docs/verification-report.md` آخر مراجعة، و`docs/qa/` مواد الجودة.
 
-## بقايا التسمية القديمة في هذه النسخة
+## الاسم
 
-اسم المشروع Mohsen Work Management، لكن الكود ما زال يحمل الاسم القديم في أماكن تتبع مناطق أخرى، فلا يغيّرها التوثيق: `composer.json` (`name` و`description`)، والمستخدمون التجريبيون وبريدهم `*@workmangment.test` في `database/seeders`، وتلميح الحساب التجريبي في صفحة الدخول، و`AppServiceProvider` (`vendor.pagination.blend`). التفاصيل في `docs/handoff/docs.md`.
+انتهى تغيير الاسم إلى Mohsen Work Management في الكود: `composer.json` باسم `mohsen/work-management`، وصفحة الترقيم `vendor.pagination.mmg`. الحسابات التجريبية على الدومين `workmangment.test` عن قصد، واسم قاعدة MySQL هو `WorkMangment` بهذا الهجاء عن قصد. ملف `README.md` في الجذر ما زال يصف حالة أقدم للمشروع (تشغيل سريع على SQLite وعدد اختبارات قديم وتسجيل مفتوح) وليس جزءاً من هذا التحديث.

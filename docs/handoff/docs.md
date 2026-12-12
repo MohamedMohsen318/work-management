@@ -65,16 +65,16 @@
 - **اقتراحات لأصحاب الملفات (ما لمستهاش):** مجلد `storage/framework/views` محتاج ملف حجز `.gitignore` عشان Git يحمله؛ و`.gitignore` فيه 4 بنود بس (فيه مخلّفات في الجذر مش متجاهَلة)؛ و`composer.json` لسه `description` بتاعه فيه "Laravel 11" والاسم `blend/work-management`.
 
 
-## بقايا الاسم القديم (Blend) في الكود
+## الاسم: خلص في الكود (12 ديسمبر)
 
-الاسم الجديد Mohsen Work Management، بس الزيب لسه فيه الاسم القديم في ملفات مش بتاعتي، فما غيّرتهاش:
+الاسم Mohsen Work Management، والتغيير خلص في الكود (متأكد من commit d0591b9):
 
-- `composer.json`: `"name": "blend/work-management"` والـ`description`.
-- `database/seeders/*`: مستخدمين تجريبيين بإيميلات `*@workmangment.test` (منهم `Admin MMG`) وأمثلة في `TicketSeeder`.
-- `resources/views/auth/login.blade.php`: تلميح الحساب التجريبي `admin@workmangment.test`.
-- `app/Providers/AppServiceProvider.php`: `Paginator::defaultView('vendor.pagination.blend')` (ملف ممنوع تعديله).
+- `composer.json`: `"name": "mohsen/work-management"` والـ`description` بالاسم الجديد وLaravel 12 (مفيش "Laravel 11").
+- `app/Providers/AppServiceProvider.php`: `Paginator::defaultView('vendor.pagination.mmg')`.
+- `database/seeders/*` وتلميح صفحة الدخول: دومين الحسابات التجريبية `workmangment.test` (مثلاً `admin@workmangment.test`) هو الدومين التجريبي المعتمد، مش بقايا. وهجاء قاعدة البيانات `WorkMangment` متأكد ومش بيتغيّر.
+- `README.md` في الجذر اسمه Mohsen Work Management لكن محتواه قديم (تشغيل سريع على SQLite، 147 اختبار، Laravel 12.57، تسجيل مفتوح). ما اتلمسش (قاعدة الفريق)، ومحتاج قرار من المشرف.
 
-لو اتغيروا بعدين، دليل التشغيل لازم يتحدّث (القسم 7 عن الحسابات التجريبية، وقسم "بقايا التسمية" في README).
+قسم "بقايا التسمية" اتشال من README بالنسختين.
 
 ## لازم يتحدّث التوثيق لما حاجة من دي تتغير
 
@@ -86,6 +86,27 @@
 | صفحة Components (كريمة) | README (قائمة المميزات) |
 | `.env.example` أو سكربتات `package.json` | دليل التشغيل الأقسام 2 و3 و4 |
 | تعديل نصوص `lang/ar` للمصطلحات | `docs/glossary.md` |
+| `Ticket::visibleTo` اتسلّم (T-01 إلى T-04 عند أمل) | README قسم "الوصول والصلاحيات" و"الحالة الحالية"، و`docs/status.md`، و`docs/qa/qa-signoff.md`، و`docs/qa/incomplete-triage.md` |
+| تشغيل جديد للاختبارات | README قسم "الحالة الحالية"، و`docs/status.md`، و`docs/qa/qa-signoff.md` و`docs/qa/incomplete-triage.md` |
+
+## تحديث 12 ديسمبر 2026: الأساس commit d0591b9
+
+توثيق بس. مفيش كود اتلمس وما اتشغّلش أي أمر عندي. اللي اتغيّر: `docs/status.md` (الأساس والتمانية سطور)، `docs/qa/qa-signoff.md`، `docs/qa/incomplete-triage.md`، ملفات `docs/handoff/` (هذا الملف و`qa` و`tickets` و`sprints` و`tasks` و`reports` و`components` و`main-account` و`wiring-and-upgrade` و`salma-delivery-note`)، و`docs/README.en.md` و`docs/README.ar.md`.
+
+**الأرقام:** 1349 اختبار، صفر failures، 41 incomplete، صفر risky (أرقام الفريق). عدد الـassertions في التشغيل ده مش واصلني، فمش مكتوب في أي سطر حالي؛ الرقمين القديمين (7782 و8824) فضلوا في السجل التاريخي بس. تفصيل الـ41 = 39 خلية صلاحيات تذاكر + 2 رفع تذاكر هو استنتاج مني (42 القديمة ناقص اختبار D-2)، مش من خرج التشغيل: **pending**.
+
+**اتأكدت منه من الكود (قراءة بس):**
+1. D-2: مفيش `/register` في `routes/web.php` ولا `RegisterController` في المشروع، والاختبارات (`InviteOnlyRegistrationTest` و`OpenDecisionsTest` و`RouteProtectionTest` و`MassAssignmentTest`) بتتوقع 404. حساب العميل من `/admin/clients/create` (أدمن بس؛ `routes/client-accounts.php` متسجل في `bootstrap/app.php`)، وما لقيتش لينك له في الواجهة.
+2. `Ticket::visibleTo` مش موجود (تعليق `SearchService` لسه بيقول كده). `Task::visibleTo` و`Sprint::visibleTo` موجودين و`SearchService` و`LookupService` و`OverviewService` بيستخدموهم. الجزء الخاص بالتذاكر في `OverviewService` من غير نطاق (مثلاً `Ticket::query()->overdue()->count()` في `summary()`).
+3. الاسم: القسم اللي فوق. المستودع: مفيش `.ps1` ولا `.zip` ولا `.bak` ولا `_bak` ولا `_reference` ولا `.idea` ولا `.pdf`. `ext-intl` لسه مش في `composer.json`.
+
+**اللي لسه pending:**
+1. T-01 إلى T-04 (نطاق التذاكر، قيود العميل، مشاركة الرابط، المتابعة): أمل بتبنيهم دلوقتي. التوثيق ما بيقولش إن أي جزء منهم خلص.
+2. إزاي بيتعمل حساب `team_member` و`project_manager`: صفحة `/users` فيها قايمة وتعديل بس ومالقيتش شاشة إنشاء. محتاج تأكيد.
+3. أول أدمن على سيرفر (مفيش أمر console).
+4. ملفات برا قايمة التحديث دي لسه فيها صياغات 11 ديسمبر ولازم تتحدّث في دفعة جاية: `docs/operations-guide.md` و`.ar.md` (سطر "التسجيل في `/register` مفتوح")، و`docs/publishing-checklist.md` و`.ar.md` (الأرقام القديمة، و`.bak` و`_bak` و`_reference`، والاسم القديم، و`/register`، و`visibleTo`)، و`docs/git-workflow.md` و`.ar.md` (سطر `*.bak`)، و`docs/qa/security-review.md` و`test-plan.md` و`permission-target.md` و`permission-work-items.md` و`dependency-audit.md`، و`docs/upgrade/laravel-12.md` (الاسم القديم و"Laravel 11").
+
+**التسليم:** zip بالملفات المتغيّرة في مساراتها، و`apply-salma-docs-2026-12-12.ps1` (`-DryRun` الأول؛ بيطابق كل تعديل مرة واحدة بالظبط وإلا ما بيكتبش حاجة، وidempotent).
 
 ## التسليم
 

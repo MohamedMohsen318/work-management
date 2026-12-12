@@ -46,3 +46,8 @@
     php vendor\bin\phpunit
 
 (الأساس الجديد بعد الترقية: 1280 اختبار / 7347 assertion أخضر.)
+
+## تحديث 12 ديسمبر 2026 (سلمى، توثيق بس، متأكد من الكود في commit d0591b9)
+- D-2 مبني: `/register` ورا `RegisterController` اتشالوا والمسار بيرجّع 404. حساب العميل من `routes/client-accounts.php` (`/admin/clients/create`، أدمن بس)، وهو متسجل في `then:` في `bootstrap/app.php` مع `reports-export` و`tasks` و`components`.
+- `routes/tickets.php` لسه بيتحمّل من جوه `routes/tasks.php`، فمراجعة التسجيل اللي فوق لسه صحيحة.
+- مفيش بند مفتوح عند بسمة حالياً. أي ملف routes جديد (مثلاً من شغل T-01 إلى T-04 عند أمل) لازم يتبعتلها قبل ما حد يسجّله.

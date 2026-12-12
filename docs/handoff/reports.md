@@ -104,3 +104,8 @@
 - تقرير الإنجاز لسه بيحسب على المسؤول الحالي، وآية بقت بتحفظ `properties.assignees` في `task_completed`.
 - سطر `SendWeeklyReport` في `routes/console.php` لو لسه متضافش:
   `Schedule::job(new \App\Jobs\SendWeeklyReport)->weeklyOn(0, '08:00')->timezone('Africa/Cairo')->onOneServer();`
+
+### 12 ديسمبر 2026 (سلمى، توثيق بس، متأكد من الكود في commit d0591b9)
+- **Overview:** الجزء الخاص بالمهام والسبرنتات بقى بـ`visibleTo` (`docs/handoff/sprints-lookup-overview.md`). الجزء الخاص بالتذاكر (`summary` و`openTicketsAt` و`overdueAt` وتاب التذاكر في `attention` وعدّادات `workload`) لسه من غير نطاق ومستني `Ticket::visibleTo` عند أمل (بتتبنى دلوقتي). مين هيضيف `->visibleTo($viewer)` في الأماكن دي: **pending** (الـviewer متمرّر لكل الدوال).
+- **البحث:** المهام والسبرنتات بـ`visibleTo`، والتذاكر مستنية نفس الـscope.
+- **لسه زي ما هو (متأكد من الكود):** لينكات التقارير (والـBacklog والسبرنتات) في `layouts/app.blade.php` ظاهرة للعميل، وسطر `SendWeeklyReport` مش موجود في `routes/console.php`.

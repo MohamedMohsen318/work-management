@@ -37,10 +37,10 @@ Arabic copy of this file: [README.ar.md](README.ar.md). Everything below was wri
 |---|---|---|
 | `admin` | مدير النظام | everything, including the Users page |
 | `project_manager` | مدير مشروع | work items, plus backlog and sprint management |
-| `team_member` | عضو فريق | create and edit work items (default role for new registrations) |
+| `team_member` | عضو فريق | create and edit work items |
 | `stakeholder` | جهة معنية (قراءة فقط) | read-only |
 
-Registration is open to guests (`/register`) and creates a `team_member`.
+Public registration is closed (decision D-2): there is no `/register` route and the path answers 404. An admin creates a client (`stakeholder`) account at `/admin/clients/create` (admin only; no link to it was found in the UI). **⚠ Needs confirmation:** how accounts for the other roles are created. The Users page (`/users`) only lists and edits accounts, and no create screen for them was found in the code.
 
 ### Statuses
 
@@ -58,7 +58,8 @@ A resolved ticket can only move to `reopened` or `archived`, and a `draft` or `a
 
 | Path | Route name | Who |
 |---|---|---|
-| `/login`, `/register`, `/forgot-password`, `/reset-password/{token}` | `login`, `register`, `password.request`, `password.reset` | guests |
+| `/login`, `/forgot-password`, `/reset-password/{token}` | `login`, `password.request`, `password.reset` | guests |
+| `/register` | none (removed by decision D-2) | answers 404 |
 | `/s/{token}` | `public-ticket` | anyone with the link |
 | `/` | `overview` | signed-in users |
 | `/search`, `/profile` | `search`, `profile.edit` | signed-in users |
@@ -75,10 +76,11 @@ A resolved ticket can only move to `reopened` or `archived`, and a `draft` or `a
 | `/reports/achievement/{user}/{pdf\|xlsx}` | `reports.achievement.export` | the report's owner or an admin (`UserPolicy::viewAchievement`) |
 | `/notifications` | `notifications.index` | signed-in users |
 | `/users` | `users.index` | admin only |
+| `/admin/clients/create` | `admin.clients.create`, `admin.clients.store` | admin only (no link in the UI yet) |
 | `/components` | `components.index` | admin only (no link in the UI yet) |
 | `/up` | health check | anyone |
 
-Route files: `routes/web.php` is registered by Laravel, and `bootstrap/app.php` loads three more inside the `web` middleware group: `routes/reports-export.php`, `routes/tasks.php` (which also loads `routes/tasks/*.php` and `routes/tickets.php`, and that one loads `routes/tickets/*.php`) and `routes/components.php`. The scheduler is in `routes/console.php`.
+Route files: `routes/web.php` is registered by Laravel, and `bootstrap/app.php` loads four more inside the `web` middleware group: `routes/reports-export.php`, `routes/tasks.php` (which also loads `routes/tasks/*.php` and `routes/tickets.php`, and that one loads `routes/tickets/*.php`) `routes/components.php` and `routes/client-accounts.php`. The scheduler is in `routes/console.php`.
 
 ## Public ticket page
 
@@ -91,14 +93,14 @@ Route files: `routes/web.php` is registered by Laravel, and `bootstrap/app.php` 
 
 ## Current state
 
-Snapshot of 11 December 2026. The figures come from the team's own runs; the documentation area did not run the suite.
+Snapshot of 12 December 2026 (commit `d0591b9`). The figures come from the team's own runs; the documentation area did not run the suite.
 
 | | |
 |---|---|
 | Laravel | 12.77.0 (`composer.lock`; `composer.json` requires `^12.74`) |
-| Tests | 1325 tests, 7782 assertions, 0 failures, 42 incomplete, 1 risky |
-| Incomplete | placeholders for work not built yet (see `docs/qa/incomplete-triage.md`), not failures |
-| Risky | one known risky test; see [publishing checklist](publishing-checklist.md) |
+| Tests | 1349 tests, 0 failures, 41 incomplete, 0 risky. The assertion count of this run was not supplied, so it is not stated (**pending**) |
+| Incomplete | placeholders for ticket work that is not built yet (T-01 to T-04 and the ticket upload limits; see `docs/qa/incomplete-triage.md`), not failures. The split is inferred, not read from the run output |
+| Risky | none in the latest run |
 
 Run the whole suite from the project root:
 
@@ -118,9 +120,9 @@ Git does not store empty folders, and `storage/framework/views` is empty in the 
 
 ### Access and permissions
 
-- **Registration is invite-only** (decision D-2): accounts are created by an admin, and the client account too. **⚠ Needs confirmation:** in this snapshot `routes/web.php` still registers `/register` and `RegisterController`, and no invitation code was found, so the decision is recorded but its build was not seen.
-- **Scope layers.** `Task::visibleTo` and `Sprint::visibleTo` apply one rule to every list, counter and lookup: admins and project managers see everything; a team member sees their team's items plus the ones they created (tasks: plus the ones assigned to them); a client (stakeholder) sees none. Outside the scope a page answers 404, and clients get 403 on the sprint pages (`SprintPolicy`).
-- **Tickets.** `TicketPolicy` hides a draft from everyone except its creator and admins or project managers. No `Ticket::visibleTo` exists in this snapshot, and a comment in `SearchService` says tickets have no team scope yet. The project owner reports scope layers for tickets, tasks and sprints, so this is **⚠ Needs confirmation**.
+- **Registration is closed** (decision D-2, built): the two `/register` routes and `RegisterController` are gone and `/register` answers 404. The client account is created by an admin at `/admin/clients/create`. **⚠ Needs confirmation:** how accounts for the other roles are created (see Roles).
+- **Scope layers.** `Task::visibleTo` and `Sprint::visibleTo` apply one rule to every list, counter and lookup: admins and project managers see everything; a team member sees their team's items plus the ones they created (tasks: plus the ones assigned to them); a client (stakeholder) sees none. Outside the scope a page answers 404, and clients get 403 on the sprint pages (`SprintPolicy`). `LookupService`, `OverviewService` and `SearchService` use them for tasks and sprints; the ticket half of `OverviewService` and the ticket group in `SearchService` are still unscoped.
+- **Tickets: no scope layer yet.** `TicketPolicy` hides a draft from everyone except its creator and admins or project managers, and that is all. `Ticket::visibleTo` does not exist (it was never committed). T-01 to T-04 (ticket scope, client restrictions, link sharing, following) are not built; Amal is building them now (**pending**). Until they land, tickets stay visible to every signed-in user except drafts.
 
 ## Quick start (Windows, PowerShell)
 
@@ -207,7 +209,6 @@ Views rule (from the project owner): no `{!! !!}` in any view. In this snapshot 
 - [Glossary](glossary.md)
 - `docs/status.md` — team status, `docs/backlog.md` — open work, `docs/verification-report.md` — last verification, `docs/qa/` — QA material.
 
-## Naming leftovers in this snapshot
+## Naming
 
-The project name is Mohsen Work Management, but the code still contains the old name in places that belong to other areas, so the docs do not change them:
-`composer.json` (`name`, `description`), the demo users and `*@workmangment.test` emails in `database/seeders`, the login-page demo hint, and `AppServiceProvider` (`vendor.pagination.blend`). Details are in `docs/handoff/docs.md`.
+The rename to Mohsen Work Management is finished in code: `composer.json` is `mohsen/work-management` and the pagination view is `vendor.pagination.mmg`. The demo accounts use the domain `workmangment.test` on purpose, and the MySQL database name `WorkMangment` is spelled that way on purpose. The root `README.md` still describes an older state of the project (SQLite quick start, an old test count, open registration); it is not part of this update.

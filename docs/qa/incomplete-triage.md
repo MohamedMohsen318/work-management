@@ -1,6 +1,12 @@
 # فرز الـ139 incomplete
 
-> **تحديث 11 ديسمبر 2026 (20:50). **Tests: 1325, Assertions: 8824, Incomplete: 42, Risky: 0** (تشغيل صاحب المشروع، 11 ديسمبر 2026 الساعة 20:48 EET، بعد تسليمات المهام والسبرنتات والتقارير والمعرض).** الـ42 = 39 خلية تذاكر (أمل، وهي إصلاح S-01 نفسه) + 2 رفع تذاكر (أمل) + 1 التسجيل المفتوح D-2 (المشرف). الحساب ده منّي. المهام والسبرنتات والتقارير اتسلّمت وخلاياها اتقفلت، والـrisky اتقفل. باقي الملف هو الفرز الأصلي على snapshot 0812 (أرقامه تاريخية: 139).
+> **تحديث 12 ديسمبر 2026 (سلمى، توثيق بس، commit d0591b9). Tests: 1349, Failures: 0, Incomplete: 41, Risky: 0** (أرقام الفريق؛ ما اتشغّلش أي أمر عندي). عدد الـassertions مش واصلني فمش مكتوب.
+>
+> - **D-2 مبني:** `/register` ورا `RegisterController` اتشالوا والمسار بيرجّع 404. اختبار D-2 في `OpenDecisionsTest` بقى حقيقي (`test_self_registration_is_refused_and_creates_no_account`) ومعاه `InviteOnlyRegistrationTest`، فمبقاش incomplete. مفيش `markTestIncomplete` فاضل في `OpenDecisionsTest`.
+> - **الـ41 incomplete (تفصيل مستنتج، مش من خرج التشغيل):** الـ42 اللي كانت في 11 ديسمبر ناقص اختبار D-2 = 41، يعني 39 خلية صلاحيات تذاكر (T-01 إلى T-04) + اختبارين رفع للتذاكر (`UploadLimitsTest`، وده مؤكد من الكود). تأكيد الأسماء من `php vendor\bin\phpunit --display-incomplete`: **pending**.
+> - **نطاق التذاكر لسه ناقص:** `Ticket::visibleTo` مش موجود (ما اتكتبش ولا اتعمله commit)، وأمل بتبنيه دلوقتي مع T-01 إلى T-04. خلايا التذاكر بتخضر لوحدها لما يتسلّم، ومحدش يقفلها قبل كده.
+> - **Risky: 0** (اتقفل من 11 ديسمبر).
+> - باقي الملف هو الفرز الأصلي على snapshot 0812 (139 incomplete، تاريخي)، إلا السطور اللي عليها علامة (12 ديسمبر).
 
 إعداد: نور · 11 ديسمبر 2026 · على snapshot 0812 (Laravel 12.77.0؛ 1280 اختبار، 7347 assertion، 0 فشل، 139 incomplete، 1 risky).
 **ما اتشغّلش عندي أي اختبار.** الأرقام من تشغيل الفريق، والتصنيف من قراءة الكود وحساب الجدول.
@@ -30,7 +36,7 @@
 
 > ملحوظة: 125 + 8 = 133 قبل تعديلي. بعده الماتريكس 132 (خلية واحدة اتشالت من التصدير).
 
-**الخطورة:** ده مش "تنظيف". خلايا T-01 هي نفسها S-01 (High): أي مسجّل (و`/register` لسه مفتوح) بيقرا كل التذاكر والمهام والمرفقات. الأولوية: T-01 تذاكر ومهام وسبرنتات، ثم T-02 (العميل)، ثم T-05/T-06.
+**الخطورة:** ده مش "تنظيف". خلايا T-01 هي نفسها S-01 (High): أي مسجّل (و`/register` كان لسه مفتوح وقتها، واتقفل بعد كده في D-2) بيقرا كل التذاكر والمهام والمرفقات. الأولوية: T-01 تذاكر ومهام وسبرنتات، ثم T-02 (العميل)، ثم T-05/T-06.
 **حاجة تانية:** T-04 (العميل ما يتابعش بنفسه) و T-03 (مدير المشروع يشارك الرابط) فيهم خلايا قليلة بس بيغيّروا سلوك واجهة.
 
 ## 3) الملفات اللي فيها `markTestIncomplete` مباشرة
@@ -39,7 +45,7 @@
 | `OpenDecisionsTest::test_task_status_follows_a_transition_map` | **قديم**. `TaskStatus::allowedTransitions` موجودة ومفروضة في `TaskService::applyStatus` وفيه `TaskStatusTransitionsTest` | آية | اتشال في `apply-nour.ps1` (S-09 اتقفل) |
 | `OpenDecisionsTest::test_reports_are_restricted_by_role` | **قديم**. قرار D-3 اتاخد، والمغطّي له خلايا `reports.*` وتصدير الماتريكس (T-05) | منة | اتشال |
 | `OpenDecisionsTest::test_the_csv_export_does_not_turn_titles_into_formulas` | **قديم**. S-04 اتصلّح (`Services\Reports\CsvRow`) وفيه `Reports/CsvFormulaTest` | منة | اتشال |
-| `OpenDecisionsTest::test_a_self_registered_account_has_limited_reach` | **فجوة حقيقية**. D-2 (دعوة فقط) اتقرر ولسه `/register` مفتوح | المشرف / بسمة | فضل، والرسالة اتحدّثت |
+| `OpenDecisionsTest::test_a_self_registered_account_has_limited_reach` | **اتقفل (12 ديسمبر).** D-2 مبني والاختبار اتبدّل بـ`test_self_registration_is_refused_and_creates_no_account` (حقيقي: `/register` بيرجّع 404 ومفيش حساب بيتعمل) | المشرف / بسمة | اتشال من الـincomplete |
 | `UploadLimitsTest::test_the_total_number_of_files_on_one_item_is_capped` | **فجوة حقيقية للتذاكر**. المهام عندها `TaskAttachmentGuard` (10 ملفات و50MB مجموع) | أمل | فضل، والرسالة بقت "التذاكر بس" |
 | `UploadLimitsTest::test_the_whole_request_has_a_size_ceiling` | **فجوة حقيقية للتذاكر** (10×50MB تعدّي). المهام مغطّاة بسقف الـ50MB | أمل | فضل، والرسالة بقت "التذاكر بس" |
 
