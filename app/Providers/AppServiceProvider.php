@@ -59,7 +59,7 @@ class AppServiceProvider extends ServiceProvider
         $this->bootAuthorization();
         $this->bootEvents();
 
-        Paginator::defaultView('vendor.pagination.blend');
+        Paginator::defaultView('vendor.pagination.mmg');
         View::composer('layouts.app', NavigationComposer::class);
 
         Password::defaults(fn (): Password => $this->app->isProduction()

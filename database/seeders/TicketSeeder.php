@@ -48,10 +48,10 @@ class TicketSeeder extends Seeder
 
         $ticket = $tickets->create([
             'title' => 'Orders not received from Jahez',
-            'description' => 'Orders placed on Jahez are not being received in Blend (no order created, not visible in the Orders module). The issue started around 10:20 AM, and is still ongoing. Multiple partners reported missing orders.',
+            'description' => 'Orders placed on Jahez are not being received in MMG (no order created, not visible in the Orders module). The issue started around 10:20 AM, and is still ongoing. Multiple partners reported missing orders.',
             'context' => [
                 'Channel' => 'Jahez',
-                'Impact' => 'Orders not syncing to Blend (orders exist in Jahez, but not in Blend)',
+                'Impact' => 'Orders not syncing to MMG (orders exist in Jahez, but not in MMG)',
                 'Affected partners' => '3 (Burger House, Green Bites, Urban Grill)',
                 'First reported' => $t0->format('M j, Y, g:i A').' (by Operations)',
                 'Scope' => 'Appears to affect all partners integrated with Jahez, not a single store',
