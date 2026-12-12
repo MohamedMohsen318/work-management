@@ -28,6 +28,8 @@
 
 S-13 اتضاف 11 ديسمبر بعد ما الفريق شغّل الاختبارات وطلع المشكلة عندهم فعلاً (مش من قراءتي).
 
+مسح النطاق (12 ديسمبر): بنود Q-01 إلى Q-11 (مهام وسبرنتات وإشعارات) وQT-01 إلى QT-11 (تذاكر، معلّقة على T-01) في قسم "مسح النطاق" تحت.
+
 ---
 
 ## S-01 · High · تسجيل مفتوح مع قراءة عامة لكل مسجّل (اتقرر، التنفيذ مفتوح)
@@ -215,6 +217,72 @@ S-13 اتضاف 11 ديسمبر بعد ما الفريق شغّل الاختبا
 - تسجيل الدخول: throttle 5 محاولات فاشلة في الدقيقة لكل إيميل+IP (`LoginRequest`).
 - XSS في اسم العميل مغطى (تهريب في الصف والاقتراحات والفلتر).
 - الفلاتر: مفيش حقن SQL (Eloquent/bindings)، وقيم `type` مقيّدة بقايمة.
+
+## مسح النطاق (Scope sweep)
+
+12 ديسمبر 2026 · لقطة d0591b9 · **قراءة كود بس**: ما اتشغلش phpunit ولا قاعدة بيانات، فكل رقم سطر من الملف نفسه.
+**اللي اتمسح:** الـcontrollers، الـservices، كروت وعدّادات الصفحات، البحث، الإشعارات (والـlisteners والـjobs والإيميل)، أي نقطة JSON، وصفحة التذكرة العامة بالتوكن. **اللي اتسكّب برا:** التقارير والتصدير (قسم Reports فوق عند منة).
+**التذاكر:** `Ticket::visibleTo` مش موجودة (T-01، أمل بتبنيها). فتذاكر الجولة دي في **قسم منفصل (QT)** وهو مجرد قايمة بأماكن القراءة اللي لازم تتفلتر لما الـscope تنزل، من غير ما أصمّم حوالينها.
+**قاعدة المرجع:** `permission-target.md` قاعدة 2 (النطاق على الاستعلام مش على الصفحة، والإشعارات منها) وقاعدة 3 (خارج النطاق = 404).
+
+**الخلاصة:** القوائم والعدّادات والبحث والـcards بتاعة المهام والسبرنتات **سليمة** (كلها عبر `visibleTo`)، وكل صفحات تفاصيل المهمة والسبرنت بترد 404 صح. التسريب الفعلي في **الإشعارات** (بتتخطى نطاق المهام وبتوصل لناس مالهمش حق: عملاء وفريق تاني)، ودالتين عدّادات ميتين من غير scope، وقايمة التذاكر الطويلة (QT).
+
+### أ) مهام وسبرنتات وإشعارات
+
+| # | الخطورة | الملف:السطر | بيسرّب إيه | الإصلاح (سطر) | صاحب مقترح |
+|---|---|---|---|---|---|
+| Q-01 | **High** | `NotificationController.php:43-44` (+ `51`) | صفحة تفاصيل الإشعار بتجيب المهمة بـ`Task::query()->find()` من غير `visibleTo` وغير `can('view')` (الـauthorize على الإشعار نفسه بس، سطر 38). بتعرض reference وعنوان وحالة وأولوية وفريق ومسؤولين وdue (`notifications/show.blade.php:35-40`) وآخر 6 أنشطة بالـcauser وexcerpt التعليق (`:48-50`). لأي حد عنده إشعار عن مهمة مش بتظهرله: عميل، عضو فريق تاني، أو واحد اتشال منها. نفس السطر 43 بيفتح مسودة تذكرة لغير صاحبها (QT-10) | بعد الـ`match`: `$subject = $subject !== null && $request->user()->can('view', $subject) ? $subject : null;` (و`show()` تاخد `Request $request`) | مشترك، مفيش صاحب للإشعارات: المشرف يحدد |
+| Q-02 | Medium | `CommentService.php:61-64` | الـ@mention بيجيب أي مستخدم نشط بالـusername من غير ما يتحقق إنه يشوف العنصر. بيوصله إشعار وإيميل (لو `notify_by_email`) فيه `ref_title` ورابط (`SendWorkItemNotifications.php:51-68`, `147-156`): عنوان مهمة أو مسودة تذكرة لعميل أو فريق تاني | `->get()->filter(fn (User $u): bool => $u->can('view', $subject))` (ومرّر `$subject` لـ`mentionedUsers` سطر 25 و51، وهي public فالتوقيع بيتغير) | آية وأمل (خدمة مشتركة) |
+| Q-03 | Medium | `StoreReminderRequest.php:24` (+ `ReminderService.php:39-45`, `75-81`) | المستلم أي مستخدم نشط (`exists:users` بس) والواجهة بتعرض الكل (`tasks/show.blade.php:103` من `LookupService::users()`). إشعار التذكير (`SendWorkItemNotifications.php:107-123`) وإشعار الموعد (`ReminderService.php:75-81`) فيهم `ref_title` ورابط لشخص مالوش حق | في `ReminderService::create` قبل الإنشاء: `$recipientIds` تتفلتر بـ`User::whereIn('id', $recipientIds)->get()->filter(fn (User $u) => $u->can('view', $remindable))` | آية وأمل |
+| Q-04 | Medium | `SendWorkItemNotifications.php:127-130` | `handleSprintCompleted` بيبعت لكل مستخدم نشط في فريق السبرنت + الأدمن، وحساب العميل ممكن يبقى له `team_id` (`ClientAccountService.php:32`). العميل بياخد اسم السبرنت وهدفه (`ref_title` سطر 137) واسم اللي كمّله، إشعار وإيميل، وهو أصلاً 403 على السبرنتات (`SprintPolicy.php:11-14`) | سطر 128: زوّد `->where('role', '!=', UserRole::Stakeholder->value)` على الـquery | سهير |
+| Q-05 | Medium | `StoreTaskRequest.php:41`, `UpdateTaskRequest.php:58` (+ `TaskService.php:303`) | `assignee_ids.*` بتقبل أي مستخدم نشط حتى العميل. العميل المسنود بياخد إشعار الإسناد وكل تغيير حالة وأولوية (`SendWorkItemNotifications.php:34-48`, `163-172`) وتصعيد التأخير (`TaskEscalationService.php:168-171`) بعنوان المهمة، ومعاه Q-01 يفتح تفاصيلها، وهو مش بيشوفها (`Task` visibleTo للعميل = صفر) | `Rule::exists('users', 'id')->where('is_active', true)->where('role', '!=', 'stakeholder')` في الـrequestين | آية |
+| Q-06 | Medium (كامن) | `StatsService.php:52-63` (`tasks()`) و`:70` (`sprints()`) | عدّادات مهام وسبرنتات **كل الفرق** من غير `visibleTo`. مفيش caller دلوقتي (`TicketController.php:46` بينادي `tickets()` بس)، فالتسريب مش حاصل، لكن أي صفحة تنادي واحدة منهم تسرّب وجود شغل الفرق التانية. تعليق `TaskStatsService.php:11-13` نفسه بيقول كده | امسح `tasks()` و`sprints()` (البدائل: `TaskStatsService::for` و`SprintService::statusCounts`) | آية وسهير |
+| Q-07 | Low | `AttachmentController.php:35-37` (→ `AttachmentPolicy.php:14`), `CommentController.php:32-34`, `LinkController.php:33-35` | الـbinding بتاع المرفق والتعليق والرابط من غير نطاق والرفض 403 مش 404. id تابع لمهمة مش بتشوفها بيرد 403 (بدل 404)، فبيأكد وجوده، والـids تسلسلية فبتتعدّ. بيخالف قاعدة 3 | نفس نمط `ChecklistItem.php:23-32`، أو في الـcontroller: `abort_unless($request->user()->can('view', $attachment->attachable), 404);` بدل `authorize('view')` (وبنفس الشكل لـ`commentable` و`linkable`) | آية وأمل |
+| Q-08 | Low | `TaskService.php:294` + `StoreTaskRequest.php:36` | عضو يقدر يبعت أي `sprint_id` في **إنشاء** مهمة: id غير موجود = خطأ تحقق، موجود لفريق تاني = `team_mismatch`، موجود ومقفول = `sprint_closed` (`SprintService.php:290-296`). فبيسرّب وجود سبرنتات الفرق التانية وحالتها. (التعديل مقفول على المدير بـT-06 فمفيش oracle فيه) | `Sprint::query()->visibleTo($actor)->find($sprintId)` (مرّر `$actor` لـ`sprintFor`) عشان خارج النطاق يطلع `invalid_destination` زي غير الموجود | آية |
+| Q-09 | Info | `SprintService.php:189-193` | `withCount` على `tasks` وcompleted وoverdue من غير `visibleTo`. مفيش تسريب النهارده لأن مهمة جوا سبرنت دايمًا من فريقه (`SprintService.php:294-296`, `TaskService.php:120-121`)، بس الرقم يتفرق عن القايمة لو سبرنت ظاهر لعضو بـ`created_by` من فريق تاني (مدير اتنقل أو نزل دوره) | `'tasks' => fn ($q) => $q->visibleTo($viewer)` وزيها في الاتنين التانيين | سهير |
+| Q-10 | Info | `TaskInsightService.php:41,45-58`, `BacklogService.php:62-64`, `SprintService.php:245-247` | الـdefault `$viewer = null` معناه "كل المهام" من غير خطأ. كل الـcallers الحاليين بيمرّروا المستخدم (`TaskWorkloadController.php:19`, `Tasks/BacklogCard.php:18`, `Tasks/HealthCard.php:19`, `BacklogController.php:37`, `SprintController.php:61`, `OverviewService.php:119`) لكن caller جديد ناسي بيرجّع كل حاجة | شيل الـdefault (خلّي `$viewer` إلزامي) والـjobs اللي محتاجة الكل تنادي دالة اسمها صريح (`unscoped()`) | آية وسهير |
+| Q-11 | Low (جانبية) | `LookupService.php:31` | `users()` بترجّع كل المستخدمين النشطين لأي دور، والعميل بياخدها في فلتر التذاكر (`TicketController.php:53`, `tickets/index.blade.php:46`) وصفحة التذكرة (`:90`). ده دليل موظفين مفتوح، ومخالف للبحث (`SearchService.php:67-68`) و`UserPolicy::viewAny` (أدمن بس) | `users(User $viewer)` ترجّع `collect()` لو `! $viewer->role->canWork()` | مشترك |
+
+**ازاي Q-01 بيتفعّل (عشان يتكرر):** عميل أو عضو من فريق تاني. حد من الفريق يكتب `@username` في تعليق على مهمة (Q-02)، أو يعمل له تذكير (Q-03)، أو يسنده لها (Q-05). المستلم يفتح الإشعار فتظهر له المهمة وتايم لاين النشاط، مع إن `tasks.show` بيرد له 404. مفيش اختبار بيغطي ده: `NotificationTest.php:40-46` بيجرّب تذكرة بس، و`:56` الأدمن 403.
+
+### ب) التذاكر: أماكن القراءة من غير نطاق (معلّقة على T-01)
+
+مش بصمّم الـscope. القايمة دي هي اللي لازم تتفلتر لما `Ticket::visibleTo` تنزل، وكل بند بيقول إيه اللي بيتسرّب النهارده (لعضو من فريق تاني أو عميل).
+
+| # | الملف:السطر | بيسرّب إيه | ملاحظة |
+|---|---|---|---|
+| QT-01 | `TicketController.php:37-42` | كل تذاكر كل الفرق (عنوان، فريق، مسؤولين، عدد المتابعين) لأي مسجّل حتى العميل | `viewer_id` بيحمي المسودات بس (`Ticket.php:180-181`) |
+| QT-02 | `TicketController.php:80-84` (+ `113-134`: follow وremind) | أي تذكرة غير مسودة بتعليقاتها ومرفقاتها وسجل نشاطها. الـbinding من غير نطاق (`Ticket.php:51` اسم المفتاح بس) و`TicketPolicy.php:98-101` بيمنع المسودة بس. المرفقات بتورّث نفس القاعدة (`AttachmentPolicy.php:14`) | S-01/D-1 |
+| QT-03 | `TicketController.php:46` → `StatsService.php:29-42` | عدّادات open وresolved وwaiting وoverdue لكل التذاكر. وسطر `30` و`42` (قيمة "الأسبوع اللي فات") **مش بيستبعدوا المسودات**، فنسبة التغيّر بتتأثر بمسودات غيرك | السطر `84` (`waitingAt`) كمان من غير فريق |
+| QT-04 | `TicketController.php:47` → `TicketListService.php:24-29` | عدّادات تابات فني/عمليات لكل التذاكر (المسودات والأرشيف مستبعدة) | |
+| QT-05 | `TicketController.php:48` + `tickets/_customer-field.blade.php:1` (متضمّن في `tickets/create.blade.php:12` و`tickets/show.blade.php:904`) → `TicketListService.php:51-61` | أسماء العملاء من **كل** التذاكر، منها **مسودات الناس التانية** (مفيش فلتر status ولا فريق) لحد 200 اسم. ده تسريب مسودات حاصل النهارده حتى قبل T-01 | قرار منفصل: يتفلتر بالمسودة حتى لو T-01 اتأخرت |
+| QT-06 | `TicketController.php:49` → `TicketStatusCardsService.php:20-26` | عدّاد Archived لكل التذاكر (عدّاد المسودات بتاع المشاهد وحده، سليم) | مذكور عند منة |
+| QT-07 | `TicketWorkloadController.php:18` → `TicketInsightService.php`: `43-55` (openCard)، `66-86` و`153-162` (health وlongStalled)، `94-128` (workload وunassigned) | أرقام الفتح والحرج والمتأخر وغير المسنود لكل الفرق، وجدول مسؤولين بأسمائهم وحمل كل واحد. الكروت `Tickets/OpenCard.php:18` و`HealthCard.php:19`. الصفحة `viewAny` = true للكل حتى العميل | |
+| QT-08 | `OverviewService.php:52`, `55`, `75`, `85-86`, `140-141`, `101`, `103` (داخل `97-109`) | الداشبورد: open_tickets وoverdue، وقيم الأسبوع اللي فات (`75` و`85` بتشمل المسودات)، وتاب Needs attention للتذاكر (عنوان وفريق ومسؤولين)، وعدد تذاكر ومتابعات كل موظف في كارت الحمل | مذكور عند منة بالأرقام دي |
+| QT-09 | `SearchService.php:40`, `46-47`, `80` | مجموعة التذاكر في البحث وإجماليها وإجمالي الصفحة. المسودة والأرشيف مستبعدين صح (`Ticket.php:182`) | |
+| QT-10 | `NotificationController.php:43` | يفتح تذكرة (**ومسودة غيره**) لصاحب إشعار عنها، بتفاصيلها وتايم لاين | يتقفل مع Q-01 (`can('view')` بتمسك المسودة من دلوقتي) |
+| QT-11 | `TicketShareService.php:61-64` | رابط تذكرة **اتأرشفت** لسه شغال (`findActive` مش بيبص على الحالة؛ الحذف هو اللي بيقفله). مش تسريب نطاق، سؤال لأمل: الأرشفة تلغي الرابط ولا لأ؟ | قرار |
+
+### ج) صفحة التذكرة العامة بالتوكن
+
+بتقرا التذكرة بالتوكن وبس (`TicketShareService.php:61-64`)، وده مقصود فمفيش scope يتطبق. اللي فحصته: رد 404 واحد لكل حالة (`PublicTicketController.php:20`)، whitelist صريحة (`TicketShareService.php:90-106`)، `throttle:30,1` على الـroute، رؤوس `noindex` و`no-store` و`no-referrer` (`:28-32`)، مفيش `{!! !!}` في `public/ticket.blade.php`، و`LogRequestContext.php:20-24` بيكتب request id وuser وIP بس (التوكن مش في لوج التطبيق؛ لوج الـweb server ما اتفحصش). مفيش بند جديد غير QT-11 فوق، والباقي عند S-03 وS-07 وS-08.
+
+### د) اللي فحصته وطلع سليم في المسح ده
+
+- **تفاصيل المهمة والسبرنت وبند الـchecklist:** الـbinding بـ`visibleTo` فبترد 404 (`TaskVisibility.php:23-32`, `SprintVisibility.php:18-27`, `ChecklistItem.php:23-32`).
+- **قوائم وعدّادات المهام والسبرنتات:** `TaskService.php:40-48` و`97-106`، `TaskStatsService.php:22`، `BacklogController.php:26`، `BacklogService.php:64`، `SprintService.php:187`, `205-206`, `235`، `LookupService.php:37`، و`TaskInsightService` كله عبر `scoped()` (`57`) وجدول الحمل (`136`). الكروت `Tasks/BacklogCard.php:18` و`HealthCard.php:19` بـ`forViewer`.
+- **الداشبورد (جزء المهام والسبرنت):** `OverviewService.php:53`, `55` (مهام), `80`, `88`, `102`, `115`, `119`, `143`, `147`.
+- **البحث:** المهام والسبرنتات بـ`visibleTo` (`SearchService.php:41`, `59`)، والسبرنتات مقفولة على العميل بـ`viewAny` (`:58`)، والمستخدمين بـ`viewAny` (`:68`).
+- **قراءات من غير نطاق بس بعد دور مدير/أدمن (بيشوفوا كل حاجة):** `BacklogController.php:50`, `StalledTaskController.php:34`, `BacklogService.php:31`, `SprintService.php:80`, `104`, `128`, `224`, `301`, `314`. و`completionPreview` (`SprintService.php:215-226`) بتتحسب لكل المشاهدين لكن مش بتتعرض إلا جوا `@can('complete')` (`sprints/show.blade.php:105`).
+- **JSON:** مفيش `/api` ولا `JsonResource` ولا `fetch` أو axios. الـJSON الوحيد هو 422 لـ`BusinessRuleException` برسالة فقط (`bootstrap/app.php:56-57`).
+- **الإشعارات نفسها:** كل قراءة على `$user->inAppNotifications()` (`NotificationService.php:31-63`) و`UserNotificationPolicy.php:13` لصاحب الإشعار وحده، وبادج الجرس من `NavigationComposer.php:21-23` بتاع المستخدم بس. الـsidebar مفيهوش أرقام بادج (`layouts/app.blade.php:14-25`).
+- **الـjobs:** `TaskEscalationService.php` بتشتغل على كل المهام (من غير مستخدم، مقصود) وبتبعت للمسؤولين والمنشئ ومديري فريق المهمة بس (`166-180`)، و`SendWeeklyReport.php:29-33` أدمن بس.
+
+### هـ) ما اتأكدش
+
+- ما اتشغلتش اختبارات ولا قاعدة بيانات: سلوك `orWhereHas` جوا `withCount` (`OverviewService.php:102`) وجوا `toBase()` (`TaskInsightService.php:92`) على MySQL الحقيقي بيعتمد على `OverviewScopeTest` و`TaskVisibilityTest` عند الفريق.
+- الـviews اتفحصت للأماكن اللي فوق بس، مش كل ملف blade.
+- Q-02 إلى Q-05 بتفترض إن الإشعار المتبعت لشخص مالوش حق مش مقصود (قاعدة 2). لو الفريق قرّر إن "الـmention بيدّي حق رؤية العنوان"، يتكتب في `permission-target.md`، وQ-01 يفضل مطلوب في كل الأحوال.
 
 ## لسه ما اتفحصش (مش معناها سليم)
 
