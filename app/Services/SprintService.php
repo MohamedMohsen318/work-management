@@ -1,7 +1,5 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Services;
 
 use App\Enums\ActivityEvent;
@@ -16,6 +14,7 @@ use App\Models\Sprint;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\Percent;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -24,9 +23,9 @@ use Illuminate\Support\Facades\Log;
 
 class SprintService
 {
-    public function __construct(private readonly ActivityLogService $activity) {}
+    public function __construct(protected readonly ActivityLogService $activity) {}
 
-    /** @param array<string, mixed> $data name, team_id, goal, status, start_date, end_date */
+    /** @param  array<string, mixed>  $data  name, team_id, goal, status, start_date, end_date */
     public function create(array $data, User $actor): Sprint
     {
         $status = SprintStatus::from((string) ($data['status'] ?? SprintStatus::Planned->value));
@@ -61,7 +60,7 @@ class SprintService
         }
     }
 
-    /** @param array<string, mixed> $data */
+    /** @param  array<string, mixed>  $data */
     public function update(Sprint $sprint, array $data, User $actor): Sprint
     {
         if ($sprint->status->isClosed()) {
@@ -179,6 +178,36 @@ class SprintService
     }
 
     /**
+     * The sprints list: only the rows the viewer may see, active first, with the filters of the query string applied.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function paginate(User $viewer, array $filters, int $perPage = 10): LengthAwarePaginator
+    {
+        return Sprint::query()->visibleTo($viewer)->filter($filters)
+            ->with(['team', 'creator'])
+            ->withCount([
+                'tasks',
+                'tasks as completed_tasks_count' => fn ($q) => $q->where('status', TaskStatus::Completed->value),
+                'tasks as overdue_tasks_count' => fn ($q) => $q->overdue(),
+            ])
+            ->orderByRaw("case status when 'active' then 0 when 'planned' then 1 else 2 end")->latest('start_date')
+            ->paginate($perPage)->withQueryString();
+    }
+
+    /**
+     * Blocked tasks that sit inside a sprint, newest block first, limited to what the viewer may see (the list on the sprints page).
+     *
+     * @return Collection<int, Task>
+     */
+    public function blockedTasks(User $viewer, int $limit = 8): Collection
+    {
+        return Task::query()->where('status', TaskStatus::Blocked->value)->whereNotNull('sprint_id')->visibleTo($viewer)
+            ->whereHas('sprint', fn ($s) => $s->visibleTo($viewer))
+            ->with(['sprint', 'team', 'assignees'])->latest('blocked_at')->limit($limit)->get();
+    }
+
+    /**
      * Data for the "Complete sprint" dialog (counts + unfinished tasks + suggested destination).
      *
      * @return array{total:int,completed:int,cancelled:int,unfinished:Collection<int,Task>,destinations:Collection<int,Sprint>}
@@ -257,7 +286,7 @@ class SprintService
         }
     }
 
-    private function assertNoActiveSprint(int $teamId, ?int $except = null): void
+    protected function assertNoActiveSprint(int $teamId, ?int $except = null): void
     {
         $existing = Sprint::query()->active()->where('team_id', $teamId)->when($except, fn ($q, int $id) => $q->whereKeyNot($id))->first();
 
@@ -266,7 +295,7 @@ class SprintService
         }
     }
 
-    private function resolveDestination(Sprint $current, ?int $destinationId): Sprint
+    protected function resolveDestination(Sprint $current, ?int $destinationId): Sprint
     {
         if ($destinationId === null) {
             throw SprintStateException::destinationRequired();

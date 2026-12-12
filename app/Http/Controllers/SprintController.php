@@ -1,18 +1,14 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Http\Controllers;
 
 use App\Enums\CompleteSprintMode;
 use App\Enums\SprintStatus;
-use App\Enums\TaskStatus;
 use App\Http\Requests\CompleteSprintRequest;
 use App\Http\Requests\SprintFilterRequest;
 use App\Http\Requests\StoreSprintRequest;
 use App\Http\Requests\UpdateSprintRequest;
 use App\Models\Sprint;
-use App\Models\Task;
 use App\Services\LookupService;
 use App\Services\SprintService;
 use Illuminate\Http\RedirectResponse;
@@ -21,38 +17,31 @@ use Illuminate\View\View;
 
 class SprintController extends Controller
 {
-    public function __construct(private readonly SprintService $sprints) {}
+    public function __construct(
+        protected readonly SprintService $sprints,
+        protected readonly LookupService $lookups,
+    ) {}
 
-    public function index(SprintFilterRequest $request, LookupService $lookups): View
+    public function index(SprintFilterRequest $request): View
     {
         $this->authorize('viewAny', Sprint::class);
         $user = $request->user();
 
-        $items = Sprint::query()->visibleTo($user)->filter($request->filters())
-            ->with(['team', 'creator'])
-            ->withCount([
-                'tasks',
-                'tasks as completed_tasks_count' => fn ($q) => $q->where('status', TaskStatus::Completed->value),
-                'tasks as overdue_tasks_count' => fn ($q) => $q->overdue(),
-            ])
-            ->orderByRaw("case status when 'active' then 0 when 'planned' then 1 else 2 end")->latest('start_date')
-            ->paginate(10)->withQueryString();
-
         return view('sprints.index', [
-            'sprints' => $items,
+            'sprints' => $this->sprints->paginate($user, $request->filters()),
             'stats' => $this->sprints->statusCounts($user),
             'filters' => $request->filters(),
-            'teams' => $user->canManageProjects() ? $lookups->teams() : $lookups->teams()->where('id', $user->team_id)->values(),
+            'teams' => $user->canManageProjects() ? $this->lookups->teams() : $this->lookups->teams()->where('id', $user->team_id)->values(),
             'statuses' => SprintStatus::cases(),
-            'blocked' => Task::query()->where('status', TaskStatus::Blocked->value)->whereNotNull('sprint_id')->visibleTo($user)->whereHas('sprint', fn ($s) => $s->visibleTo($user))->with(['sprint', 'team', 'assignees'])->latest('blocked_at')->limit(8)->get(),
+            'blocked' => $this->sprints->blockedTasks($user),
         ]);
     }
 
-    public function create(LookupService $lookups): View
+    public function create(): View
     {
         $this->authorize('create', Sprint::class);
 
-        return view('sprints.create', ['teams' => $lookups->teams()]);
+        return view('sprints.create', ['teams' => $this->lookups->teams()]);
     }
 
     public function store(StoreSprintRequest $request): RedirectResponse
