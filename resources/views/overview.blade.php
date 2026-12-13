@@ -22,6 +22,8 @@
     <x-stat-card :label="__('ui.overview.overdue')" :value="$stats['overdue']['value']" :delta="$stats['overdue']['delta']" lower-is-better icon="alert-triangle" :hint="__('ui.overview.vs_7_days')" />
 </div>
 
+@include('overview._mine', ['mine' => $mine, 'statusCards' => $statusCards])
+
 <div class="grid xl:grid-cols-3 gap-4">
     <section class="card xl:col-span-2">
         <h2 class="text-lg font-bold text-brand-900 flex items-center gap-2 mb-3"><i data-lucide="users" class="w-5 h-5"></i>{{ __('ui.overview.team_workload') }}</h2>

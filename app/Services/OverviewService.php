@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Enums\Priority;
 use App\Enums\TaskStatus;
 use App\Enums\UserRole;
+use App\Models\ActivityLog;
 use App\Models\Sprint;
 use App\Models\Task;
 use App\Models\Ticket;
@@ -15,6 +16,7 @@ use App\Support\Percent;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 
 /** Read-model for the dashboard. */
 class OverviewService
@@ -30,6 +32,18 @@ class OverviewService
 
     /** Rows shown per tab; the tab badge always shows the real total. */
     public const ATTENTION_LIMIT = 6;
+
+    /** Days ahead covered by the "due soon" counter and the deadlines list of the dashboard. */
+    public const DEADLINE_DAYS = 7;
+
+    /** Rows of "my assigned tickets" and "my assigned tasks". */
+    public const MINE_LIMIT = 5;
+
+    /** Rows of the deadlines list. */
+    public const DEADLINE_LIMIT = 8;
+
+    /** Rows of the recent activity list. */
+    public const ACTIVITY_LIMIT = 8;
 
     public function __construct(private readonly SprintService $sprints) {}
 
@@ -61,6 +75,168 @@ class OverviewService
             'attention' => $attention,
             'attention_tab' => self::defaultAttentionTab($attention),
         ];
+    }
+
+    /**
+     * The "my work" block of the dashboard. Everything is limited to what is assigned to $user AND inside what
+     * the user may see: Ticket::visibleTo and Task::visibleTo in the query, then the policies for every row that is
+     * shown. A viewer who has no internal work pages (TaskPolicy::viewAny, e.g. a client) gets the empty shape.
+     *
+     * @return array{
+     *     internal: bool,
+     *     window_days: int,
+     *     counters: array{open_tickets: int, open_tasks: int, overdue: int, due_soon: int},
+     *     tickets: Collection<int, Ticket>,
+     *     tasks: Collection<int, Task>,
+     *     deadlines: Collection<int, array{type: string, model: Ticket|Task, reference: string, title: string, due: CarbonInterface}>,
+     *     activity: Collection<int, ActivityLog>
+     * }
+     */
+    public function personal(User $user): array
+    {
+        if (! Gate::forUser($user)->allows('viewAny', Task::class)) {
+            return [
+                'internal' => false,
+                'window_days' => self::DEADLINE_DAYS,
+                'counters' => ['open_tickets' => 0, 'open_tasks' => 0, 'overdue' => 0, 'due_soon' => 0],
+                'tickets' => collect(),
+                'tasks' => collect(),
+                'deadlines' => collect(),
+                'activity' => collect(),
+            ];
+        }
+
+        $tickets = $this->assignedTickets($user);
+        $tasks = $this->assignedTasks($user);
+
+        return [
+            'internal' => true,
+            'window_days' => self::DEADLINE_DAYS,
+            'counters' => [
+                'open_tickets' => (clone $tickets)->count(),
+                'open_tasks' => (clone $tasks)->count(),
+                'overdue' => (clone $tickets)->overdue()->count() + (clone $tasks)->overdue()->count(),
+                'due_soon' => $this->dueSoonTickets(clone $tickets)->count() + $this->dueSoonTasks(clone $tasks)->count(),
+            ],
+            'tickets' => $this->permitted($user, 'viewInternal', $this->nearestFirst(clone $tickets, self::MINE_LIMIT)),
+            'tasks' => $this->permitted($user, 'view', $this->nearestFirst(clone $tasks, self::MINE_LIMIT)),
+            'deadlines' => $this->deadlines($user),
+            'activity' => $this->recentActivity($user),
+        ];
+    }
+
+    /** @return Builder<Ticket> */
+    private function assignedTickets(User $user): Builder
+    {
+        return Ticket::query()->visibleTo($user)->open()
+            ->whereHas('assignees', fn (Builder $a) => $a->where('users.id', $user->getKey()));
+    }
+
+    /** @return Builder<Task> */
+    private function assignedTasks(User $user): Builder
+    {
+        return Task::query()->visibleTo($user)->unfinished()
+            ->whereHas('assignees', fn (Builder $a) => $a->where('users.id', $user->getKey()));
+    }
+
+    /**
+     * Not overdue yet and due before the end of the day that is DEADLINE_DAYS from today. A ticket due at midnight
+     * is a date-only deadline: it is still on time all day, the same rule as Ticket::scopeOverdue.
+     *
+     * @param  Builder<Ticket>  $query
+     * @return Builder<Ticket>
+     */
+    private function dueSoonTickets(Builder $query): Builder
+    {
+        $dateOnly = "time(due_date) = '00:00:00'";
+        $end = now()->startOfDay()->addDays(self::DEADLINE_DAYS + 1);
+
+        return $query->whereNotNull('due_date')
+            ->whereRaw("(({$dateOnly} and due_date >= ? and due_date < ?) or (not ({$dateOnly}) and due_date >= ? and due_date < ?))", [now()->startOfDay(), $end, now(), $end]);
+    }
+
+    /**
+     * @param  Builder<Task>  $query
+     * @return Builder<Task>
+     */
+    private function dueSoonTasks(Builder $query): Builder
+    {
+        return $query->whereNotNull('due_date')
+            ->whereDate('due_date', '>=', now()->toDateString())
+            ->whereDate('due_date', '<=', now()->addDays(self::DEADLINE_DAYS)->toDateString());
+    }
+
+    /**
+     * @template TModel of Ticket|Task
+     *
+     * @param  Builder<TModel>  $query
+     * @return Collection<int, TModel>
+     */
+    private function nearestFirst(Builder $query, int $limit): Collection
+    {
+        return $query->orderByRaw('due_date is null')->orderBy('due_date')->orderBy('id')->limit($limit)->get();
+    }
+
+    /**
+     * Keeps the rows the policy lets the viewer open (a draft that belongs to somebody else, for instance, is dropped).
+     *
+     * @template TModel of Ticket|Task
+     *
+     * @param  Collection<int, TModel>  $items
+     * @return Collection<int, TModel>
+     */
+    private function permitted(User $user, string $ability, Collection $items): Collection
+    {
+        return $items->filter(fn (Ticket|Task $item): bool => Gate::forUser($user)->allows($ability, $item))->values();
+    }
+
+    /** @return Collection<int, array{type: string, model: Ticket|Task, reference: string, title: string, due: CarbonInterface}> */
+    private function deadlines(User $user): Collection
+    {
+        $row = fn (Ticket|Task $item, string $type): array => [
+            'type' => $type,
+            'model' => $item,
+            'reference' => $item->reference,
+            'title' => $item->title,
+            'due' => $item->due_date,
+        ];
+
+        $tickets = $this->dueSoonTickets($this->assignedTickets($user))->orderBy('due_date')->orderBy('id')->limit(self::DEADLINE_LIMIT)->get();
+        $tasks = $this->dueSoonTasks($this->assignedTasks($user))->orderBy('due_date')->orderBy('id')->limit(self::DEADLINE_LIMIT)->get();
+
+        return $this->permitted($user, 'viewInternal', $tickets)->map(fn (Ticket $t): array => $row($t, 'ticket'))
+            ->concat($this->permitted($user, 'view', $tasks)->map(fn (Task $t): array => $row($t, 'task')))
+            ->sortBy(fn (array $r): int => $r['due']->getTimestamp())
+            ->take(self::DEADLINE_LIMIT)
+            ->values();
+    }
+
+    /**
+     * Newest activity on the tickets and tasks the viewer may see. The query narrows it with the same visibleTo
+     * scopes as every list; the policies then decide row by row (TicketPolicy::viewInternal keeps ticket activity
+     * away from a client and a draft away from everybody but its owner and the managers).
+     *
+     * @return Collection<int, ActivityLog>
+     */
+    private function recentActivity(User $user): Collection
+    {
+        return ActivityLog::query()
+            ->where(fn (Builder $any) => $any
+                ->where(fn (Builder $q) => $q->where('subject_type', (new Ticket)->getMorphClass())
+                    ->whereIn('subject_id', Ticket::query()->visibleTo($user)->select('tickets.id')))
+                ->orWhere(fn (Builder $q) => $q->where('subject_type', (new Task)->getMorphClass())
+                    ->whereIn('subject_id', Task::query()->visibleTo($user)->select('tasks.id'))))
+            ->with(['causer', 'subject'])
+            ->latest('created_at')->latest('id')
+            ->limit(self::ACTIVITY_LIMIT * 4)
+            ->get()
+            ->filter(fn (ActivityLog $log): bool => match (true) {
+                $log->subject instanceof Ticket => Gate::forUser($user)->allows('viewInternal', $log->subject),
+                $log->subject instanceof Task => Gate::forUser($user)->allows('view', $log->subject),
+                default => false,
+            })
+            ->take(self::ACTIVITY_LIMIT)
+            ->values();
     }
 
     /** @return array{value:int, delta:?string} */
