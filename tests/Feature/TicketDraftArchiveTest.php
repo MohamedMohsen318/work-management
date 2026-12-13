@@ -88,7 +88,9 @@ class TicketDraftArchiveTest extends TestCase
         $owner = $this->makeUser();
         $draft = $this->draft($owner);
 
-        $this->actingAs($this->makeUser())->get(route('tickets.show', $draft))->assertForbidden();
+        // Same team: the draft is inside the stranger's scope and the draft rule answers 403. Another team never sees it exist: 404.
+        $this->actingAs($this->makeUser(null, $draft->team))->get(route('tickets.show', $draft))->assertForbidden();
+        $this->actingAs($this->makeUser())->get(route('tickets.show', $draft))->assertNotFound();
         $this->actingAs($owner)->get(route('tickets.show', $draft))->assertOk();
         $this->actingAs($this->makeUser('projectManager'))->get(route('tickets.show', $draft))->assertOk();
     }
@@ -230,11 +232,12 @@ class TicketDraftArchiveTest extends TestCase
 
     public function test_the_policy_follows_the_status(): void
     {
-        $member = $this->makeUser();
-        $stranger = $this->makeUser();
-        $draft = $this->draft($member);
-        $resolved = Ticket::factory()->resolved()->create(['created_by' => $member->id]);
-        $archived = $this->archived(['created_by' => $member->id]);
+        $team = Team::factory()->create(); // one team: what keeps the stranger out of the draft is the draft rule, not the scope
+        $member = $this->makeUser(null, $team);
+        $stranger = $this->makeUser(null, $team);
+        $draft = $this->draft($member, ['team_id' => $team->id]);
+        $resolved = Ticket::factory()->resolved()->create(['created_by' => $member->id, 'team_id' => $team->id]);
+        $archived = $this->archived(['created_by' => $member->id, 'team_id' => $team->id]);
 
         $this->assertTrue($member->can('publish', $draft));
         $this->assertFalse($member->can('publish', $resolved));

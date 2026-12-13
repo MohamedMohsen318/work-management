@@ -67,9 +67,11 @@ class TicketShareTest extends TestCase
         $creator = $this->signIn();
         $ticket->forceFill(['created_by' => $creator->id])->saveQuietly();
 
-        foreach ([null, 'projectManager', 'stakeholder'] as $state) {
-            $user = $state === null ? $creator : $this->signIn($state);
+        $client = $this->makeUser('stakeholder');
+        $ticket->followers()->attach($client->id); // a client reaches only the tickets they follow (T-02)
 
+        // The project manager is no longer in this list: T-03 lets them share (TicketVisibilityTest).
+        foreach ([$creator, $client] as $user) {
             $this->actingAs($user);
             $this->post(route('tickets.share', $ticket))->assertForbidden();
             $this->delete(route('tickets.unshare', $ticket))->assertForbidden();

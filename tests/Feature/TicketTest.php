@@ -131,8 +131,9 @@ class TicketTest extends TestCase
 
     public function test_stakeholders_are_read_only(): void
     {
-        $this->signIn('stakeholder');
+        $client = $this->signIn('stakeholder');
         $ticket = Ticket::factory()->create();
+        $ticket->followers()->attach($client->id); // a client only reaches the tickets they follow (T-02)
 
         $this->get(route('tickets.index'))->assertOk();
         $this->get(route('tickets.show', $ticket))->assertOk();
@@ -232,7 +233,7 @@ class TicketTest extends TestCase
 
     public function test_follow_and_unfollow(): void
     {
-        $user = $this->signIn('stakeholder');
+        $user = $this->signIn(); // a client cannot follow by themselves (T-04): see TicketVisibilityTest
         $ticket = Ticket::factory()->create();
 
         $this->post(route('tickets.follow', $ticket))->assertSessionHasNoErrors();

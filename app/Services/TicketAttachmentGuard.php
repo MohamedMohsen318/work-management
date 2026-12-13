@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Services;
+
+use App\Exceptions\TicketAttachmentLimitException;
+use App\Models\Ticket;
+use Illuminate\Http\UploadedFile;
+
+/**
+ * Attachment limits of a TICKET: at most MAX_FILES files and MAX_TOTAL_BYTES in total (existing + new), which also
+ * caps the size of one request. The per-file limit (50 MB) stays in the form requests. Same shape as TaskAttachmentGuard.
+ * Meant to be called by AttachmentService::storeMany before anything is written to disk (that one hook is requested in
+ * docs/handoff/tickets.md: AttachmentService is not a tickets file), so a refused upload leaves no files behind.
+ */
+class TicketAttachmentGuard
+{
+    public const MAX_FILES = 10;
+
+    public const MAX_TOTAL_MB = 50;
+
+    public const MAX_TOTAL_BYTES = self::MAX_TOTAL_MB * 1024 * 1024;
+
+    /** @param  iterable<UploadedFile>  $files */
+    public function assertWithin(Ticket $ticket, iterable $files): void
+    {
+        $count = 0;
+        $bytes = 0;
+
+        foreach ($files as $file) {
+            $count++;
+            $bytes += (int) $file->getSize();
+        }
+
+        if ($count === 0) {
+            return;
+        }
+
+        $existing = $ticket->exists ? (int) $ticket->attachments()->count() : 0;
+        $used = $ticket->exists ? (int) $ticket->attachments()->sum('size') : 0;
+
+        if ($existing + $count > self::MAX_FILES) {
+            throw TicketAttachmentLimitException::tooMany($ticket->reference, self::MAX_FILES, $existing);
+        }
+
+        if ($used + $bytes > self::MAX_TOTAL_BYTES) {
+            throw TicketAttachmentLimitException::tooBig($ticket->reference, self::MAX_TOTAL_MB, $used / 1048576);
+        }
+    }
+}

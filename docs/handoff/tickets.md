@@ -4,6 +4,33 @@
 
 > **تحديث 12 ديسمبر 2026 (سلمى، توثيق بس):** `Ticket::visibleTo` مش موجود في الكود ولا اتعمله commit. T-01 (نطاق التذاكر) وT-02 (قيود العميل) وT-03 (مشاركة الرابط) وT-04 (المتابعة) لسه ناقصين، وأمل بتبنيهم دلوقتي (التسليم pending). الجدول تحت بيغطي بنود 1–8 بتاعة الميزات بس، مش بنود الصلاحيات. أماكن التذاكر اللي بتستنى النطاق: مجموعة التذاكر في `SearchService`، ونص التذاكر في `OverviewService` (القايمة في `docs/handoff/sprints-lookup-overview.md`)، والتقارير والتصدير (R-01 في `docs/qa/security-review.md`). `TicketPolicy` لسه بتخفي المسودة بس (عن غير المنشئ والأدمن والمدير).
 
+## تسليم T-01 إلى T-04 (13 ديسمبر 2026)
+
+ما اتشغّلش أي اختبار عندي. كل اللي تحت متوقّع من قراءة الكود على commit `cdfa71e`.
+
+**اتعمل (ملفاتي):** `Ticket::visibleTo` و`canBeSeenBy` و`resolveRouteBinding` بـ404 في `app/Models/Traits/TicketVisibility.php`؛ `TicketPolicy` (العميل ما يتابعش، مدير المشروع يشارك الرابط، المنطقة في كل فحص، 404 في `attach` اللي بيستخدمه حذف الرابط)؛ `TicketController::index` بيطبّق النطاق على الصفوف؛ حارس مرفقات التذكرة `TicketAttachmentGuard` (10 ملفات و50MB) مكتوب ومتغطّى باختبار مباشر، بس **مش متوصّل** (تحت). `TicketService` و`TicketShareService` ما اتغيّروش: مفيهمش فحص أدوار. `TicketFactory`: التذكرة بتتعمل في فريق المستخدم المسجّل لو فيه حد مسجّل، عشان اختبارات كتير (منها تذكير وإشعارات ومحرر النص، مش بتاعتي) بتدخل بعضو وتنشئ تذكرة بالـfactory وبعدها تفتحها. الملف ده برا قايمتي.
+
+**المتوقع للماتريكس بعد التطبيق لوحده:** 32 خلية بتعدّي (30 على routes `{ticket}` + خليتين `links.destroy`)، و5 تفضل incomplete (`comments.destroy` وخليتين `attachments.destroy` للغريب والعميل، و`attachments.download` للعميل المتابع)، و**خليتين بتفشل**: `attachments.download` للغريب والعميل، لأن `AttachmentPolicy::view` بتسأل `can('view', ticket)` فبتطلع 403 مش 404 ومش بتطابق السلوك القديم. يعني التسليم ده **مش يتدمج لوحده** من غير البند 1 تحت. الـ41 بقوا 7 incomplete + 2 fail لحد ما الباقي يتنفّذ.
+
+### مطلوب من ملفات مش بتاعتي (السطور على commit `cdfa71e`)
+
+| # | الملف والمكان | التعديل | بيقفل |
+|---|---|---|---|
+| 1 | `app/Policies/AttachmentPolicy.php` `view()` (السطر `return $user->can('view', $attachment->attachable);`) | لو `$attachment->attachable` تذكرة و`! ($user->role->canWork() && $item->canBeSeenBy($user))` رجّع `Response::denyAsNotFound()` | خلايا `attachments.download` (غريب، عميل، عميل متابع) |
+| 2 | `AttachmentPolicy::delete()` و`app/Policies/CommentPolicy.php` `delete()` | لو العنصر تذكرة و`! $item->canBeSeenBy($user)` رجّع `Response::denyAsNotFound()` قبل الفحص الحالي | `attachments.destroy` و`comments.destroy` (غريب، عميل) |
+| 3 | `app/Services/AttachmentService.php` `storeMany` السطور 66-70 | بلوك زي بلوك المهام: لو `$attachable instanceof Ticket` استدعي `app(TicketAttachmentGuard::class)->assertWithin($attachable, $files)` | اختبارا `UploadLimitsTest` للتذاكر. بعدها يتغيّر `TaskAttachmentLimitTest::test_tickets_are_not_affected` (بيقول إن 11 ملف على تذكرة بيتخزنوا) |
+| 4 | `app/Services/TicketListService.php` `typeCounts` (السطر 22-24) و`customers` (51-53) | `?User $viewer = null` و`->when($viewer, fn ($q, User $v) => $q->visibleTo($v))` قبل `filter`/`whereNotNull`، والـcontroller يمرّر `$request->user()` | عدّاد التابات واقتراحات العميل |
+| 5 | `app/Services/StatsService.php` `tickets()` السطور 24-42، و`waitingAt` 82-84 | كل `Ticket::query()` (سطور 29 و30 و32 و33 و35 و36 و42) يبقى `->visibleTo($viewer)`، وسجل الحالات يتقيّد بـ`whereIn('ticket_id', Ticket::query()->visibleTo($viewer)->select('tickets.id'))`. أو خدمة `TicketStatsService` زي `TaskStatsService` | كروت أعلى القايمة |
+| 6 | `app/Services/TicketStatusCardsService.php` `forUser` السطر 20 | `Ticket::query()->visibleTo($user)` | كارت الأرشيف |
+| 7 | `app/Services/TicketInsightService.php` السطور 46-49 (`openCard`) و68 (`health`) و127 و155 (`longStalled`)، وجدول `workload` (94-125) | `forViewer($user)` زي `TaskInsightService`، والـcomponents (`HealthCard` و`OpenCard`) و`TicketWorkloadController` يمرّروا `auth()->user()` | كروت الصحة والفتح وجدول الحمل |
+| 8 | `app/Services/SearchService.php` السطر 40 (والتعليق في 17) | `Ticket::query()->visibleTo($actor)->filter(...)` | البحث العام |
+| 9 | `app/Services/OverviewService.php` السطور 52 و55 و75 و85 و140 | `Ticket::query()->visibleTo($user)` (الـviewer متمرّر) | نص التذاكر في Overview |
+| 10 | `resources/views/tickets/show.blade.php` (منطقتي، برا قايمة الملفات) | العميل المتابع يشوف الحقول المسموحة بس: إخفاء التعليقات والنشاط والمرفقات والروابط والعميل والمسؤولين والمتابعين والمنشئ وزر المتابعة | T-02 و T-04 في الواجهة، مفيش خلية ماتريكس بتغطيها. أنفّذه لو وافقت |
+
+تقارير التذاكر وتصديرها (R-01) كمان من غير نطاق وهي عند منة؛ ما راجعتهاش.
+
+اتأجّل ومش مسلّم: اختبارات العدّادات والتابات والاقتراحات والتحميل والتعليقات والحقول المسموحة للعميل (محتاجة البنود 1 إلى 10)، واختبار الرفع على routes `tickets.attachments.store` (بند 3).
+
 ## الحالة
 
 | البند | الحالة |

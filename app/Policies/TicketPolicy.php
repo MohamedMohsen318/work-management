@@ -7,10 +7,13 @@ namespace App\Policies;
 use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 /**
- * Admin passes everything (Gate::before). Project managers manage all tickets, team members work on tickets
- * they created or are assigned to, stakeholders are read-only.
+ * Who may do what with a ticket. There is no Gate::before: admins and project managers pass through
+ * canManageProjects(). Scope (T-01/T-02) is Ticket::visibleTo / canBeSeenBy: out of scope = 404 (route binding),
+ * in scope but not allowed = 403 (this policy). Members work on tickets they created or are assigned to,
+ * clients (stakeholders) only read the tickets they follow and cannot follow, comment or attach anything.
  */
 class TicketPolicy
 {
@@ -53,9 +56,10 @@ class TicketPolicy
         return $user->role->canWork() && $this->canSee($user, $ticket);
     }
 
+    /** A client does not follow by themselves: the staff adds them as a follower from the ticket screen (T-04). */
     public function follow(User $user, Ticket $ticket): bool
     {
-        return $this->canSee($user, $ticket);
+        return $user->role->canWork() && $this->canSee($user, $ticket);
     }
 
     public function remind(User $user, Ticket $ticket): bool
@@ -63,8 +67,13 @@ class TicketPolicy
         return $user->role->canWork() && $this->canSee($user, $ticket);
     }
 
-    public function attach(User $user, Ticket $ticket): bool
+    /** Also the check behind deleting a link: a ticket out of scope answers 404 there too (A-2). */
+    public function attach(User $user, Ticket $ticket): Response|bool
     {
+        if (! $ticket->canBeSeenBy($user)) {
+            return Response::denyAsNotFound();
+        }
+
         return $this->update($user, $ticket);
     }
 
@@ -73,10 +82,14 @@ class TicketPolicy
         return $user->canManageProjects();
     }
 
-    /** The client share link: admins and the people assigned to the ticket (not the creator, not other managers). */
+    /** The client share link: admins, project managers (T-03) and the members assigned to the ticket (not the creator). */
     public function share(User $user, Ticket $ticket): bool
     {
-        return ! $ticket->status->isDraft() && ($user->isAdmin() || $ticket->assignees()->whereKey($user->id)->exists());
+        if ($ticket->status->isDraft()) {
+            return false;
+        }
+
+        return $user->canManageProjects() || ($user->role->canWork() && $ticket->assignees()->whereKey($user->id)->exists());
     }
 
     public function publish(User $user, Ticket $ticket): bool
@@ -94,9 +107,13 @@ class TicketPolicy
         return $ticket->status->isArchived() && $this->update($user, $ticket);
     }
 
-    /** Every ticket is visible to everybody except a draft: only its creator and the project managers can open it. */
+    /** Inside the person's scope (Ticket::canBeSeenBy), except a draft: only its creator and the project managers open it. */
     private function canSee(User $user, Ticket $ticket): bool
     {
+        if (! $ticket->canBeSeenBy($user)) {
+            return false;
+        }
+
         return ! $ticket->status->isDraft() || $user->canManageProjects() || $ticket->created_by === $user->id;
     }
 
