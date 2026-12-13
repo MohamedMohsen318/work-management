@@ -11,6 +11,7 @@ use App\Models\Sprint;
 use App\Models\Task;
 use App\Models\Ticket;
 use App\Models\TicketStatusHistory;
+use App\Models\User;
 use App\Support\Percent;
 use Carbon\CarbonInterface;
 
@@ -20,26 +21,32 @@ use Carbon\CarbonInterface;
  */
 class StatsService
 {
-    /** @return array<string, array{value:int, delta:?string}> */
-    public function tickets(): array
+    /**
+     * With a viewer every number is computed over the tickets that person may see (Ticket::visibleTo); without one
+     * (jobs, raw numbers) every ticket is counted, as before.
+     *
+     * @return array<string, array{value:int, delta:?string}>
+     */
+    public function tickets(?User $viewer = null): array
     {
         $week = now()->subDays(7);
         $twoWeeks = now()->subDays(14);
+        $tickets = fn () => Ticket::query()->when($viewer, fn ($q, User $v) => $q->visibleTo($v));
 
-        $open = Ticket::query()->open()->count();
-        $openThen = Ticket::query()->where('created_at', '<=', $week)->where(fn ($q) => $q->whereNull('resolved_at')->orWhere('resolved_at', '>', $week))->count();
+        $open = $tickets()->open()->count();
+        $openThen = $tickets()->where('created_at', '<=', $week)->where(fn ($q) => $q->whereNull('resolved_at')->orWhere('resolved_at', '>', $week))->count();
 
-        $resolved = Ticket::query()->where('resolved_at', '>=', $week)->count();
-        $resolvedThen = Ticket::query()->whereBetween('resolved_at', [$twoWeeks, $week])->count();
+        $resolved = $tickets()->where('resolved_at', '>=', $week)->count();
+        $resolvedThen = $tickets()->whereBetween('resolved_at', [$twoWeeks, $week])->count();
 
-        $waiting = Ticket::query()->whereIn('status', $this->waiting())->count();
-        $overdue = Ticket::query()->overdue()->count();
+        $waiting = $tickets()->whereIn('status', $this->waiting())->count();
+        $overdue = $tickets()->overdue()->count();
 
         return [
             'open' => $this->card($open, $openThen),
             'resolved' => $this->card($resolved, $resolvedThen),
-            'waiting' => $this->card($waiting, $this->waitingAt($week)),
-            'overdue' => $this->card($overdue, Ticket::query()->where('created_at', '<=', $week)->whereNotNull('due_date')->where('due_date', '<', $week)->where(fn ($q) => $q->whereNull('resolved_at')->orWhere('resolved_at', '>', $week))->count()),
+            'waiting' => $this->card($waiting, $this->waitingAt($week, $viewer)),
+            'overdue' => $this->card($overdue, $tickets()->where('created_at', '<=', $week)->whereNotNull('due_date')->where('due_date', '<', $week)->where(fn ($q) => $q->whereNull('resolved_at')->orWhere('resolved_at', '>', $week))->count()),
         ];
     }
 
@@ -79,9 +86,11 @@ class StatsService
     }
 
     /** Number of tickets that were in a waiting status at $moment (replayed from the status history). */
-    private function waitingAt(CarbonInterface $moment): int
+    private function waitingAt(CarbonInterface $moment, ?User $viewer = null): int
     {
-        return TicketStatusHistory::query()->where('created_at', '<=', $moment)->orderBy('id')->get(['ticket_id', 'to_status'])
+        return TicketStatusHistory::query()->where('created_at', '<=', $moment)->orderBy('id')
+            ->when($viewer, fn ($q, User $v) => $q->whereIn('ticket_id', Ticket::query()->visibleTo($v)->select('tickets.id')))
+            ->get(['ticket_id', 'to_status'])
             ->groupBy('ticket_id')->map(fn ($rows) => $rows->last()->to_status->value)
             ->filter(fn (string $status): bool => in_array($status, $this->waiting(), true))->count();
     }

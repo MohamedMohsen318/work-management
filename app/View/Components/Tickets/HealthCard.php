@@ -16,7 +16,7 @@ class HealthCard extends Component
     public function render(): View
     {
         return view('components.tickets.health-card', [
-            'health' => $this->insights->health(),
+            'health' => $this->insights->health(auth()->user()),
             'soonDays' => TicketInsightService::SOON_DAYS,
             'riskPercent' => TicketInsightService::AT_RISK_OVERDUE_PERCENT,
             'stalledDays' => TicketInsightService::LONG_STALLED_DAYS,

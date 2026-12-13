@@ -9,6 +9,7 @@ use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use App\Models\User;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -36,17 +37,18 @@ class TicketInsightService
 
     /**
      * Counter card: open tickets, how many are critical / unassigned / overdue, and the viewer's OWN drafts
-     * (a draft is private to its creator, so nobody sees another person's count).
+     * (a draft is private to its creator, so nobody sees another person's count). With a viewer, every number counts
+     * only the tickets that person may see (Ticket::visibleTo); null counts every ticket.
      *
      * @return array{total:int,critical:int,unassigned:int,overdue:int,drafts:int}
      */
     public function openCard(?User $viewer): array
     {
         return [
-            'total' => Ticket::query()->open()->count(),
-            'critical' => Ticket::query()->open()->where('priority', Priority::Critical->value)->count(),
-            'unassigned' => Ticket::query()->open()->whereDoesntHave('assignees')->count(),
-            'overdue' => (int) ($this->deadlineRow(Ticket::query()->open()->toBase(), 'due_date')->overdue ?? 0),
+            'total' => $this->tickets($viewer)->open()->count(),
+            'critical' => $this->tickets($viewer)->open()->where('priority', Priority::Critical->value)->count(),
+            'unassigned' => $this->tickets($viewer)->open()->whereDoesntHave('assignees')->count(),
+            'overdue' => (int) ($this->deadlineRow($this->tickets($viewer)->open()->toBase(), 'due_date')->overdue ?? 0),
             'drafts' => $viewer === null ? 0 : Ticket::query()
                 ->where('status', TicketStatus::Draft->value)
                 ->where('created_by', $viewer->getKey())
@@ -61,11 +63,12 @@ class TicketInsightService
      *  - on_time:     deadline later than that
      *  - no_deadline: no due date
      *
+     * @param  ?User  $viewer  When set, only the tickets this person may see (Ticket::visibleTo) are counted; null counts every ticket.
      * @return array{on_time:int,soon:int,overdue:int,no_deadline:int,total:int,overdue_percent:int,level:string,long_stalled:int}
      */
-    public function health(): array
+    public function health(?User $viewer = null): array
     {
-        $row = $this->deadlineRow(Ticket::query()->open()->toBase(), 'due_date');
+        $row = $this->deadlineRow($this->tickets($viewer)->open()->toBase(), 'due_date');
 
         $overdue = (int) ($row->overdue ?? 0);
         $soon = (int) ($row->soon ?? 0);
@@ -81,7 +84,7 @@ class TicketInsightService
             'total' => $dated + $noDeadline,
             'overdue_percent' => $dated > 0 ? (int) round($overdue / $dated * 100) : 0,
             'level' => $dated > 0 && $overdue * 100 >= self::AT_RISK_OVERDUE_PERCENT * $dated ? 'at_risk' : 'healthy',
-            'long_stalled' => $this->longStalled(),
+            'long_stalled' => $this->longStalled($viewer),
         ];
     }
 
@@ -89,9 +92,10 @@ class TicketInsightService
      * Open work per ACTIVE assignee (a ticket with two assignees counts for both), most overdue first.
      * Read-only: assigning stays on the ticket itself, under TicketPolicy::update.
      *
+     * @param  ?User  $viewer  When set, only the tickets this person may see (Ticket::visibleTo) are counted; null counts every ticket.
      * @return array{rows: Collection<int, array<string, mixed>>, unassigned: int}
      */
-    public function workload(): array
+    public function workload(?User $viewer = null): array
     {
         [$sql, $bindings] = $this->deadlineCounters('tickets.due_date');
 
@@ -100,6 +104,7 @@ class TicketInsightService
             ->join('users', 'users.id', '=', 'ticket_assignee.user_id')
             ->whereNull('tickets.deleted_at')
             ->whereNull('users.deleted_at')
+            ->when($viewer, fn ($q, User $v) => $q->whereIn('ticket_assignee.ticket_id', Ticket::query()->visibleTo($v)->select('tickets.id')))
             ->where('users.is_active', true)
             ->whereNotIn('tickets.status', $this->notOpen())
             ->groupBy('users.id', 'users.name')
@@ -124,7 +129,7 @@ class TicketInsightService
 
         return [
             'rows' => $rows,
-            'unassigned' => Ticket::query()->open()->whereDoesntHave('assignees')->count(),
+            'unassigned' => $this->tickets($viewer)->open()->whereDoesntHave('assignees')->count(),
         ];
     }
 
@@ -150,9 +155,9 @@ class TicketInsightService
     }
 
     /** Waiting tickets whose current status is at least LONG_STALLED_DAYS old (taken from the status history). */
-    private function longStalled(): int
+    private function longStalled(?User $viewer = null): int
     {
-        return Ticket::query()->open()
+        return $this->tickets($viewer)->open()
             ->whereIn('status', $this->waitingStatuses())
             ->whereRaw(
                 '(select max(h.created_at) from ticket_status_histories h where h.ticket_id = tickets.id and h.to_status = tickets.status) <= ?',
@@ -191,6 +196,16 @@ class TicketInsightService
             ."coalesce(sum(case when {$column} >= ? then 1 else 0 end), 0) as on_time";
 
         return [$sql, [$today, $now, $soonLimit, $today, $now, $soonLimit]];
+    }
+
+    /**
+     * Every ticket query of this class starts here: scoped to what $viewer may see, or unscoped when there is no viewer.
+     *
+     * @return Builder<Ticket>
+     */
+    private function tickets(?User $viewer): Builder
+    {
+        return Ticket::query()->when($viewer, fn (Builder $q, User $v) => $q->visibleTo($v));
     }
 
     /** @return list<string> */

@@ -177,7 +177,7 @@ class TicketInsightWidgetsTest extends TestCase
     {
         $anna = $this->makeUser(null, null, ['name' => 'Anna Alpha']);
         $this->assigned($anna, $this->ticket('2026-12-01'));
-        $this->signIn();
+        $this->signIn('projectManager'); // a plain member would not see a ticket of another team (T-01)
 
         $this->get(route('tickets.workload'))->assertOk()
             ->assertSee('data-health-level="at_risk"', false)
