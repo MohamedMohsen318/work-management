@@ -59,7 +59,8 @@ class OverviewService
     public function summary(User $user, ?UserRole $roleScope = null): array
     {
         $weekAgo = now()->subDays(7);
-        $attention = $this->attention($user);
+        $internal = Gate::forUser($user)->allows('viewAny', Task::class);
+        $attention = $this->attention($user, $internal);
 
         return [
             'stats' => [
@@ -70,7 +71,8 @@ class OverviewService
                     $this->overdueAt($weekAgo, $user),
                 ),
             ],
-            'workload' => $this->workload($roleScope, $user),
+            'internal' => $internal,
+            'workload' => $internal ? $this->workload($roleScope, $user) : collect(),
             'sprint' => $this->currentSprint($user),
             'attention' => $attention,
             'attention_tab' => self::defaultAttentionTab($attention),
@@ -309,7 +311,7 @@ class OverviewService
      *     blocked: array{items: Collection<int, array<string, mixed>>, total: int}
      * }
      */
-    private function attention(User $viewer): array
+    private function attention(User $viewer, bool $internal): array
     {
         $ticketLimit = now()->startOfDay()->addDays(TicketInsightService::SOON_DAYS + 1);
 
@@ -323,9 +325,9 @@ class OverviewService
         $blocked = Task::query()->visibleTo($viewer)->unfinished()->where('status', TaskStatus::Blocked->value);
 
         return [
-            self::TAB_TICKETS => $this->attentionGroup($tickets),
-            self::TAB_TASKS => $this->attentionGroup($tasks),
-            self::TAB_BLOCKED => $this->attentionGroup($blocked),
+            self::TAB_TICKETS => $this->attentionGroup($tickets, $internal),
+            self::TAB_TASKS => $this->attentionGroup($tasks, $internal),
+            self::TAB_BLOCKED => $this->attentionGroup($blocked, $internal),
         ];
     }
 
@@ -346,27 +348,27 @@ class OverviewService
     }
 
     /** @return array{items: Collection<int, array<string, mixed>>, total: int} */
-    private function attentionGroup(Builder $query): array
+    private function attentionGroup(Builder $query, bool $internal): array
     {
         return [
-            'items' => (clone $query)->with(['assignees', 'team'])
+            'items' => (clone $query)->with($internal ? ['assignees', 'team'] : [])
                 ->orderByRaw('due_date is null')->orderBy('due_date')->orderBy('id')
                 ->limit(self::ATTENTION_LIMIT)->get()
-                ->map(fn ($item): array => $this->attentionRow($item))->values(),
+                ->map(fn ($item): array => $this->attentionRow($item, $internal))->values(),
             'total' => (clone $query)->count(),
         ];
     }
 
     /** @return array<string, mixed> */
-    private function attentionRow(Ticket|Task $item): array
+    private function attentionRow(Ticket|Task $item, bool $internal): array
     {
         return [
             'type' => $item instanceof Ticket ? 'ticket' : 'task',
             'model' => $item,
             'reference' => $item->reference,
             'title' => $item->title,
-            'assignees' => $item->assignees,
-            'team' => $item->team->name,
+            'assignees' => $internal ? $item->assignees : collect(),
+            'team' => $internal ? $item->team->name : null,
             'status' => $item->status,
             'priority' => $item->priority,
             'due' => $item->due_date,

@@ -17,7 +17,7 @@
         <x-stat-card :label="__('dashboard.mine.due_soon', ['days' => $mine['window_days']])" :value="$mine['counters']['due_soon']" icon="calendar" :hint="__('dashboard.mine.due_soon_hint')" />
     </div>
 
-    <div class="grid lg:grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 gap-4">
         <section class="card" data-dash-list="tickets">
             <div class="flex items-center justify-between gap-2 mb-3">
                 <h3 class="text-lg font-bold text-brand-900 flex items-center gap-2"><i data-lucide="ticket" class="w-5 h-5"></i>{{ __('dashboard.mine.tickets') }}</h3>

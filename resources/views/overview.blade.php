@@ -25,6 +25,7 @@
 @include('overview._mine', ['mine' => $mine, 'statusCards' => $statusCards])
 
 <div class="grid xl:grid-cols-3 gap-4">
+    @if ($summary['internal'])
     <section class="card xl:col-span-2">
         <h2 class="text-lg font-bold text-brand-900 flex items-center gap-2 mb-3"><i data-lucide="users" class="w-5 h-5"></i>{{ __('ui.overview.team_workload') }}</h2>
         <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -42,6 +43,7 @@
             @endforelse
         </div>
     </section>
+    @endif
 
     <section class="card">
         <h2 class="text-lg font-bold text-brand-900 flex items-center gap-2 mb-3"><i data-lucide="flag" class="w-5 h-5"></i>{{ __('ui.overview.current_sprint') }}</h2>
@@ -65,6 +67,7 @@
     </section>
 </div>
 
+@if ($summary['internal'])
 <section class="card" x-data="{ attnTab: @js($summary['attention_tab']) }" data-attn-default="{{ $summary['attention_tab'] }}">
     <h2 class="text-lg font-bold text-brand-900 flex items-center gap-2"><i data-lucide="alert-triangle" class="w-5 h-5"></i>{{ __('ui.overview.needs_attention') }}</h2>
     <p class="text-xs text-gray-500 mb-3">{{ __('ui.overview.needs_attention_hint') }}</p>
@@ -86,4 +89,5 @@
         </div>
     @endforeach
 </section>
+@endif
 @endsection
