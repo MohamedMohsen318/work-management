@@ -34,8 +34,7 @@ class TicketController extends Controller
         // Drafts are private, so the list needs to know who is asking (viewer_id is never read from the URL).
         $filters = $request->filters() + ['viewer_id' => $request->user()->id];
 
-        // T-01: the scope is part of the query. Only the ROWS are scoped here; the counters, tabs and suggestions come
-        // from services that are not tickets files (docs/handoff/tickets.md lists the lines to change).
+        // T-01: the scope is part of the query, and the counters, tabs and suggestions take the same viewer.
         $items = Ticket::query()
             ->visibleTo($request->user())
             ->filter($filters)
@@ -46,9 +45,9 @@ class TicketController extends Controller
 
         return view('tickets.index', [
             'tickets' => $items,
-            'stats' => $stats->tickets(),
-            'typeCounts' => app(TicketListService::class)->typeCounts($filters),
-            'customers' => app(TicketListService::class)->customers(),
+            'stats' => $stats->tickets($request->user()),
+            'typeCounts' => app(TicketListService::class)->typeCounts($filters, $request->user()),
+            'customers' => app(TicketListService::class)->customers($request->user()),
             'statusCards' => app(TicketStatusCardsService::class)->forUser($request->user()),
             'filters' => $request->filters(),
             'teams' => $lookups->teams(),
