@@ -23,8 +23,14 @@ class AttachmentPolicy
         return $user->can('view', $attachable);
     }
 
-    public function delete(User $user, Attachment $attachment): bool
+    public function delete(User $user, Attachment $attachment): Response|bool
     {
+        $attachable = $attachment->attachable;
+
+        if ($attachable instanceof Ticket && ! $attachable->canBeSeenBy($user)) {
+            return Response::denyAsNotFound();
+        }
+
         return $attachment->user_id === $user->id || $user->canManageProjects();
     }
 }

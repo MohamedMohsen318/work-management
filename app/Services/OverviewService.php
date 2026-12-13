@@ -49,10 +49,10 @@ class OverviewService
 
         return [
             'stats' => [
-                'open_tickets' => $this->stat(Ticket::query()->open()->count(), $this->openTicketsAt($weekAgo)),
+                'open_tickets' => $this->stat(Ticket::query()->visibleTo($user)->open()->count(), $this->openTicketsAt($weekAgo, $user)),
                 'open_tasks' => $this->stat(Task::query()->visibleTo($user)->unfinished()->count(), $this->openTasksAt($weekAgo, $user)),
                 'overdue' => $this->stat(
-                    Ticket::query()->overdue()->count() + Task::query()->visibleTo($user)->overdue()->count(),
+                    Ticket::query()->visibleTo($user)->overdue()->count() + Task::query()->visibleTo($user)->overdue()->count(),
                     $this->overdueAt($weekAgo, $user),
                 ),
             ],
@@ -70,9 +70,9 @@ class OverviewService
     }
 
     /** Tickets that were open at $moment: created before it and not yet resolved by then. */
-    private function openTicketsAt(CarbonInterface $moment): int
+    private function openTicketsAt(CarbonInterface $moment, User $viewer): int
     {
-        return Ticket::query()->where('created_at', '<=', $moment)->where(fn ($q) => $q->whereNull('resolved_at')->orWhere('resolved_at', '>', $moment))->count();
+        return Ticket::query()->visibleTo($viewer)->where('created_at', '<=', $moment)->where(fn ($q) => $q->whereNull('resolved_at')->orWhere('resolved_at', '>', $moment))->count();
     }
 
     private function openTasksAt(CarbonInterface $moment, User $viewer): int
@@ -82,7 +82,7 @@ class OverviewService
 
     private function overdueAt(CarbonInterface $moment, User $viewer): int
     {
-        $tickets = Ticket::query()->where('created_at', '<=', $moment)->whereNotNull('due_date')->where('due_date', '<', $moment)
+        $tickets = Ticket::query()->visibleTo($viewer)->where('created_at', '<=', $moment)->whereNotNull('due_date')->where('due_date', '<', $moment)
             ->where(fn ($q) => $q->whereNull('resolved_at')->orWhere('resolved_at', '>', $moment))->count();
 
         $tasks = Task::query()->visibleTo($viewer)->where('created_at', '<=', $moment)->whereNotNull('due_date')->where('due_date', '<', $moment->toDateString())
@@ -98,9 +98,9 @@ class OverviewService
             ->when($scope, fn ($q, UserRole $r) => $q->where('role', $r->value))
             ->whereIn('role', [UserRole::Admin->value, UserRole::ProjectManager->value, UserRole::TeamMember->value])
             ->withCount([
-                'assignedTickets as tickets_count' => fn ($q) => $q->open(),
+                'assignedTickets as tickets_count' => fn ($q) => $q->visibleTo($viewer)->open(),
                 'assignedTasks as tasks_count' => fn ($q) => $q->visibleTo($viewer)->unfinished(),
-                'followedTickets as followed_count' => fn ($q) => $q->open(),
+                'followedTickets as followed_count' => fn ($q) => $q->visibleTo($viewer)->open(),
             ])
             ->with('team')
             ->get()
@@ -137,7 +137,7 @@ class OverviewService
     {
         $ticketLimit = now()->startOfDay()->addDays(TicketInsightService::SOON_DAYS + 1);
 
-        $tickets = Ticket::query()->open()
+        $tickets = Ticket::query()->visibleTo($viewer)->open()
             ->where(fn ($q) => $q->where('due_date', '<', $ticketLimit)->orWhere('priority', Priority::Critical->value));
 
         $tasks = Task::query()->visibleTo($viewer)->unfinished()

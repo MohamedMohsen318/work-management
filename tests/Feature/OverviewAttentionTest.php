@@ -141,7 +141,7 @@ class OverviewAttentionTest extends TestCase
 
     public function test_the_role_query_string_still_only_filters_the_workload_card(): void
     {
-        $this->signIn('stakeholder');
+        $this->signIn('projectManager');
         $this->quietTicket(['title' => 'Critical for everyone', 'priority' => Priority::Critical]);
 
         $this->get(route('overview', ['role' => 'admin']))->assertOk()->assertSee('Critical for everyone');
