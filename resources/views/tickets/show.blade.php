@@ -36,6 +36,7 @@
                 </button>
             @endcan
 
+            @can('follow', $ticket)
             @if ($isFollowing)
                 <form method="POST" action="{{ route('tickets.unfollow', $ticket) }}">
                     @csrf
@@ -56,6 +57,7 @@
                     </button>
                 </form>
             @endif
+            @endcan
 
             @can('remind', $ticket)
                 <button
@@ -115,6 +117,7 @@
         {{-- ==================== Main Content ==================== --}}
         <div class="space-y-4 min-w-0">
 
+            @if ($internal)
             {{-- 1. Workflow Statistics --}}
             <div class="grid sm:grid-cols-3 gap-3">
 
@@ -143,6 +146,7 @@
                 />
 
             </div>
+            @endif
 
 
             {{-- 2. Description --}}
@@ -158,7 +162,7 @@
 
 
             {{-- 3. Context --}}
-            @if ($ticket->context)
+            @if ($internal && $ticket->context)
 
                 <section class="card">
 
@@ -190,6 +194,7 @@
             @endif
 
 
+            @if ($internal)
             {{-- 4. Comments --}}
             <section class="card">
 
@@ -292,6 +297,7 @@
                 <x-activity-feed :activities="$ticket->activities->take(15)" />
 
             </section>
+            @endif
 
         </div>
 
@@ -368,7 +374,7 @@
 
 
                     {{-- Customer --}}
-                    @if ($ticket->customer)
+                    @if ($internal && $ticket->customer)
                         <div class="flex items-center gap-3" data-customer>
                             <dt class="flex items-center gap-2 w-28 font-semibold">
                                 <i data-lucide="user" class="w-4 h-4"></i>
@@ -383,18 +389,21 @@
 
                         <dt class="flex items-center gap-2 w-28 font-semibold">
                             <i data-lucide="layers" class="w-4 h-4"></i>
-                            {{ __('ui.common.team') }}
+                            {{ $internal ? __('ui.common.team') : __('ui.common.category') }}
                         </dt>
 
                         <dd>
-                            {{ $ticket->team->name }}
-                            ·
+                            @if ($internal)
+                                {{ $ticket->team->name }}
+                                ·
+                            @endif
                             {{ $ticket->category->name }}
                         </dd>
 
                     </div>
 
 
+                    @if ($internal)
                     {{-- Assignees --}}
                     <div class="flex gap-3">
 
@@ -437,6 +446,9 @@
                     </div>
 
 
+                    @endif
+
+
                     {{-- Due Date --}}
                     <div class="flex items-center gap-3">
 
@@ -453,6 +465,7 @@
                     </div>
 
 
+                    @if ($internal)
                     {{-- Creator --}}
                     <div class="flex items-center gap-3">
 
@@ -466,6 +479,7 @@
                         </dd>
 
                     </div>
+                    @endif
 
                 </dl>
 
@@ -479,7 +493,7 @@
 
 
             {{-- 7. Resolution --}}
-            @if ($ticket->status->isClosed())
+            @if ($internal && $ticket->status->isClosed())
                 <section class="card text-sm">
 
                     <h2 class="card-title">
@@ -514,6 +528,7 @@
             @endif
 
 
+            @if ($internal)
             {{-- 8. Attachments --}}
             <section class="card text-sm">
 
@@ -707,6 +722,7 @@
                 @endcan
 
             </section>
+            @endif
 
         </div>
 
@@ -785,6 +801,7 @@
 
 
     {{-- 11. Remind Modal --}}
+    @can('remind', $ticket)
     <x-modal
         name="remind"
         :title="__('ui.tickets.remind')"
@@ -857,6 +874,7 @@
 
         </form>
     </x-modal>
+    @endcan
 
 
     {{-- 12. Edit Modal --}}

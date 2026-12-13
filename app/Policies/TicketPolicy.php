@@ -27,6 +27,16 @@ class TicketPolicy
         return $this->canSee($user, $ticket);
     }
 
+    /**
+     * The staff side of the ticket page: comments, files, links, people, customer, team, activity, workflow numbers
+     * and the resolution notes. A client who follows the ticket reads the allowed fields only (T-02): the page asks
+     * this ability instead of looking at a role name.
+     */
+    public function viewInternal(User $user, Ticket $ticket): bool
+    {
+        return $user->role->canWork() && $this->canSee($user, $ticket);
+    }
+
     public function create(User $user): bool
     {
         return $user->role->canWork();

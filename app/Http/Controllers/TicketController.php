@@ -83,17 +83,24 @@ class TicketController extends Controller
     {
         $this->authorize('view', $ticket);
 
-        $ticket->load(['team', 'category', 'creator', 'assignees', 'followers', 'attachments.uploader', 'links', 'comments.author', 'activities.causer', 'statusHistories']);
+        // The staff side of the page is a policy question like any other. A client who follows the ticket gets the
+        // allowed fields only, and the staff-only data is not even loaded for them (T-02).
+        $internal = auth()->user()->can('viewInternal', $ticket);
+
+        $ticket->load($internal
+            ? ['team', 'category', 'creator', 'assignees', 'followers', 'attachments.uploader', 'links', 'comments.author', 'activities.causer', 'statusHistories']
+            : ['category']);
 
         return view('tickets.show', [
             'ticket' => $ticket,
-            'times' => $times->formatted($ticket),
+            'internal' => $internal,
+            'times' => $internal ? $times->formatted($ticket) : [],
             'transitions' => collect($ticket->status->allowedTransitions())->reject(fn (TicketStatus $s): bool => $s === TicketStatus::Resolved),
-            'users' => $lookups->users(),
-            'teams' => $lookups->teams(),
+            'users' => $internal ? $lookups->users() : collect(),
+            'teams' => $internal ? $lookups->teams() : collect(),
             'categories' => $lookups->categories(),
             'priorities' => Priority::cases(),
-            'isFollowing' => $ticket->followers->contains(auth()->user()),
+            'isFollowing' => $internal && $ticket->followers->contains(auth()->user()),
         ]);
     }
 
