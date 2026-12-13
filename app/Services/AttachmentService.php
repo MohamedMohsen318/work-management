@@ -64,9 +64,13 @@ class AttachmentService
      */
     public function storeMany(iterable $files, Ticket|Task $attachable, User $actor): Collection
     {
+        // read the iterable once: the guard and the loop below both need the files (a generator can only be read once)
+        $files = is_array($files) ? $files : iterator_to_array($files, false);
+
         if ($attachable instanceof Task) {
-            $files = is_array($files) ? $files : iterator_to_array($files, false);
-            app(TaskAttachmentGuard::class)->assertWithin($attachable, $files); // 10 files / 50 MB per task; tickets are not limited here
+            app(TaskAttachmentGuard::class)->assertWithin($attachable, $files); // 10 files / 50 MB per task
+        } else {
+            app(TicketAttachmentGuard::class)->assertWithin($attachable, $files); // same rule per ticket
         }
 
         $stored = new Collection;

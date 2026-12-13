@@ -307,29 +307,86 @@ class UploadLimitsTest extends TestCase
         $this->assertStringContainsString('quarterly', $disposition);
     }
 
-    // ------------------------------------------------------------ not built yet
+    // ------------------------------------------- total per ticket (TicketAttachmentGuard, via AttachmentService::storeMany)
 
-    /**
-     * NOT BUILT (backlog, owners: tickets and tasks). The rule is still an open decision: is "10 files / 50 MB"
-     * a limit per request, or per ticket / task in total?
-     *
-     * When it is decided and built, replace this body with: upload 10 files, then 1 more on the same item,
-     * expect an error on `files` and 10 attachments left; and delete an attachment, then expect room for one.
-     */
-    public function test_the_total_number_of_files_on_one_item_is_capped(): void
+    /** Pretend the ticket already holds $count files of $bytesEach bytes (rows only, no real files needed). */
+    private function seedAttachments(Ticket $ticket, int $count, int $bytesEach): void
     {
-        $this->markTestIncomplete('TICKETS only: no cumulative limit yet. Tasks have it (TaskAttachmentGuard: 10 files, 50 MB in total, TaskAttachmentLimitTest).');
+        for ($i = 0; $i < $count; $i++) {
+            $ticket->attachments()->forceCreate([
+                'user_id' => $this->uploader->id, 'disk' => AttachmentService::DISK, 'path' => "seed/$i.pdf",
+                'original_name' => "seed$i.pdf", 'mime_type' => 'application/pdf', 'size' => $bytesEach,
+            ]);
+        }
     }
 
-    /**
-     * NOT BUILT. Today 10 files of 50 MB pass validation, so one request can carry 500 MB (verification-report #7).
-     *
-     * When built: send 10 files of 50 MB in one request and expect a validation error on `files`.
-     * Note that PHP and the web server (upload_max_filesize, post_max_size, client_max_body_size) decide the real
-     * ceiling in production, and nothing in the project documents or sets them.
-     */
-    public function test_the_whole_request_has_a_size_ceiling(): void
+    public function test_the_total_number_of_files_on_one_ticket_is_capped(): void
     {
-        $this->markTestIncomplete('TICKETS only: 10 files of 50 MB still pass validation. For tasks the 50 MB total already caps a request.');
+        $ticket = Ticket::factory()->create();
+        $this->seedAttachments($ticket, self::MAX_FILES, 1000);
+
+        $this->post(route('tickets.attachments.store', $ticket), ['files' => $this->files(1)])->assertSessionHas('error');
+
+        $this->assertSame(self::MAX_FILES, $ticket->attachments()->count());
+        $this->assertSame(0, $this->storedFiles());
+
+        $ticket->attachments()->first()->delete(); // room for one again
+
+        $this->post(route('tickets.attachments.store', $ticket), ['files' => $this->files(1)])->assertSessionHasNoErrors()->assertSessionMissing('error');
+
+        $this->assertSame(self::MAX_FILES, $ticket->attachments()->count());
+    }
+
+    public function test_the_eleventh_file_on_a_ticket_is_refused_and_nothing_is_stored(): void
+    {
+        $ticket = Ticket::factory()->create();
+        $this->seedAttachments($ticket, 8, 1000);
+
+        $this->post(route('tickets.attachments.store', $ticket), ['files' => $this->files(3)])->assertSessionHas('error');
+
+        $this->assertSame(8, $ticket->attachments()->count());
+        $this->assertSame(0, $this->storedFiles());
+    }
+
+    public function test_the_total_size_on_a_ticket_is_cumulative(): void
+    {
+        $ticket = Ticket::factory()->create();
+        $this->seedAttachments($ticket, 1, 45 * 1024 * 1024);
+
+        $this->post(route('tickets.attachments.store', $ticket), ['files' => $this->files(1, 6 * 1024)])->assertSessionHas('error'); // 45 MB + 6 MB
+
+        $this->assertSame(1, $ticket->attachments()->count());
+        $this->assertSame(0, $this->storedFiles());
+    }
+
+    public function test_exactly_fifty_megabytes_in_total_on_a_ticket_is_accepted(): void
+    {
+        $ticket = Ticket::factory()->create();
+        $this->seedAttachments($ticket, 1, 40 * 1024 * 1024);
+
+        $this->post(route('tickets.attachments.store', $ticket), ['files' => $this->files(1, 10 * 1024)])
+            ->assertSessionHasNoErrors()->assertSessionMissing('error'); // 40 MB + 10 MB
+
+        $this->assertSame(2, $ticket->attachments()->count());
+        $this->assertSame(1, $this->storedFiles());
+    }
+
+    public function test_the_whole_request_has_a_size_ceiling_on_a_ticket(): void
+    {
+        $ticket = Ticket::factory()->create();
+
+        $this->post(route('tickets.attachments.store', $ticket), ['files' => $this->files(2, 30 * 1024)])->assertSessionHas('error'); // 60 MB in one request
+
+        $this->assertSame(0, $ticket->attachments()->count());
+        $this->assertSame(0, $this->storedFiles());
+    }
+
+    public function test_creating_a_ticket_with_more_than_fifty_megabytes_creates_no_ticket_and_stores_no_file(): void
+    {
+        $this->post(route('tickets.store'), $this->ticketPayload(['attachments' => $this->files(2, 30 * 1024)]))->assertSessionHas('error');
+
+        $this->assertDatabaseCount('tickets', 0);
+        $this->assertDatabaseCount('attachments', 0);
+        $this->assertSame(0, $this->storedFiles());
     }
 }

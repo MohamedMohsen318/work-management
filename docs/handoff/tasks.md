@@ -71,6 +71,13 @@ Draft: بيتحسب في كارت الـBacklog لوحده (`drafts`) ومش د�
 - الاختبار اتكتب من غير تشغيل (مفيش phpunit عندي)، والنتيجة على جهازكم.
 - ملحوظة: العضو بيشوف كمان مهمة متوقفة في فريق تاني لو هو منشئها أو مسند له (قاعدة `visibleTo`)، والاختبار مبيغطيش الحالة دي.
 
+## حد مرفقات التذاكر (موصول في AttachmentService::storeMany)
+- `storeMany` بتحوّل الملفات لمصفوفة مرة واحدة، وبعدين بتنادي `TaskAttachmentGuard` للمهمة و`TicketAttachmentGuard` للتذكرة: 10 ملفات و50 ميجابايت بالمجموع مع اللي عليها فعلاً.
+- الحد بيشتغل قبل ما أي ملف يتكتب. ولما بيترفض إنشاء تذكرة، الـtransaction بترجع ومفيش تذكرة ولا ملف. الرفض بيرجع `error` في الـsession زي المهام، مش خطأ تحقق على `files`.
+- الاختبارات: `test_tickets_are_not_affected` اتبدّل باختبارين (11 ملف على تذكرة مرفوضين، وgenerator بيتقري مرة واحدة)، واختبارين incomplete في `UploadLimitsTest` بقوا حقيقيين مع أربع حالات تانية للتذاكر.
+- ده بند 3 في docs/handoff/tickets.md. جملة "UploadLimitsTest keeps its two incomplete ticket tests" في docblock `TicketAttachmentGuardTest` (ملف أمل) بقت قديمة، ومالمستهاش.
+- اتكتب من غير تشغيل (مفيش phpunit عندي)، والنتيجة على جهازكم.
+
 ## أول أمر لما نكمل
 `php vendor\bin\phpunit --filter "StalledTaskMoveTest|DraftTaskTest|TaskInsightServiceTest|TaskWidgetsTest|TaskStatusTransitionsTest|TaskEscalationTest|TaskAttachmentLimitTest|TaskCompletionSnapshotTest|TaskAreaLanguageTest"` ثم أصلّح أي فشل يظهر. (RichTextFlowTest: مفيش `{!! !!}` في أي view عندي.)
 

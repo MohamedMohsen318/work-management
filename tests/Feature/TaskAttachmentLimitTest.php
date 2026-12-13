@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Exceptions\TicketAttachmentLimitException;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\Ticket;
@@ -108,13 +109,30 @@ class TaskAttachmentLimitTest extends TestCase
         $this->assertSame([], Storage::disk(AttachmentService::DISK)->allFiles());
     }
 
-    public function test_tickets_are_not_affected(): void
+    public function test_tickets_are_limited_too_and_eleven_files_on_a_ticket_are_refused(): void
     {
         $ticket = Ticket::factory()->create();
 
-        $stored = app(AttachmentService::class)->storeMany($this->pdfs(11), $ticket, auth()->user());
+        try {
+            app(AttachmentService::class)->storeMany($this->pdfs(11), $ticket, auth()->user());
+            $this->fail('Eleven files on one ticket must be refused.');
+        } catch (TicketAttachmentLimitException) {
+            $this->assertSame(0, $ticket->attachments()->count());
+            $this->assertSame([], Storage::disk(AttachmentService::DISK)->allFiles());
+        }
+    }
 
-        $this->assertCount(11, $stored);
+    public function test_a_generator_is_read_once_so_the_ticket_files_are_still_stored_after_the_guard(): void
+    {
+        $ticket = Ticket::factory()->create();
+        $files = $this->pdfs(3);
+
+        $stored = app(AttachmentService::class)->storeMany((function () use ($files) {
+            yield from $files;
+        })(), $ticket, auth()->user());
+
+        $this->assertCount(3, $stored);
+        $this->assertSame(3, $ticket->attachments()->count());
     }
 
     public function test_the_messages_exist_in_both_languages(): void

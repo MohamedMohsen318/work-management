@@ -8,7 +8,7 @@ use Illuminate\Http\UploadedFile;
 
 /**
  * Attachment limits of a TASK: at most MAX_FILES files and MAX_TOTAL_BYTES in total (existing + new).
- * The per-file limit (50 MB) stays in the form requests. Tickets are not affected.
+ * The per-file limit (50 MB) stays in the form requests. Tickets have the same rule in TicketAttachmentGuard.
  * Called by AttachmentService::storeMany before anything is written to disk, so a refused upload leaves no files behind.
  */
 class TaskAttachmentGuard
