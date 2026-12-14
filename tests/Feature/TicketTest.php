@@ -32,7 +32,7 @@ class TicketTest extends TestCase
         return $overrides + [
             'title' => 'Orders not syncing',
             'description' => 'Orders from the partner are missing.',
-            'team_id' => Team::factory()->create()->id,
+            'team_id' => auth()->user()?->team_id ?? Team::factory()->create()->id, // a member works in their own team
             'category_id' => Category::factory()->create()->id,
             'priority' => 'high',
             'due_date' => now()->addDays(2)->toDateString(),
@@ -46,7 +46,7 @@ class TicketTest extends TestCase
     {
         Storage::fake(AttachmentService::DISK);
         $actor = $this->signIn();
-        $assignee = $this->makeUser();
+        $assignee = $this->makeUser(null, $actor->team);
 
         $response = $this->post(route('tickets.store'), $this->payload($assignee) + [
             'attachments' => [UploadedFile::fake()->create('log.txt', 20), UploadedFile::fake()->create('shot.png', 100)],
@@ -78,7 +78,7 @@ class TicketTest extends TestCase
     public function test_assigning_a_ticket_notifies_the_assignee_but_not_the_actor(): void
     {
         $actor = $this->signIn();
-        $assignee = $this->makeUser();
+        $assignee = $this->makeUser(null, $actor->team);
 
         $this->post(route('tickets.store'), $this->payload($assignee, ['assignee_ids' => [$assignee->id, $actor->id]]));
 
@@ -89,9 +89,9 @@ class TicketTest extends TestCase
     public function test_assignment_event_is_dispatched_once_per_new_assignee(): void
     {
         Event::fake([UserAssigned::class]);
-        $this->signIn();
-        $a = $this->makeUser();
-        $b = $this->makeUser();
+        $actor = $this->signIn();
+        $a = $this->makeUser(null, $actor->team);
+        $b = $this->makeUser(null, $actor->team);
 
         $this->post(route('tickets.store'), $this->payload($a, ['assignee_ids' => [$a->id, $b->id]]));
 

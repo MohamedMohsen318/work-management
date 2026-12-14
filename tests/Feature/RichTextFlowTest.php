@@ -27,11 +27,11 @@ class RichTextFlowTest extends TestCase
         return $overrides + [
             'title' => 'Orders not syncing',
             'description' => '<p>Orders are missing.</p>',
-            'team_id' => Team::factory()->create()->id,
+            'team_id' => auth()->user()->team_id,
             'category_id' => Category::factory()->create()->id,
             'priority' => 'high',
             'due_date' => now()->addDays(2)->toDateString(),
-            'assignee_ids' => [$this->makeUser()->id],
+            'assignee_ids' => [$this->makeUser(team: auth()->user()->team)->id],
         ];
     }
 

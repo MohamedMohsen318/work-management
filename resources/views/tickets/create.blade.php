@@ -50,7 +50,7 @@
             @error('attachments.*')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
         </x-field>
         <x-field name="follower_ids" :label="__('ui.tickets.followers')">
-            <x-multi-select name="follower_ids" :options="$users->pluck('name', 'id')" :selected="old('follower_ids', [])" />
+            <x-multi-select name="follower_ids" :options="$followerUsers->pluck('name', 'id')" :selected="old('follower_ids', [])" />
         </x-field>
     </section>
 

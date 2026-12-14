@@ -56,18 +56,18 @@ class UploadLimitsTest extends TestCase
         return $overrides + [
             'title' => 'Printer offline',
             'description' => 'The printer on floor 2 does not answer.',
-            'team_id' => Team::factory()->create()->id,
+            'team_id' => auth()->user()->team_id,
             'category_id' => Category::factory()->create()->id,
             'priority' => 'low',
             'due_date' => now()->addDays(2)->toDateString(),
-            'assignee_ids' => [User::factory()->create()->id],
+            'assignee_ids' => [User::factory()->create(['team_id' => auth()->user()->team_id])->id],
         ];
     }
 
     /** @return array<string, mixed> */
     private function taskPayload(array $overrides = []): array
     {
-        return $overrides + ['title' => 'Replace toner', 'priority' => 'low', 'team_id' => Team::factory()->create()->id];
+        return $overrides + ['title' => 'Replace toner', 'priority' => 'low', 'team_id' => auth()->user()->team_id];
     }
 
     private function storedFiles(): int

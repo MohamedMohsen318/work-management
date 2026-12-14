@@ -14,6 +14,7 @@ use App\Models\Ticket;
 use App\Services\LookupService;
 use App\Services\ReminderService;
 use App\Services\StatsService;
+use App\Services\TicketLookupService;
 use App\Services\TicketListService;
 use App\Services\TicketService;
 use App\Services\TicketStatusCardsService;
@@ -27,7 +28,7 @@ class TicketController extends Controller
 {
     public function __construct(private readonly TicketService $tickets) {}
 
-    public function index(TicketFilterRequest $request, StatsService $stats, LookupService $lookups): View
+    public function index(TicketFilterRequest $request, StatsService $stats, LookupService $lookups, TicketLookupService $scoped): View
     {
         $this->authorize('viewAny', Ticket::class);
 
@@ -50,22 +51,25 @@ class TicketController extends Controller
             'customers' => app(TicketListService::class)->customers($request->user()),
             'statusCards' => app(TicketStatusCardsService::class)->forUser($request->user()),
             'filters' => $request->filters(),
-            'teams' => $lookups->teams(),
+            'teams' => $scoped->filterTeams($request->user()), // only the teams and people inside the viewer's scope
             'categories' => $lookups->categories(),
-            'users' => $lookups->users(),
+            'users' => $scoped->filterUsers($request->user()),
             'priorities' => Priority::cases(),
             'statuses' => TicketStatus::cases(),
         ]);
     }
 
-    public function create(LookupService $lookups): View
+    public function create(LookupService $lookups, TicketLookupService $scoped): View
     {
         $this->authorize('create', Ticket::class);
 
+        $viewer = auth()->user();
+
         return view('tickets.create', [
-            'teams' => $lookups->teams(),
+            'teams' => $scoped->teams($viewer),
             'categories' => $lookups->categories(),
-            'users' => $lookups->users(),
+            'users' => $scoped->assignees($viewer),
+            'followerUsers' => $scoped->followers($viewer),
             'priorities' => Priority::cases(),
         ]);
     }
@@ -79,7 +83,7 @@ class TicketController extends Controller
             : __('ui.flash.ticket_created', ['reference' => $ticket->reference]));
     }
 
-    public function show(Ticket $ticket, TicketTimeService $times, LookupService $lookups): View
+    public function show(Ticket $ticket, TicketTimeService $times, LookupService $lookups, TicketLookupService $scoped): View
     {
         $this->authorize('view', $ticket);
 
@@ -96,8 +100,9 @@ class TicketController extends Controller
             'internal' => $internal,
             'times' => $internal ? $times->formatted($ticket) : [],
             'transitions' => collect($ticket->status->allowedTransitions())->reject(fn (TicketStatus $s): bool => $s === TicketStatus::Resolved),
-            'users' => $internal ? $lookups->users() : collect(),
-            'teams' => $internal ? $lookups->teams() : collect(),
+            'users' => $internal ? $scoped->followers(auth()->user(), $ticket) : collect(), // followers and reminders
+            'assigneeUsers' => $internal ? $scoped->assignees(auth()->user(), $ticket) : collect(),
+            'teams' => $internal ? $scoped->teams(auth()->user(), $ticket) : collect(),
             'categories' => $lookups->categories(),
             'priorities' => Priority::cases(),
             'isFollowing' => $internal && $ticket->followers->contains(auth()->user()),

@@ -190,6 +190,7 @@ class TicketService
             $this->recordHistory($locked, $from, TicketStatus::Resolved, $actor);
             $this->activity->log($locked, ActivityEvent::Resolved, [
                 'result' => $result->value, 'summary' => Str::limit($summary, 200),
+                ...$this->resolutionSnapshot($locked),
             ], causer: $actor);
 
             WorkItemStatusChanged::dispatch($locked, $from->value, TicketStatus::Resolved->value, $actor);
@@ -198,6 +199,19 @@ class TicketService
 
             return $locked;
         });
+    }
+
+    /**
+     * Who held the ticket when it was resolved: stored in the "resolved" activity row (properties.assignees), the same
+     * shape as the task_completed snapshot, so a report can credit the people of that moment and not today's assignees.
+     * Reopening and resolving again writes a new row; the newest "resolved" row is the one that counts.
+     *
+     * @return array{assignees: list<array{id: int, name: string}>}
+     */
+    protected function resolutionSnapshot(Ticket $ticket): array
+    {
+        return ['assignees' => $ticket->assignees()->orderBy('users.id')->get(['users.id', 'users.name'])
+            ->map(static fn (User $u): array => ['id' => (int) $u->id, 'name' => (string) $u->name])->values()->all()];
     }
 
     public function follow(Ticket $ticket, User $user): void

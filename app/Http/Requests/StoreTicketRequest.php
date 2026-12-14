@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Enums\Priority;
+use App\Http\Requests\Concerns\ChecksTicketScope;
 use App\Models\Ticket;
 use App\Support\RichText;
 use Illuminate\Foundation\Http\FormRequest;
@@ -12,6 +13,8 @@ use Illuminate\Validation\Rule;
 
 class StoreTicketRequest extends FormRequest
 {
+    use ChecksTicketScope;
+
     public const ALLOWED_FILES = 'pdf,png,jpg,jpeg,gif,docx,doc,xlsx,csv,txt,zip,log';
 
     /** "Save as draft": only the title, team, category and priority are required, the rest is checked when it is published. */

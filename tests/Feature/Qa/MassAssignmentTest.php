@@ -58,12 +58,12 @@ class MassAssignmentTest extends TestCase
     {
         Storage::fake(AttachmentService::DISK);
         $actor = $this->signIn();
-        $someoneElse = User::factory()->create();
+        $someoneElse = User::factory()->create(['team_id' => auth()->user()->team_id]);
 
         $this->post(route('tickets.store'), [
             'title' => 'Printer offline',
             'description' => 'The printer on floor 2 does not answer.',
-            'team_id' => Team::factory()->create()->id,
+            'team_id' => auth()->user()->team_id,
             'category_id' => Category::factory()->create()->id,
             'priority' => 'low',
             'due_date' => now()->addDays(2)->toDateString(),
@@ -154,7 +154,7 @@ class MassAssignmentTest extends TestCase
             'notify_by_email' => '1',
             'role' => UserRole::Admin->value,
             'is_active' => '0',
-            'team_id' => Team::factory()->create()->id,
+            'team_id' => auth()->user()->team_id,
             'email' => 'taken-over@example.test',
             'username' => 'root',
         ])->assertSessionHasNoErrors();

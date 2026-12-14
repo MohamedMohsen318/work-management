@@ -1041,7 +1041,7 @@
                 >
                     <x-multi-select
                         name="assignee_ids"
-                        :options="$users->pluck('name', 'id')"
+                        :options="$assigneeUsers->pluck('name', 'id')"
                         :selected="old('assignee_ids', $ticket->assignees->pluck('id')->all())"
                         :invalid="$errors->has('assignee_ids')"
                     />

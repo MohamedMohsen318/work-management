@@ -21,7 +21,7 @@ class TicketContextTest extends TestCase
         return $overrides + [
             'title' => 'Checkout fails on mobile',
             'description' => 'Customers cannot pay from the phone.',
-            'team_id' => Team::factory()->create()->id,
+            'team_id' => auth()->user()?->team_id ?? Team::factory()->create()->id, // a member works in their own team
             'category_id' => Category::factory()->create()->id,
             'priority' => 'high',
             'due_date' => now()->addDays(2)->toDateString(),
@@ -37,8 +37,8 @@ class TicketContextTest extends TestCase
 
     public function test_context_is_saved_when_a_ticket_is_created(): void
     {
-        $this->signIn();
-        $assignee = $this->makeUser();
+        $actor = $this->signIn();
+        $assignee = $this->makeUser(null, $actor->team);
 
         $this->post(route('tickets.store'), $this->payload($assignee))->assertSessionHasNoErrors();
 
@@ -51,8 +51,8 @@ class TicketContextTest extends TestCase
 
     public function test_context_is_updated_and_empty_values_are_dropped(): void
     {
-        $this->signIn();
-        $assignee = $this->makeUser();
+        $actor = $this->signIn();
+        $assignee = $this->makeUser(null, $actor->team);
 
         $this->post(route('tickets.store'), $this->payload($assignee))->assertSessionHasNoErrors();
         $ticket = Ticket::query()->firstOrFail();

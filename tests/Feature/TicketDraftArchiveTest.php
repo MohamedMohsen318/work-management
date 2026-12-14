@@ -30,7 +30,7 @@ class TicketDraftArchiveTest extends TestCase
     {
         return $overrides + [
             'title' => 'Half written ticket',
-            'team_id' => Team::factory()->create()->id,
+            'team_id' => auth()->user()?->team_id ?? Team::factory()->create()->id, // a member works in their own team
             'category_id' => Category::factory()->create()->id,
             'priority' => 'high',
             'draft' => '1',
@@ -51,8 +51,8 @@ class TicketDraftArchiveTest extends TestCase
 
     public function test_a_draft_needs_only_title_team_category_and_priority_and_notifies_nobody(): void
     {
-        $this->signIn();
-        $assignee = $this->makeUser();
+        $actor = $this->signIn();
+        $assignee = $this->makeUser(null, $actor->team);
         Event::fake([UserAssigned::class]);
 
         $this->post(route('tickets.store'), $this->draftPayload(['assignee_ids' => [$assignee->id]]))->assertSessionHasNoErrors();

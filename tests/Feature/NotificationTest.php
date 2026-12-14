@@ -87,7 +87,7 @@ class NotificationTest extends TestCase
         $arabic = $this->makeUser(attributes: ['locale' => 'ar']);
         $ticket = Ticket::factory()->create();
 
-        $this->put(route('tickets.update', $ticket), ['assignee_ids' => [$arabic->id]]);
+        \App\Models\User::query()->update(['team_id' => $ticket->team_id]); $this->put(route('tickets.update', $ticket), ['assignee_ids' => [$arabic->id]]);
 
         $this->assertDatabaseHas('user_notifications', ['user_id' => $arabic->id, 'title' => 'تم إسناد تذكرة إليك']);
         $this->assertStringContainsString($author->name, $arabic->inAppNotifications()->first()->body);
@@ -99,7 +99,7 @@ class NotificationTest extends TestCase
         $assignee = $this->makeUser();
         $ticket = Ticket::factory()->create();
 
-        $this->put(route('tickets.update', $ticket), ['assignee_ids' => [$assignee->id]]);
+        \App\Models\User::query()->update(['team_id' => $ticket->team_id]); $this->put(route('tickets.update', $ticket), ['assignee_ids' => [$assignee->id]]);
 
         $this->assertSame(1, $assignee->inAppNotifications()->count(), 'listeners must not be registered twice');
         $this->assertCount(1, app('mail.manager')->mailer()->getSymfonyTransport()->messages());
@@ -112,7 +112,7 @@ class NotificationTest extends TestCase
         $loud = $this->makeUser();
         $ticket = Ticket::factory()->create();
 
-        $this->put(route('tickets.update', $ticket), ['assignee_ids' => [$quiet->id, $loud->id]]);
+        \App\Models\User::query()->update(['team_id' => $ticket->team_id]); $this->put(route('tickets.update', $ticket), ['assignee_ids' => [$quiet->id, $loud->id]]);
 
         $this->assertDatabaseHas('user_notifications', ['user_id' => $quiet->id]);
         // Notifications use the real (array) mailer: inspect what it actually delivered.
