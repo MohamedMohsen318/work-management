@@ -195,10 +195,12 @@ class SearchOverviewTicketScopeTest extends TestCase
         $this->ticket($this->b)->assignees()->attach($other->id);
         $this->ticket($this->b)->followers()->attach($other->id);
 
-        $row = fn (User $viewer): User => $this->summary($viewer)['workload']->firstWhere('id', $other->id);
+        $row = fn (User $viewer): ?User => $this->summary($viewer)['workload']->firstWhere('id', $other->id);
 
-        $this->assertSame(0, $row($this->member)->tickets_count);
-        $this->assertSame(0, $row($this->member)->followed_count);
+        // $other belongs to team B, the member to team A: neither the person nor their numbers may reach the member.
+        $this->assertNull($row($this->member));
+        $this->assertNotContains($other->id, $this->summary($this->member)['workload']->pluck('id')->all());
+        $this->assertSame(0, $this->summary($this->member)['workload']->firstWhere('id', $this->member->id)?->tickets_count);
 
         $this->assertSame(1, $row($this->manager)->tickets_count);
         $this->assertSame(1, $row($this->manager)->followed_count);

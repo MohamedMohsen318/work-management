@@ -45,6 +45,9 @@ class OverviewService
     /** Rows of the recent activity list. */
     public const ACTIVITY_LIMIT = 8;
 
+    /** Ticket statuses that never count as work, now or in the comparison with a week ago (same rule as Ticket::open). */
+    private const NOT_COUNTED_TICKET_STATUSES = ['draft', 'archived'];
+
     public function __construct(private readonly SprintService $sprints) {}
 
     /**
@@ -65,9 +68,9 @@ class OverviewService
         return [
             'stats' => [
                 'open_tickets' => $this->stat(Ticket::query()->visibleTo($user)->open()->count(), $this->openTicketsAt($weekAgo, $user)),
-                'open_tasks' => $this->stat(Task::query()->visibleTo($user)->unfinished()->count(), $this->openTasksAt($weekAgo, $user)),
+                'open_tasks' => $this->stat($this->committedTasks($user)->count(), $this->openTasksAt($weekAgo, $user)),
                 'overdue' => $this->stat(
-                    Ticket::query()->visibleTo($user)->overdue()->count() + Task::query()->visibleTo($user)->overdue()->count(),
+                    Ticket::query()->visibleTo($user)->overdue()->count() + $this->committedTasks($user)->overdue()->count(),
                     $this->overdueAt($weekAgo, $user),
                 ),
             ],
@@ -137,8 +140,19 @@ class OverviewService
     /** @return Builder<Task> */
     private function assignedTasks(User $user): Builder
     {
-        return Task::query()->visibleTo($user)->unfinished()
+        return $this->committedTasks($user)
             ->whereHas('assignees', fn (Builder $a) => $a->where('users.id', $user->getKey()));
+    }
+
+    /**
+     * Open tasks the viewer may see that are real commitments. A draft is not work yet (TaskInsightService and
+     * Reports\EmployeeWork leave it out too), so no dashboard counter, list or comparison includes it.
+     *
+     * @return Builder<Task>
+     */
+    private function committedTasks(User $viewer): Builder
+    {
+        return Task::query()->visibleTo($viewer)->unfinished()->where('tasks.status', '!=', TaskStatus::Draft->value);
     }
 
     /**
@@ -250,34 +264,42 @@ class OverviewService
     /** Tickets that were open at $moment: created before it and not yet resolved by then. */
     private function openTicketsAt(CarbonInterface $moment, User $viewer): int
     {
-        return Ticket::query()->visibleTo($viewer)->where('created_at', '<=', $moment)->where(fn ($q) => $q->whereNull('resolved_at')->orWhere('resolved_at', '>', $moment))->count();
+        return Ticket::query()->visibleTo($viewer)->whereNotIn('tickets.status', self::NOT_COUNTED_TICKET_STATUSES)->where('created_at', '<=', $moment)->where(fn ($q) => $q->whereNull('resolved_at')->orWhere('resolved_at', '>', $moment))->count();
     }
 
     private function openTasksAt(CarbonInterface $moment, User $viewer): int
     {
-        return Task::query()->visibleTo($viewer)->where('created_at', '<=', $moment)->where(fn ($q) => $q->whereNull('completed_at')->orWhere('completed_at', '>', $moment))->count();
+        return Task::query()->visibleTo($viewer)->where('tasks.status', '!=', TaskStatus::Draft->value)->where('created_at', '<=', $moment)->where(fn ($q) => $q->whereNull('completed_at')->orWhere('completed_at', '>', $moment))->count();
     }
 
     private function overdueAt(CarbonInterface $moment, User $viewer): int
     {
-        $tickets = Ticket::query()->visibleTo($viewer)->where('created_at', '<=', $moment)->whereNotNull('due_date')->where('due_date', '<', $moment)
+        $tickets = Ticket::query()->visibleTo($viewer)->whereNotIn('tickets.status', self::NOT_COUNTED_TICKET_STATUSES)->where('created_at', '<=', $moment)->whereNotNull('due_date')->where('due_date', '<', $moment)
             ->where(fn ($q) => $q->whereNull('resolved_at')->orWhere('resolved_at', '>', $moment))->count();
 
-        $tasks = Task::query()->visibleTo($viewer)->where('created_at', '<=', $moment)->whereNotNull('due_date')->where('due_date', '<', $moment->toDateString())
+        $tasks = Task::query()->visibleTo($viewer)->where('tasks.status', '!=', TaskStatus::Draft->value)->where('created_at', '<=', $moment)->whereNotNull('due_date')->where('due_date', '<', $moment->toDateString())
             ->where(fn ($q) => $q->whereNull('completed_at')->orWhere('completed_at', '>', $moment))->count();
 
         return $tickets + $tasks;
     }
 
-    /** @return Collection<int, User> */
+    /**
+     * Who is listed follows the same scope as the numbers: admins and project managers see every active member, anybody
+     * else sees only themselves and the people of their own team (the people whose work Task::visibleTo may show them).
+     *
+     * @return Collection<int, User>
+     */
     private function workload(?UserRole $scope, User $viewer): Collection
     {
         return User::query()->active()
+            ->when(! $viewer->canManageProjects(), fn ($q) => $q->where(fn ($own) => $own
+                ->where('users.id', $viewer->getKey())
+                ->when($viewer->team_id !== null, fn ($t) => $t->orWhere('users.team_id', $viewer->team_id))))
             ->when($scope, fn ($q, UserRole $r) => $q->where('role', $r->value))
             ->whereIn('role', [UserRole::Admin->value, UserRole::ProjectManager->value, UserRole::TeamMember->value])
             ->withCount([
                 'assignedTickets as tickets_count' => fn ($q) => $q->visibleTo($viewer)->open(),
-                'assignedTasks as tasks_count' => fn ($q) => $q->visibleTo($viewer)->unfinished(),
+                'assignedTasks as tasks_count' => fn ($q) => $q->visibleTo($viewer)->unfinished()->where('tasks.status', '!=', TaskStatus::Draft->value),
                 'followedTickets as followed_count' => fn ($q) => $q->visibleTo($viewer)->open(),
             ])
             ->with('team')
@@ -318,16 +340,16 @@ class OverviewService
         $tickets = Ticket::query()->visibleTo($viewer)->open()
             ->where(fn ($q) => $q->where('due_date', '<', $ticketLimit)->orWhere('priority', Priority::Critical->value));
 
-        $tasks = Task::query()->visibleTo($viewer)->unfinished()
+        $tasks = $this->committedTasks($viewer)
             ->where('status', '!=', TaskStatus::Blocked->value)
             ->whereDate('due_date', '<=', now()->addDays(TaskInsightService::SOON_DAYS)->toDateString());
 
-        $blocked = Task::query()->visibleTo($viewer)->unfinished()->where('status', TaskStatus::Blocked->value);
+        $blocked = $this->committedTasks($viewer)->where('status', TaskStatus::Blocked->value);
 
         return [
-            self::TAB_TICKETS => $this->attentionGroup($tickets, $internal),
-            self::TAB_TASKS => $this->attentionGroup($tasks, $internal),
-            self::TAB_BLOCKED => $this->attentionGroup($blocked, $internal),
+            self::TAB_TICKETS => $this->attentionGroup($tickets, $internal, $viewer),
+            self::TAB_TASKS => $this->attentionGroup($tasks, $internal, $viewer),
+            self::TAB_BLOCKED => $this->attentionGroup($blocked, $internal, $viewer),
         ];
     }
 
@@ -348,13 +370,18 @@ class OverviewService
     }
 
     /** @return array{items: Collection<int, array<string, mixed>>, total: int} */
-    private function attentionGroup(Builder $query, bool $internal): array
+    private function attentionGroup(Builder $query, bool $internal, User $viewer): array
     {
+        $items = (clone $query)->with($internal ? ['assignees', 'team'] : [])
+            ->orderByRaw('due_date is null')->orderBy('due_date')->orderBy('id')
+            ->limit(self::ATTENTION_LIMIT)->get();
+
+        if ($internal) {
+            $items = $items->filter(fn (Ticket|Task $item): bool => Gate::forUser($viewer)->allows($item instanceof Ticket ? 'viewInternal' : 'view', $item))->values();
+        }
+
         return [
-            'items' => (clone $query)->with($internal ? ['assignees', 'team'] : [])
-                ->orderByRaw('due_date is null')->orderBy('due_date')->orderBy('id')
-                ->limit(self::ATTENTION_LIMIT)->get()
-                ->map(fn ($item): array => $this->attentionRow($item, $internal))->values(),
+            'items' => $items->map(fn ($item): array => $this->attentionRow($item, $internal))->values(),
             'total' => (clone $query)->count(),
         ];
     }
