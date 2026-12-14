@@ -22,7 +22,7 @@ class CommentService
     {
         return DB::transaction(function () use ($subject, $body, $actor): Comment {
             $comment = $subject->comments()->create(['user_id' => $actor->getKey(), 'body' => $body]);
-            $mentioned = $this->mentionedUsers($body, $actor);
+            $mentioned = $this->mentionedUsers($body, $actor, $subject);
 
             $this->activity->log($subject, ActivityEvent::CommentAdded, [
                 'comment_id' => $comment->id,
@@ -46,9 +46,12 @@ class CommentService
     /**
      * Users referenced as @username inside the comment (the author is never "mentioned").
      *
+     * QA-01: a mention only reaches people who may see the item, otherwise the comment notification
+     * would open an item outside their scope.
+     *
      * @return Collection<int, User>
      */
-    public function mentionedUsers(string $body, User $actor): Collection
+    public function mentionedUsers(string $body, User $actor, Ticket|Task $subject): Collection
     {
         preg_match_all('/(?<![\w@])@([A-Za-z0-9][A-Za-z0-9._-]*)/', $body, $matches);
 
@@ -61,6 +64,8 @@ class CommentService
         return User::query()->active()
             ->whereIn('username', $handles->all())
             ->whereKeyNot($actor->getKey())
-            ->get();
+            ->get()
+            ->filter(fn (User $user): bool => $subject->canBeSeenBy($user))
+            ->values();
     }
 }

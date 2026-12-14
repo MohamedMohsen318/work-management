@@ -40,7 +40,7 @@ class NotificationTest extends TestCase
     public function test_opening_a_notification_marks_it_as_read_and_shows_the_related_ticket(): void
     {
         $me = $this->signIn();
-        $ticket = Ticket::factory()->create(['title' => 'Payment gateway error']);
+        $ticket = Ticket::factory()->create(['title' => 'Payment gateway error', 'team_id' => $me->team_id]);
         $notification = $this->notificationFor($me, ['data' => ['reference' => $ticket->reference, 'ref_title' => $ticket->title, 'url' => route('tickets.show', $ticket), 'subject_type' => 'ticket', 'subject_id' => $ticket->id]]);
 
         $this->get(route('notifications.show', $notification))->assertOk()->assertSeeText('Payment gateway error')->assertSeeText($ticket->reference);

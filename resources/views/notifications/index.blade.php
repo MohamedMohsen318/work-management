@@ -24,12 +24,14 @@
         <tbody>
         <tr><td colspan="4" class="bg-gray-100 font-bold text-brand-900">{{ $group }} ({{ $rows->count() }})</td></tr>
         @foreach ($rows as $n)
+            {{-- QA-01: an item the recipient can no longer see shows no title, body or reference here either. --}}
+            @php($mayShow = $visible[$n->getKey()] ?? true)
             <tr class="hover:bg-gray-50">
                 <td><a href="{{ route('notifications.show', $n) }}" class="flex items-center gap-3">
                     <span class="w-2 h-2 rounded-full shrink-0 {{ $n->isUnread() ? 'bg-green-500' : 'bg-transparent' }}"></span>
                     <span class="w-9 h-9 rounded-lg border bg-white grid place-items-center shrink-0"><i data-lucide="{{ $n->type->icon() }}" class="w-4 h-4"></i></span>
-                    <span class="min-w-0"><b class="block text-[13px]">{{ $n->title }}</b><span class="text-xs text-gray-600 whitespace-normal">{{ $n->body }}</span></span></a></td>
-                <td>@if ($n->reference())<span class="inline-flex items-center gap-2"><span class="rounded bg-lime-soft px-1.5 py-0.5 text-xs font-semibold text-brand-900">{{ $n->reference() }}</span>{{ \Illuminate\Support\Str::limit($n->data['ref_title'] ?? '', 32) }}</span>@endif</td>
+                    <span class="min-w-0"><b class="block text-[13px]">{{ $mayShow ? $n->title : __('ui.notifications.item_gone') }}</b><span class="text-xs text-gray-600 whitespace-normal">{{ $mayShow ? $n->body : '' }}</span></span></a></td>
+                <td>@if ($mayShow && $n->reference())<span class="inline-flex items-center gap-2"><span class="rounded bg-lime-soft px-1.5 py-0.5 text-xs font-semibold text-brand-900">{{ $n->reference() }}</span>{{ \Illuminate\Support\Str::limit($n->data['ref_title'] ?? '', 32) }}</span>@endif</td>
                 <td class="text-xs text-gray-700">{{ $n->created_at->isToday() ? $n->created_at->format('H:i') : $n->created_at->translatedFormat('M j, H:i') }}</td>
                 <td><i data-lucide="chevron-right" class="w-4 h-4 rtl:rotate-180"></i></td>
             </tr>

@@ -220,8 +220,8 @@ class TicketTest extends TestCase
     public function test_comment_mentions_notify_the_mentioned_user(): void
     {
         $author = $this->signIn();
-        $mentioned = $this->makeUser(attributes: ['username' => 'sara.khalid']);
-        $ticket = Ticket::factory()->create();
+        $mentioned = $this->makeUser(attributes: ['username' => 'sara.khalid', 'team_id' => $author->team_id]);
+        $ticket = Ticket::factory()->create(['team_id' => $author->team_id]);
 
         $this->post(route('tickets.comments.store', $ticket), ['body' => 'Can you check this @sara.khalid? Thanks @ghost.user'])->assertSessionHasNoErrors();
 

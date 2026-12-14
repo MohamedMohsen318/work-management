@@ -19,8 +19,8 @@ class ReminderTest extends TestCase
     public function test_a_reminder_is_created_for_each_recipient_and_they_are_told_immediately(): void
     {
         $creator = $this->signIn();
-        $mate = $this->makeUser();
-        $ticket = Ticket::factory()->create();
+        $mate = $this->makeUser(team: $creator->team);
+        $ticket = Ticket::factory()->create(['team_id' => $creator->team_id]);
 
         $this->post(route('tickets.reminders.store', $ticket), [
             'user_ids' => [$mate->id, $creator->id], 'remind_at' => now()->addDay()->format('Y-m-d\TH:i'), 'message' => 'Follow up on the fix',

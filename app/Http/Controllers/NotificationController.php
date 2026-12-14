@@ -23,12 +23,15 @@ class NotificationController extends Controller
     {
         $user = $request->user();
         $filters = $request->filters();
+        $notifications = $this->notifications->paginate($user, $filters['read'] ?? null, NotificationType::tryFrom($filters['type'] ?? ''), 15);
 
         return view('notifications.index', [
-            'notifications' => $this->notifications->paginate($user, $filters['read'] ?? null, NotificationType::tryFrom($filters['type'] ?? ''), 15),
+            'notifications' => $notifications,
             'filters' => $filters,
             'types' => NotificationType::cases(),
             'counts' => ['all' => $user->inAppNotifications()->count(), 'unread' => $this->notifications->unreadCount($user)],
+            // QA-01: a notification may point at an item the recipient has since lost access to.
+            'visible' => $this->notifications->visibility($notifications->getCollection(), $user),
         ]);
     }
 
@@ -45,10 +48,17 @@ class NotificationController extends Controller
             default => null,
         };
 
+        // QA-01: the notification is the recipient's, but the item it points at is not automatically theirs.
+        // A reminder or a mention can name anyone, so the item is shown only while its own rule allows it.
+        $visible = $subject === null || $subject->canBeSeenBy($notification->user);
+
         return view('notifications.show', [
             'notification' => $notification,
-            'subject' => $subject,
-            'timeline' => $subject ? ActivityLog::query()->where('subject_type', $subject->getMorphClass())->where('subject_id', $subject->getKey())->with('causer')->latest('created_at')->latest('id')->limit(6)->get() : collect(),
+            'visible' => $visible,
+            'subject' => $visible ? $subject : null,
+            'timeline' => $visible && $subject !== null
+                ? ActivityLog::query()->where('subject_type', $subject->getMorphClass())->where('subject_id', $subject->getKey())->with('causer')->latest('created_at')->latest('id')->limit(6)->get()
+                : collect(),
         ]);
     }
 

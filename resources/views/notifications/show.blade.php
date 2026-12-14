@@ -4,6 +4,15 @@
 @php($crumbs = [__('ui.nav.notifications'), __('ui.notifications.details')])
 @section('content')
 <x-page-header :title="__('ui.notifications.details')" />
+@if (! $visible)
+    {{-- QA-01: the item this notification points at is outside the recipient's scope. Show nothing about it. --}}
+    <section class="card text-sm">
+        <x-empty-state :text="__('ui.notifications.item_gone')" />
+        <div class="mt-4 flex gap-2">
+            <a href="{{ route('notifications.index') }}" class="btn-outline">{{ __('ui.common.back') }}</a>
+        </div>
+    </section>
+@else
 <div class="flex flex-wrap items-center gap-3">
     <span class="inline-flex items-center gap-2 rounded-full bg-lime-soft px-4 py-2 text-sm font-semibold"><i data-lucide="{{ $notification->type->icon() }}" class="w-4 h-4"></i>{{ $notification->type->label() }}</span>
     <h2 class="text-2xl font-bold text-brand-900">{{ $notification->title }}</h2>
@@ -47,5 +56,6 @@
 
 @if ($timeline->isNotEmpty())
     <section class="card"><h2 class="card-title">{{ __('ui.notifications.timeline') }}</h2><x-activity-feed :activities="$timeline" /></section>
+@endif
 @endif
 @endsection
