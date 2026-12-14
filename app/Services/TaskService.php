@@ -32,6 +32,11 @@ class TaskService
         protected readonly SprintService $sprints,
     ) {}
 
+    private function guard(): TaskTeamGuard
+    {
+        return app(TaskTeamGuard::class);
+    }
+
     /**
      * The tasks list: only the rows the viewer may see, with the filters of the query string applied.
      *
@@ -57,6 +62,13 @@ class TaskService
 
         try {
             $task = DB::transaction(function () use ($data, $actor, $files, &$storedPaths): Task {
+                $this->guard()->assertCanUseTeam($actor, (int) $data['team_id']);
+                $this->guard()->assertCanAssign($actor, (int) $data['team_id'], Arr::wrap($data['assignee_ids'] ?? []));
+
+                if (! empty($data['sprint_id'])) {
+                    $this->guard()->assertCanPlanSprint($actor);
+                }
+
                 $sprint = $this->sprintFor($data['sprint_id'] ?? null, (int) $data['team_id'], (string) $data['title']);
 
                 $task = Task::query()->create([
@@ -112,6 +124,10 @@ class TaskService
                 $data['description'] = RichText::sanitize($data['description']);
             }
 
+            if (array_key_exists('team_id', $data) && (int) $data['team_id'] !== (int) $locked->team_id) {
+                $this->guard()->assertCanChangeTeam($actor);
+            }
+
             $locked->fill(Arr::only($data, ['title', 'description', 'priority', 'due_date', 'team_id', 'points']));
 
             if (array_key_exists('sprint_id', $data)) {
@@ -139,6 +155,7 @@ class TaskService
             }
 
             if (array_key_exists('assignee_ids', $data)) {
+                $this->guard()->assertCanAssign($actor, (int) $locked->team_id, Arr::wrap($data['assignee_ids']), $locked->assignees()->pluck('users.id')->all());
                 $this->syncAssignees($locked, Arr::wrap($data['assignee_ids']), $actor);
             }
 

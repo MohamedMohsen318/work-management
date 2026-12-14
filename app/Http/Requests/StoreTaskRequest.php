@@ -4,15 +4,48 @@ namespace App\Http\Requests;
 
 use App\Enums\Priority;
 use App\Models\Task;
+use App\Services\TaskTeamGuard;
 use App\Support\RichText;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreTaskRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('create', Task::class) ?? false;
+        $user = $this->user();
+
+        if (! ($user?->can('create', Task::class) ?? false)) {
+            return false;
+        }
+
+        $guard = app(TaskTeamGuard::class);
+
+        // A member creates tasks for their own team only. A missing / non-numeric team falls through to the normal validation error.
+        if (is_numeric($this->input('team_id')) && ! $guard->canUseTeam($user, (int) $this->input('team_id'))) {
+            return false;
+        }
+
+        // Adding a task to a sprint is for admins and project managers; everybody else creates it in the backlog.
+        return ! filled($this->input('sprint_id')) || $guard->canPlanSprint($user);
+    }
+
+    /** Assignees of a member's task must belong to the task's team (managers keep their freedom). @return list<callable> */
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            if ($validator->errors()->has('team_id') || $validator->errors()->has('assignee_ids') || ! is_numeric($this->input('team_id'))) {
+                return;
+            }
+
+            $foreign = app(TaskTeamGuard::class)->foreignAssignees($this->user(), (int) $this->input('team_id'), Arr::wrap($this->input('assignee_ids', [])));
+
+            if ($foreign !== []) {
+                $validator->errors()->add('assignee_ids', __('task_scope.assignees_outside_team'));
+            }
+        }];
     }
 
     protected function prepareForValidation(): void

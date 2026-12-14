@@ -10,6 +10,7 @@ use App\Http\Requests\UpdateTaskRequest;
 use App\Models\Task;
 use App\Services\LookupService;
 use App\Services\ReminderService;
+use App\Services\TaskLookupService;
 use App\Services\TaskService;
 use App\Services\TaskStatsService;
 use Carbon\Carbon;
@@ -23,6 +24,7 @@ class TaskController extends Controller
         protected readonly TaskService $tasks,
         protected readonly TaskStatsService $stats,
         protected readonly LookupService $lookups,
+        protected readonly TaskLookupService $taskLookups,
         protected readonly ReminderService $reminders,
     ) {}
 
@@ -34,7 +36,7 @@ class TaskController extends Controller
             'tasks' => $this->tasks->paginate($request->user(), $request->filters()),
             'stats' => $this->stats->for($request->user()),
             'filters' => $request->filters(),
-            'users' => $this->lookups->users(),
+            'users' => $this->taskLookups->users($request->user()),
             'sprints' => $this->lookups->openSprints($request->user()),
         ]);
     }
@@ -44,8 +46,9 @@ class TaskController extends Controller
         $this->authorize('create', Task::class);
 
         return view('tasks.create', [
-            'teams' => $this->lookups->teams(),
-            'users' => $this->lookups->users(),
+            'teams' => $this->taskLookups->teams($request->user()),
+            'users' => $this->taskLookups->users($request->user()),
+            'canPlan' => $request->user()->canManageProjects(),
             'sprints' => $this->lookups->openSprints($request->user()),
             'priorities' => Priority::cases(),
             'defaultTeam' => $request->user()->team_id,
@@ -67,8 +70,8 @@ class TaskController extends Controller
 
         return view('tasks.show', [
             'task' => $task,
-            'users' => $this->lookups->users(),
-            'teams' => $this->lookups->teams(),
+            'users' => $this->taskLookups->users($request->user(), $task, $task->team_id),
+            'teams' => $this->taskLookups->teams($request->user(), $task),
             'sprints' => $this->lookups->openSprints($request->user())->where('team_id', $task->team_id),
             'priorities' => Priority::cases(),
             'statuses' => [$task->status, ...$task->status->allowedTransitions()],

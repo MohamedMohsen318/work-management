@@ -4,9 +4,12 @@ namespace App\Http\Requests;
 
 use App\Enums\Priority;
 use App\Enums\TaskStatus;
+use App\Services\TaskTeamGuard;
 use App\Support\RichText;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateTaskRequest extends FormRequest
 {
@@ -24,10 +27,41 @@ class UpdateTaskRequest extends FormRequest
         if ($this->has('sprint_id') && ! $user->canManageProjects()) {
             $requested = $this->input('sprint_id') ?: null;
 
-            return ($requested === null ? null : (int) $requested) === $task->sprint_id;
+            if (($requested === null ? null : (int) $requested) !== $task->sprint_id) {
+                return false;
+            }
+        }
+
+        // Moving a task to another team is for admins and project managers only. Sending the team it already has is fine.
+        if ($this->has('team_id') && ! app(TaskTeamGuard::class)->canChangeTeam($user)) {
+            return (int) $this->input('team_id') === (int) $task->team_id;
         }
 
         return true;
+    }
+
+    /** People a member adds must belong to the task's team; people already on the task are never dropped by this rule. @return list<callable> */
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            if (! $this->has('assignee_ids') || $validator->errors()->has('assignee_ids') || $validator->errors()->has('team_id')) {
+                return;
+            }
+
+            $task = $this->route('task');
+            $teamId = $this->has('team_id') ? (int) $this->input('team_id') : (int) $task->team_id;
+
+            $foreign = app(TaskTeamGuard::class)->foreignAssignees(
+                $this->user(),
+                $teamId,
+                Arr::wrap($this->input('assignee_ids')),
+                $task->assignees()->pluck('users.id')->all(),
+            );
+
+            if ($foreign !== []) {
+                $validator->errors()->add('assignee_ids', __('task_scope.assignees_outside_team'));
+            }
+        }];
     }
 
     protected function prepareForValidation(): void

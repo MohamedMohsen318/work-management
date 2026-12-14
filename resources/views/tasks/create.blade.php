@@ -23,7 +23,9 @@
         <x-field name="team_id" :label="__('ui.common.team')" required><select id="team_id" name="team_id" class="input @error('team_id') input-error @enderror">@foreach ($teams as $t)<option value="{{ $t->id }}" @selected(old('team_id', $defaultTeam) == $t->id)>{{ $t->name }}</option>@endforeach</select></x-field>
         <x-field name="points" :label="__('task_planning.points.label')" :hint="__('task_planning.points.hint')"><input id="points" type="number" name="points" min="1" max="100" value="{{ old('points', 1) }}" class="input @error('points') input-error @enderror"></x-field>
         <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="is_draft" value="1" class="mt-1 accent-green-700" @checked(old('is_draft'))><span><b>{{ __('task_planning.draft.label') }}</b><span class="block text-xs text-gray-500">{{ __('task_planning.draft.hint') }}</span></span></label>
+        @if ($canPlan)
         <x-field name="sprint_id" :label="__('ui.tasks.sprint_or_backlog')" :hint="__('ui.tasks.sprint_hint')"><select id="sprint_id" name="sprint_id" class="input"><option value="">{{ __('ui.nav.backlog') }}</option>@foreach ($sprints as $s)<option value="{{ $s->id }}" @selected(old('sprint_id') == $s->id)>{{ $s->name }} — {{ $s->team->name }}</option>@endforeach</select></x-field>
+        @endif
         <x-field name="assignee_ids" :label="__('ui.common.assignees')"><x-multi-select name="assignee_ids" :options="$users->pluck('name', 'id')" :selected="old('assignee_ids', [])" /></x-field>
         <x-field name="links" :label="__('ui.tickets.links')">
             <template x-for="(l, i) in links" :key="i"><div class="flex gap-2 mb-2"><input name="links[]" x-model="links[i]" class="input" placeholder="https://"><button type="button" class="p-2 border rounded-lg" @click="links.splice(i, 1)" aria-label="{{ __('ui.common.delete') }}">🗑</button></div></template>

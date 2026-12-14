@@ -39,7 +39,9 @@ class TaskTest extends TestCase
     public function test_a_task_cannot_be_created_in_a_sprint_of_another_team(): void
     {
         $team = Team::factory()->create();
-        $this->signIn(team: $team);
+        // Adding a task to a sprint is for admins / project managers (TaskTeamScopeTest covers the member case: 403),
+        // so the sprint-team rule is exercised by a project manager. Every assertion below is unchanged.
+        $this->signIn('projectManager', $team);
         $foreignSprint = Sprint::factory()->active()->create();
 
         $this->post(route('tasks.store'), ['title' => 'Nope', 'priority' => 'low', 'team_id' => $team->id, 'sprint_id' => $foreignSprint->id])
