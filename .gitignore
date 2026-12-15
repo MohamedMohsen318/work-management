@@ -13,3 +13,6 @@ tests-*.txt
 /_bak
 /_reference
 /.apply-backup
+suite*.log
+.mena-backup-*/
+.basma-backup/
