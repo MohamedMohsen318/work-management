@@ -85,7 +85,14 @@ class ReportExportController extends Controller
     private function xlsx(callable $write, string $name): Response
     {
         $path = (string) tempnam(sys_get_temp_dir(), 'xlsx');
-        $write($path);
+
+        try {
+            $write($path);
+        } catch (\Throwable $e) {
+            @unlink($path); // a failed write must not leave a half-written file behind
+
+            throw $e;
+        }
 
         return response()->download($path, $name, ['Content-Type' => self::XLSX_TYPE])->deleteFileAfterSend();
     }

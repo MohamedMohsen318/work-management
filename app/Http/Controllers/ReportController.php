@@ -7,11 +7,11 @@ namespace App\Http\Controllers;
 use App\Enums\Priority;
 use App\Http\Requests\ReportFilterRequest;
 use App\Models\Sprint;
-use App\Models\Ticket;
 use App\Models\User;
 use App\Services\LookupService;
 use App\Services\ReportService;
 use App\Services\Reports\CsvRow;
+use App\Services\Reports\TicketExporter;
 use App\Support\ReportFilters;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -55,18 +55,13 @@ class ReportController extends Controller
     }
 
     /** CSV export of the tickets that match the report filters (UTF-8 with BOM so Excel opens Arabic correctly). */
-    public function exportTickets(ReportFilterRequest $request): StreamedResponse
+    public function exportTickets(ReportFilterRequest $request, TicketExporter $exporter): StreamedResponse
     {
         Gate::authorize('view-reports');
         Gate::authorize('exportReports', User::class);
-        $f = $request->toFilters();
 
-        $query = Ticket::query()->with(['team', 'category', 'assignees'])
-            ->when($f->teamId, fn ($q, int $v) => $q->where('team_id', $v))
-            ->when($f->categoryId, fn ($q, int $v) => $q->where('category_id', $v))
-            ->when($f->priority, fn ($q, string $v) => $q->where('priority', $v))
-            ->when($f->assigneeId, fn ($q, int $v) => $q->whereHas('assignees', fn ($a) => $a->where('users.id', $v)))
-            ->whereBetween('created_at', [$f->from, $f->to])->orderBy('id');
+        // Same query as the PDF and Excel exports and the report page (drafts excluded); the columns below are unchanged.
+        $query = $exporter->query($request->toFilters());
 
         return response()->streamDownload(function () use ($query): void {
             $out = fopen('php://output', 'w');

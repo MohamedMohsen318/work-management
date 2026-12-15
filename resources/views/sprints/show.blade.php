@@ -108,8 +108,8 @@
     <form method="POST" action="{{ route('sprints.complete', $sprint) }}" class="space-y-4" novalidate x-data="{ mode: @js(old('mode', 'next_sprint')) }">
         @csrf
         <p class="text-sm text-gray-600">{{ __('ui.sprints.complete_text', ['name' => $sprint->name, 'team' => $sprint->team->name]) }}</p>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-            @foreach ([[__('ui.sprints.total'), $preview['total'], 'clipboard', ''], [__('ui.sprints.completed'), $preview['completed'], 'check-circle', 'bg-lime-soft'], [__('enums.task_status.cancelled'), $preview['cancelled'], 'x-circle', ''], [__('ui.sprints.unfinished'), $preview['unfinished']->count(), 'clock', 'bg-amber-50']] as [$label, $value, $icon, $bg])
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-sm">
+            @foreach ([[__('ui.sprints.total'), $preview['total'], 'clipboard', ''], [__('ui.sprints.completed'), $preview['completed'], 'check-circle', 'bg-lime-soft'], [__('enums.task_status.cancelled'), $preview['cancelled'], 'x-circle', ''], [__('ui.sprints.unfinished'), $preview['unfinished']->count(), 'clock', 'bg-amber-50'], [__('enums.task_status.draft'), $preview['draft'], 'file-text', '']] as [$label, $value, $icon, $bg])
                 <div class="rounded-xl border p-3 {{ $bg }}"><div class="flex items-center gap-2"><i data-lucide="{{ $icon }}" class="w-5 h-5"></i>{{ $label }}</div><div class="text-2xl font-bold ms-7">{{ $value }}</div></div>
             @endforeach
         </div>

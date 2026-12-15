@@ -44,7 +44,12 @@ final class AchievementReportBuilder
                 $ticket->title,
                 $ticket->priority->label(),
                 $done->toDateTimeImmutable(),
-                $ticket->due_date === null ? null : $done->lessThanOrEqualTo($ticket->due_date),
+                // A due date without a time (00:00) means "by the end of that day", as Ticket::overdue() reads it.
+                $ticket->due_date === null ? null : (
+                    $ticket->due_date->format('H:i:s') === '00:00:00'
+                        ? $done->copy()->setTimezone(AchievementReport::TIMEZONE)->toDateString() <= $ticket->due_date->toDateString()
+                        : $done->lessThanOrEqualTo($ticket->due_date)
+                ),
             );
             $hours[] = max(0, $done->getTimestamp() - $ticket->created_at->getTimestamp()) / 3600;
         }

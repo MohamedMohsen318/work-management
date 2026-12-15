@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports;
 
 use App\Models\Ticket;
+use App\Services\ReportService;
 use App\Support\ReportFilters;
 use App\Support\RichText;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,15 +26,17 @@ final class TicketExporter
 
     private const EXCEL_CELL_LIMIT = 32767;
 
-    /** Keep the conditions identical to ReportController::exportTickets(). @return Builder<Ticket> */
+    public function __construct(private readonly ReportService $reports) {}
+
+    /**
+     * The rows of every ticket export (CSV, PDF, Excel): the same query the report page counts as "created", so drafts
+     * stay out and the file matches the page for the same filters.
+     *
+     * @return Builder<Ticket>
+     */
     public function query(ReportFilters $f): Builder
     {
-        return Ticket::query()->with(['team', 'category', 'assignees'])
-            ->when($f->teamId, fn (Builder $q, int $v) => $q->where('team_id', $v))
-            ->when($f->categoryId, fn (Builder $q, int $v) => $q->where('category_id', $v))
-            ->when($f->priority, fn (Builder $q, string $v) => $q->where('priority', $v))
-            ->when($f->assigneeId, fn (Builder $q, int $v) => $q->whereHas('assignees', fn (Builder $a) => $a->where('users.id', $v)))
-            ->whereBetween('created_at', [$f->from, $f->to])->orderBy('id');
+        return $this->reports->ticketsCreated($f)->with(['team', 'category', 'assignees'])->orderBy('id');
     }
 
     /** @param Builder<Ticket> $query */

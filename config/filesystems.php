@@ -35,7 +35,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // nothing here uses signed /storage links, so the built-in GET and PUT /storage routes stay off
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

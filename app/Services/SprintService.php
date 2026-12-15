@@ -97,7 +97,7 @@ class SprintService
         });
     }
 
-    /** Cancels the sprint; every unfinished task goes back to the backlog. */
+    /** Cancels the sprint; every unfinished task goes back to the backlog, except drafts, which stay where they are. */
     public function cancel(Sprint $sprint, User $actor): Sprint
     {
         return DB::transaction(function () use ($sprint, $actor): Sprint {
@@ -107,7 +107,7 @@ class SprintService
                 throw SprintStateException::closed();
             }
 
-            $returned = $locked->tasks()->unfinished()->update(['sprint_id' => null, 'carried_over_from_sprint_id' => $locked->id]);
+            $returned = $locked->tasks()->unfinished()->where('status', '!=', TaskStatus::Draft->value)->update(['sprint_id' => null, 'carried_over_from_sprint_id' => $locked->id]);
             $locked->update(['status' => SprintStatus::Cancelled, 'completed_at' => now(), 'completed_by' => $actor->getKey()]);
 
             $this->activity->log($locked, ActivityEvent::SprintCancelled, ['returned_to_backlog' => $returned], causer: $actor);
@@ -131,7 +131,8 @@ class SprintService
                 throw SprintStateException::notActive();
             }
 
-            $unfinished = $locked->tasks()->unfinished()->lockForUpdate()->get();
+            // A draft is not work yet: it is neither carried over nor counted as unfinished, it stays where it is.
+            $unfinished = $locked->tasks()->unfinished()->where('status', '!=', TaskStatus::Draft->value)->lockForUpdate()->get();
             $destination = null;
 
             if ($mode === CompleteSprintMode::NextSprint && $unfinished->isNotEmpty()) {
@@ -187,9 +188,9 @@ class SprintService
         return Sprint::query()->visibleTo($viewer)->filter($filters)
             ->with(['team', 'creator'])
             ->withCount([
-                'tasks',
+                'tasks' => fn ($q) => $q->whereNotIn('status', array_map(fn (TaskStatus $s): string => $s->value, self::excludedFromProgress())),
                 'tasks as completed_tasks_count' => fn ($q) => $q->where('status', TaskStatus::Completed->value),
-                'tasks as overdue_tasks_count' => fn ($q) => $q->overdue(),
+                'tasks as overdue_tasks_count' => fn ($q) => $q->overdue()->whereNotIn('status', array_map(fn (TaskStatus $s): string => $s->value, self::excludedFromProgress())),
             ])
             ->orderByRaw("case status when 'active' then 0 when 'planned' then 1 else 2 end")->latest('start_date')
             ->paginate($perPage)->withQueryString();
@@ -217,10 +218,11 @@ class SprintService
         $tasks = $sprint->tasks()->with('assignees')->get();
 
         return [
-            'total' => $tasks->count(),
+            'total' => $tasks->reject(fn (Task $t): bool => in_array($t->status, self::excludedFromProgress(), true))->count(),
             'completed' => $tasks->where('status', TaskStatus::Completed)->count(),
             'cancelled' => $tasks->where('status', TaskStatus::Cancelled)->count(),
-            'unfinished' => $tasks->filter(fn (Task $t): bool => $t->status->isOpen())->values(),
+            'draft' => $tasks->where('status', TaskStatus::Draft)->count(),
+            'unfinished' => $tasks->filter(fn (Task $t): bool => $t->status->isOpen() && $t->status !== TaskStatus::Draft)->values(),
             'destinations' => Sprint::query()->acceptingTasks()->where('team_id', $sprint->team_id)->whereKeyNot($sprint->id)->orderBy('start_date')->get(),
         ];
     }
@@ -238,18 +240,53 @@ class SprintService
     }
 
     /**
-     * Numbers and lists behind the sprint details page.
+     * Numbers and lists behind the sprint details page and the dashboard card.
+     *
+     * Sprint Progress = completed / counted tasks, where the counted tasks are the sprint's real work: drafts and
+     * cancelled tasks stay in the task list but are never counted (see progress()). It answers "where is the sprint now".
+     * It is not the report's Delivery Rate, which divides by everything the sprint committed to, carried-over tasks included.
      *
      * @return array<string, mixed>
      */
     public function overview(Sprint $sprint, ?User $viewer = null): array
     {
         $tasks = $sprint->tasks()->when($viewer, fn ($q, User $v) => $q->visibleTo($v))->with(['assignees', 'checklistItems'])->orderBy('id')->get();
-        $total = $tasks->count();
-        $count = fn (TaskStatus $s): int => $tasks->where('status', $s)->count();
+        $progress = $this->progress($tasks);
+
+        return [
+            'tasks' => $tasks,
+            'stats' => $progress['stats'],
+            'workload' => $progress['workload'],
+            'blocked' => $tasks->where('status', TaskStatus::Blocked)->values(),
+        ];
+    }
+
+    /**
+     * The statuses that are listed in a sprint but never counted in its progress.
+     *
+     * @return list<TaskStatus>
+     */
+    public static function excludedFromProgress(): array
+    {
+        return [TaskStatus::Draft, TaskStatus::Cancelled];
+    }
+
+    /**
+     * The single definition of Sprint Progress. Counted tasks = every task except drafts and cancelled ones, so
+     * not_started + in_progress + blocked + completed = total (to_do | in_progress + ready_for_review | blocked | completed).
+     * draft and cancelled are reported next to it, never inside it.
+     *
+     * @param  Collection<int, Task>  $tasks  the sprint's tasks, assignees loaded
+     * @return array{stats: array<string, int>, workload: Collection<int, array<string, mixed>>}
+     */
+    public function progress(Collection $tasks): array
+    {
+        $counted = $tasks->reject(fn (Task $t): bool => in_array($t->status, self::excludedFromProgress(), true))->values();
+        $total = $counted->count();
+        $count = fn (TaskStatus $s): int => $counted->where('status', $s)->count();
         $done = $count(TaskStatus::Completed);
 
-        $workload = $tasks->flatMap(fn (Task $t) => $t->assignees->map(fn (User $u) => ['user' => $u, 'task' => $t]))
+        $workload = $counted->flatMap(fn (Task $t) => $t->assignees->map(fn (User $u) => ['user' => $u, 'task' => $t]))
             ->groupBy(fn (array $row): int => $row['user']->id)
             ->map(function (Collection $rows): array {
                 $assigned = $rows->count();
@@ -259,18 +296,18 @@ class SprintService
             })->sortByDesc('assigned')->values();
 
         return [
-            'tasks' => $tasks,
             'stats' => [
                 'total' => $total,
                 'completed' => $done,
                 'in_progress' => $count(TaskStatus::InProgress) + $count(TaskStatus::ReadyForReview),
                 'blocked' => $count(TaskStatus::Blocked),
-                'overdue' => $tasks->filter(fn (Task $t): bool => $t->isOverdue())->count(),
+                'overdue' => $counted->filter(fn (Task $t): bool => $t->isOverdue())->count(),
                 'not_started' => $count(TaskStatus::ToDo),
                 'percent' => (int) Percent::of($done, $total, 0),
+                'draft' => $tasks->where('status', TaskStatus::Draft)->count(),
+                'cancelled' => $tasks->where('status', TaskStatus::Cancelled)->count(),
             ],
             'workload' => $workload,
-            'blocked' => $tasks->where('status', TaskStatus::Blocked)->values(),
         ];
     }
 

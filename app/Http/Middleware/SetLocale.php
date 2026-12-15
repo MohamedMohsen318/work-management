@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Support\DemoGuest;
 use Carbon\Carbon;
 use Closure;
 use Illuminate\Http\Request;
@@ -16,7 +17,10 @@ class SetLocale
     public function handle(Request $request, Closure $next): Response
     {
         $available = array_keys((array) config('app.available_locales'));
-        $locale = $request->user()?->locale ?? $request->session()->get('locale') ?? config('app.locale');
+        // the shared demo visitor is never written to, so its language comes from the session
+        $locale = DemoGuest::is($request->user())
+            ? $request->session()->get('locale') ?? $request->user()->locale ?? config('app.locale')
+            : $request->user()?->locale ?? $request->session()->get('locale') ?? config('app.locale');
 
         if (! in_array($locale, $available, true)) {
             $locale = config('app.fallback_locale');

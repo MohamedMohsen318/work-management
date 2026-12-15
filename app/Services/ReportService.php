@@ -161,8 +161,13 @@ class ReportService
             ->when($f->assigneeId, fn (Builder $q, int $v) => $q->whereHas('assignees', fn (Builder $a) => $a->where('users.id', $v)));
     }
 
-    /** @return Builder<Ticket> */
-    private function ticketsCreated(ReportFilters $f): Builder
+    /**
+     * The tickets created in the period. Also the single source of the CSV, PDF and Excel exports, so a file always
+     * holds exactly the rows the report counts as "created".
+     *
+     * @return Builder<Ticket>
+     */
+    public function ticketsCreated(ReportFilters $f): Builder
     {
         return $this->base($f)->whereBetween('created_at', [$f->from, $f->to]);
     }
@@ -176,7 +181,7 @@ class ReportService
     /** @return array{tech: float, operations: float, customer: float} average hours per resolved ticket */
     private function hoursByOwner(ReportFilters $f): array
     {
-        $tickets = $this->ticketsResolved($f)->with('statusHistories')->limit(1000)->get();
+        $tickets = $this->ticketsResolved($f)->with('statusHistories')->orderByDesc('id')->limit(1000)->get();
         $sum = [WorkflowOwner::Tech->value => 0, WorkflowOwner::Operations->value => 0, WorkflowOwner::Customer->value => 0];
 
         foreach ($tickets as $ticket) {
@@ -197,7 +202,7 @@ class ReportService
     /** Average minutes between a ticket being created and its first status change. */
     private function firstActionMinutes(ReportFilters $f): int
     {
-        $tickets = $this->ticketsCreated($f)->with('statusHistories')->limit(1000)->get();
+        $tickets = $this->ticketsCreated($f)->with('statusHistories')->orderByDesc('id')->limit(1000)->get();
 
         $minutes = $tickets->map(function (Ticket $t): ?float {
             $first = $t->statusHistories->skip(1)->first();
@@ -216,7 +221,7 @@ class ReportService
             ->when($f->teamId !== null, fn (Builder $q) => $q->where(fn (Builder $any) => $any
                 ->where(fn (Builder $t) => $t->where('subject_type', 'ticket')->whereIn('subject_id', Ticket::query()->where('team_id', $f->teamId)->select('id')))
                 ->orWhere(fn (Builder $t) => $t->where('subject_type', 'task')->whereIn('subject_id', Task::query()->where('team_id', $f->teamId)->select('id')))))
-            ->limit(500)->get()
+            ->orderByDesc('id')->limit(500)->get()
             ->filter(fn (ActivityLog $l): bool => ! empty($l->properties['mentions'] ?? []));
 
         if ($mentions->isEmpty()) {
