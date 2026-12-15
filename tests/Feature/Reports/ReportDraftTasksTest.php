@@ -13,7 +13,7 @@ use Tests\TestCase;
 
 /**
  * Decision 1 of the approved plan: draft tasks are not real work in the task report. The fix waits for the shared
- * "committed work" scope Karima delivers (no scope of ours), so these stay skipped until it is applied.
+ * "committed work" scope, applied in ReportService::taskBase().
  */
 class ReportDraftTasksTest extends TestCase
 {
@@ -22,7 +22,7 @@ class ReportDraftTasksTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->markTestSkipped('Waiting for the shared draft-task scope from Karima; enable after ReportService uses it.');
+        // Draft-task scope is applied in ReportService::taskBase().
     }
 
     public function test_draft_tasks_are_not_counted_as_created_overdue_or_in_the_status_distribution(): void

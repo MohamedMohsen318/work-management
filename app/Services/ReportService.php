@@ -306,6 +306,7 @@ class ReportService
     private function taskBase(ReportFilters $f): Builder
     {
         return Task::query()
+            ->where('status', '!=', TaskStatus::Draft->value)
             ->when($f->teamId !== null, fn (Builder $q) => $q->where('team_id', $f->teamId))
             ->when($f->priority, fn (Builder $q, string $v) => $q->where('priority', $v))
             ->when($f->sprintId, fn (Builder $q, int $v) => $q->where('sprint_id', $v))
