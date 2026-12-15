@@ -2,7 +2,7 @@
 آخر تحديث: 15 ديسمبر 2026
 > **تحديث الإقفال - 15 ديسمبر 2026.** آخر commit متحقَّق منه `4d07a63` على فرع `refactor/tasks`. الـ`d0591b9` المذكور تحت مش موجود في تاريخ المستودع.
 >
-> - **الاختبارات (تشغيل كامل على `4d07a63`):** `Tests: 1577, Assertions: 10338, Skipped: 2` - صفر failures، صفر incomplete، صفر risky، صفر warnings. الخرج في `suite-4d07a63.log`.
+> - **الاختبارات (تشغيل كامل على `386e3ac`):** `OK (1577 tests, 10342 assertions)` - صفر failures، صفر incomplete، صفر risky، وصفر skipped. الخرج في `suite-final.log`.
 > - **الاعتمادات:** advisory واحد (`laravel/pint` - PKSA-dsy9-9bhh-pkx6) اتصلح في `4d07a63` بترقية v1.30.4 لـv1.30.7، والفحص بعده نضيف.
 > - **Open defect:** N-01 - `notifications/show.blade.php` بيسرّب بيانات الفريق والـassignees لعميل متابع. متسجل للدورة الجاية، مش مانع للإقفال.
 > - **مفيش CI:** `.github/workflows` فاضي، فكل الأرقام محلية. التفاصيل في `docs/closure-2026-12-15.md`.
