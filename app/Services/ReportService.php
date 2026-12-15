@@ -368,7 +368,7 @@ class ReportService
     {
         $openAt = function (CarbonImmutable $moment) use ($f): Collection {
             return $this->taskBase(new ReportFilters($f->from, $f->to, $f->teamId, $f->assigneeId, null, $f->priority, null, null))
-                ->where('created_at', '<=', $moment)->where(fn ($q) => $q->whereNull('completed_at')->orWhere('completed_at', '>', $moment))->get(['sprint_id']);
+                ->openAt($moment)->get(['sprint_id']);
         };
 
         $start = $openAt($f->from);

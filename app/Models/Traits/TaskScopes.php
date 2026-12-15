@@ -31,6 +31,19 @@ trait TaskScopes
      * @param  Builder<Task>  $query
      * @return Builder<Task>
      */
+    /**
+     * The work that was open at $moment: created by then and not finished by then. Completed and Cancelled count
+     * as finished (TaskStatus::isFinished), the same rule the current counters use through scopeUnfinished().
+     *
+     * @param  Builder<Task>  $query
+     * @return Builder<Task>
+     */
+    public function scopeOpenAt(Builder $query, \Carbon\CarbonInterface $moment): Builder
+    {
+        return $query->whereNotIn('status', [TaskStatus::Completed->value, TaskStatus::Cancelled->value])
+            ->where('created_at', '<=', $moment)
+            ->where(fn ($q) => $q->whereNull('completed_at')->orWhere('completed_at', '>', $moment));
+    }
     public function scopeOverdue(Builder $query): Builder
     {
         return $query->unfinished()->whereNotNull('due_date')->whereDate('due_date', '<', now()->toDateString());

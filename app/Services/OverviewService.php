@@ -269,7 +269,7 @@ class OverviewService
 
     private function openTasksAt(CarbonInterface $moment, User $viewer): int
     {
-        return Task::query()->visibleTo($viewer)->where('tasks.status', '!=', TaskStatus::Draft->value)->where('created_at', '<=', $moment)->where(fn ($q) => $q->whereNull('completed_at')->orWhere('completed_at', '>', $moment))->count();
+        return Task::query()->visibleTo($viewer)->openAt($moment)->where('tasks.status', '!=', TaskStatus::Draft->value)->count();
     }
 
     private function overdueAt(CarbonInterface $moment, User $viewer): int
@@ -277,8 +277,8 @@ class OverviewService
         $tickets = Ticket::query()->visibleTo($viewer)->whereNotIn('tickets.status', self::NOT_COUNTED_TICKET_STATUSES)->where('created_at', '<=', $moment)->whereNotNull('due_date')->where('due_date', '<', $moment)
             ->where(fn ($q) => $q->whereNull('resolved_at')->orWhere('resolved_at', '>', $moment))->count();
 
-        $tasks = Task::query()->visibleTo($viewer)->where('tasks.status', '!=', TaskStatus::Draft->value)->where('created_at', '<=', $moment)->whereNotNull('due_date')->where('due_date', '<', $moment->toDateString())
-            ->where(fn ($q) => $q->whereNull('completed_at')->orWhere('completed_at', '>', $moment))->count();
+        $tasks = Task::query()->visibleTo($viewer)->openAt($moment)->where('tasks.status', '!=', TaskStatus::Draft->value)->whereNotNull('due_date')->where('due_date', '<', $moment->toDateString())
+            ->count();
 
         return $tickets + $tasks;
     }

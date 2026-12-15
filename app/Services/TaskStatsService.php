@@ -22,7 +22,7 @@ class TaskStatsService
         $visible = fn () => Task::query()->visibleTo($viewer);
 
         $active = $visible()->unfinished()->count();
-        $activeThen = $visible()->where('created_at', '<=', $week)->where(fn ($q) => $q->whereNull('completed_at')->orWhere('completed_at', '>', $week))->count();
+        $activeThen = $visible()->openAt($week)->count();
 
         $blocked = $visible()->where('status', TaskStatus::Blocked->value)->count();
         // Approximation (as in StatsService): tasks that were already blocked a week ago and still are.
