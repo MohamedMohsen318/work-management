@@ -7,7 +7,9 @@ use App\Http\Requests\StoreReminderRequest;
 use App\Http\Requests\StoreTaskRequest;
 use App\Http\Requests\TaskFilterRequest;
 use App\Http\Requests\UpdateTaskRequest;
+use App\Models\Sprint;
 use App\Models\Task;
+use App\Models\User;
 use App\Services\LookupService;
 use App\Services\ReminderService;
 use App\Services\TaskLookupService;
@@ -16,6 +18,7 @@ use App\Services\TaskStatsService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class TaskController extends Controller
@@ -32,12 +35,15 @@ class TaskController extends Controller
     {
         $this->authorize('viewAny', Task::class);
 
+        $user = $request->user();
+        $filters = $request->filters();
+
         return view('tasks.index', [
-            'tasks' => $this->tasks->paginate($request->user(), $request->filters()),
-            'stats' => $this->stats->for($request->user()),
-            'filters' => $request->filters(),
-            'users' => $this->taskLookups->users($request->user()),
-            'sprints' => $this->lookups->openSprints($request->user()),
+            'tasks' => $this->tasks->paginate($user, $filters),
+            'stats' => $this->stats->for($user),
+            'filters' => $filters,
+            'users' => $this->taskLookups->users($user),
+            'sprints' => $this->lookups->openSprints($user),
         ]);
     }
 
@@ -45,13 +51,15 @@ class TaskController extends Controller
     {
         $this->authorize('create', Task::class);
 
+        $user = $request->user();
+
         return view('tasks.create', [
-            'teams' => $this->taskLookups->teams($request->user()),
-            'users' => $this->taskLookups->users($request->user()),
-            'canPlan' => $request->user()->canManageProjects(),
-            'sprints' => $this->lookups->openSprints($request->user()),
+            'teams' => $this->taskLookups->teams($user),
+            'users' => $this->taskLookups->users($user),
+            'canPlan' => $user->can('plan', Task::class),
+            'sprints' => $this->lookups->openSprints($user),
             'priorities' => Priority::cases(),
-            'defaultTeam' => $request->user()->team_id,
+            'defaultTeam' => $user->team_id,
         ]);
     }
 
@@ -64,19 +72,23 @@ class TaskController extends Controller
 
     public function show(Request $request, Task $task): View
     {
+        $user = $request->user();
+
+        // Assignees are read once; the policy checks and the lookups below reuse the loaded relation.
+        $task->loadMissing('assignees');
         $this->authorize('view', $task);
 
-        $task->load(['team', 'sprint', 'assignees', 'checklistItems', 'attachments.uploader', 'links', 'comments.author', 'activities.causer', 'creator']);
+        $task->load(['team', 'sprint', 'checklistItems', 'attachments.uploader', 'links', 'comments.author', 'activities.causer', 'creator']);
 
         return view('tasks.show', [
             'task' => $task,
-            'users' => $this->taskLookups->users($request->user(), $task, $task->team_id),
-            'teams' => $this->taskLookups->teams($request->user(), $task),
-            'sprints' => $this->lookups->openSprints($request->user())->where('team_id', $task->team_id),
+            'users' => $this->taskLookups->users($user, $task, $task->team_id),
+            'teams' => $this->taskLookups->teams($user, $task),
+            'sprints' => $this->openSprintsOfTeam($user, (int) $task->team_id),
             'priorities' => Priority::cases(),
             'statuses' => [$task->status, ...$task->status->allowedTransitions()],
-            'canEdit' => $request->user()->can('update', $task),
-            'canPlan' => $request->user()->canManageProjects(),
+            'canEdit' => $user->can('update', $task),
+            'canPlan' => $user->can('plan', $task),
         ]);
     }
 
@@ -108,5 +120,16 @@ class TaskController extends Controller
         $this->reminders->create($task, $request->validated('user_ids'), Carbon::parse($request->validated('remind_at')), $request->validated('message'), $request->user());
 
         return back()->with('success', __('ui.flash.reminder_created'));
+    }
+
+    /**
+     * Sprints of one team that still accept tasks and that $viewer may see, filtered in the query.
+     * Same chain as LookupService::openSprints() plus the team (follow-up: give that method a team argument).
+     *
+     * @return Collection<int, Sprint>
+     */
+    private function openSprintsOfTeam(User $viewer, int $teamId): Collection
+    {
+        return Sprint::query()->visibleTo($viewer)->acceptingTasks()->where('team_id', $teamId)->with('team')->orderBy('start_date')->get();
     }
 }

@@ -10,7 +10,7 @@ use App\Support\Percent;
 /**
  * Header cards of the tasks list, computed ONLY over the tasks the person may see (Task::visibleTo).
  * Same numbers and shape as StatsService::tasks(), which counts every task and so would leak the existence of
- * other teams' work to members through the counters.
+ * other teams' work to members through the counters. Both read the same rule: TaskStatus::countsAsOpen().
  */
 class TaskStatsService
 {
@@ -21,7 +21,7 @@ class TaskStatsService
         $twoWeeks = now()->subDays(14);
         $visible = fn () => Task::query()->visibleTo($viewer);
 
-        $active = $visible()->unfinished()->count();
+        $active = $visible()->countsAsOpen()->count();
         $activeThen = $visible()->openAt($week)->count();
 
         $blocked = $visible()->where('status', TaskStatus::Blocked->value)->count();
@@ -34,7 +34,7 @@ class TaskStatsService
             'blocked' => $this->card($blocked, $blockedThen),
             'overdue' => $this->card(
                 $visible()->overdue()->count(),
-                $visible()->unfinished()->whereNotNull('due_date')->whereDate('due_date', '<', $week->toDateString())->where('created_at', '<=', $week)->count(),
+                $visible()->countsAsOpen()->dueBefore($week)->where('created_at', '<=', $week)->count(),
             ),
         ];
     }

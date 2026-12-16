@@ -6,6 +6,7 @@ use App\Enums\ActivityEvent;
 use App\Enums\NotificationType;
 use App\Enums\Priority;
 use App\Enums\TaskStatus;
+use App\Enums\UserRole;
 use App\Models\Task;
 use App\Models\User;
 use App\Notifications\WorkItemNotification;
@@ -30,9 +31,6 @@ class TaskEscalationService
 
     public const LEVEL_2_AFTER_DAYS = 3;
 
-    /** Statuses that can be escalated (a draft is not planned work, finished work is not late). */
-    private const ACTIVE = [TaskStatus::ToDo, TaskStatus::InProgress, TaskStatus::ReadyForReview, TaskStatus::Blocked];
-
     public function __construct(
         private readonly ActivityLogService $activity,
         private readonly NotificationService $notifications,
@@ -47,7 +45,7 @@ class TaskEscalationService
         $result['reset'] = $this->resetRecovered($today);
 
         Task::query()
-            ->whereIn('status', array_map(static fn (TaskStatus $s): string => $s->value, self::ACTIVE))
+            ->countsAsOpen() // TaskStatus::countsAsOpen(): a draft is not planned work, finished work is not late
             ->whereNotNull('due_date')
             ->whereDate('due_date', '<=', $today->copy()->subDays(self::LEVEL_1_AFTER_DAYS)->toDateString())
             ->where('escalation_level', '<', 2)
@@ -80,7 +78,7 @@ class TaskEscalationService
         return Task::query()
             ->where('escalation_level', '>', 0)
             ->where(function ($q) use ($today): void {
-                $q->whereNotIn('status', array_map(static fn (TaskStatus $s): string => $s->value, self::ACTIVE))
+                $q->whereNotIn('status', TaskStatus::valuesOf(TaskStatus::countsAsOpen()))
                     ->orWhereNull('due_date')
                     ->orWhereDate('due_date', '>', $today->copy()->subDays(self::LEVEL_1_AFTER_DAYS)->toDateString());
             })
@@ -95,7 +93,7 @@ class TaskEscalationService
         $raised = DB::transaction(function () use ($candidate, $today, &$notify): ?bool {
             $task = Task::query()->lockForUpdate()->find($candidate->getKey());
 
-            if ($task === null || ! in_array($task->status, self::ACTIVE, true) || $task->due_date === null) {
+            if ($task === null || ! $task->status->isOpen() || $task->due_date === null) {
                 return null;
             }
 
@@ -173,10 +171,24 @@ class TaskEscalationService
 
         if ($level >= 2) {
             $users = $users->merge(
-                User::query()->active()->where('team_id', $task->team_id)->get()->filter(fn (User $u): bool => $u->canManageProjects()),
+                User::query()->active()->where('team_id', $task->team_id)->whereIn('role', $this->managerRoles())->get(),
             );
         }
 
         return $users->unique('id')->values();
+    }
+
+    /**
+     * Roles that manage projects (UserRole::canManageProjects()), as column values, so the query does the filtering.
+     * The role is an enum column, not a relation, so this is a whereIn and not a whereHas.
+     *
+     * @return list<string>
+     */
+    private function managerRoles(): array
+    {
+        return array_values(array_map(
+            static fn (UserRole $role): string => $role->value,
+            array_filter(UserRole::cases(), static fn (UserRole $role): bool => $role->canManageProjects()),
+        ));
     }
 }

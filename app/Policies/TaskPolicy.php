@@ -4,9 +4,12 @@ namespace App\Policies;
 
 use App\Models\Task;
 use App\Models\User;
+use App\Services\TaskTeamGuard;
 
 class TaskPolicy
 {
+    public function __construct(private readonly TaskTeamGuard $guard) {}
+
     /** The tasks pages are internal work: clients (stakeholders) get 403 on them. */
     public function viewAny(User $user): bool
     {
@@ -30,7 +33,16 @@ class TaskPolicy
             return true;
         }
 
-        return $user->role->canWork() && ($task->created_by === $user->id || $task->assignees()->whereKey($user->id)->exists());
+        return $user->role->canWork() && $task->isOwnedBy($user);
+    }
+
+    /**
+     * Putting a task into a sprint and moving it to another team are planning decisions (same people as the backlog).
+     * Callable on the class (can('plan', Task::class), for the create form) or on one task (can('plan', $task)).
+     */
+    public function plan(User $user, ?Task $task = null): bool
+    {
+        return $this->guard->canManage($user);
     }
 
     public function complete(User $user, Task $task): bool

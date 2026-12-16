@@ -9,6 +9,7 @@ use App\Models\Traits\TaskScopes;
 use App\Models\Traits\TaskState;
 use App\Models\Traits\TaskVisibility;
 use App\Observers\TaskObserver;
+use Carbon\CarbonInterface;
 use Database\Factories\TaskFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -39,5 +40,17 @@ class Task extends Model
             'points' => 'integer',
             'completed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * The calendar day ('Y-m-d') a due date is judged against: the date part only, never the time of day.
+     * scopeOverdue, isOverdue() and the raw SQL of TaskInsightService all compare a due date with this string, so
+     * "overdue" means the same thing whether the due date is a date, a datetime or missing.
+     *
+     * Public (not private) because TaskInsightService builds raw SQL outside this class and must share the rule.
+     */
+    public static function dueDay(?CarbonInterface $moment = null): string
+    {
+        return ($moment ?? now())->toDateString();
     }
 }

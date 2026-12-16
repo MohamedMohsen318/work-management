@@ -50,14 +50,18 @@ class StatsService
         ];
     }
 
-    /** @return array<string, array{value:int, delta:?string}> */
+    /**
+     * Counts every task (no viewer), with the same rule as TaskStatsService::for(): TaskStatus::countsAsOpen().
+     *
+     * @return array<string, array{value:int, delta:?string}>
+     */
     public function tasks(): array
     {
         $week = now()->subDays(7);
         $twoWeeks = now()->subDays(14);
 
-        $active = Task::query()->unfinished()->count();
-        $activeThen = Task::query()->where('created_at', '<=', $week)->where(fn ($q) => $q->whereNull('completed_at')->orWhere('completed_at', '>', $week))->count();
+        $active = Task::query()->countsAsOpen()->count();
+        $activeThen = Task::query()->openAt($week)->count();
 
         $blocked = Task::query()->where('status', TaskStatus::Blocked->value)->count();
         // Approximation: tasks that were already blocked a week ago and still are.
@@ -67,7 +71,7 @@ class StatsService
             'active' => $this->card($active, $activeThen),
             'completed' => $this->card(Task::query()->where('completed_at', '>=', $week)->count(), Task::query()->whereBetween('completed_at', [$twoWeeks, $week])->count()),
             'blocked' => $this->card($blocked, $blockedThen),
-            'overdue' => $this->card(Task::query()->overdue()->count(), Task::query()->unfinished()->whereNotNull('due_date')->whereDate('due_date', '<', $week->toDateString())->where('created_at', '<=', $week)->count()),
+            'overdue' => $this->card(Task::query()->overdue()->count(), Task::query()->countsAsOpen()->dueBefore($week)->where('created_at', '<=', $week)->count()),
         ];
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Models\Sprint;
 use Illuminate\Foundation\Http\FormRequest;
 
 /** Destination of a stalled task: a sprint id, or an empty value for "back to the backlog". */
@@ -12,6 +13,14 @@ class MoveStalledTaskRequest extends FormRequest
     public function authorize(): bool
     {
         return $this->user()?->can('moveStalled', $this->route('task')) ?? false;
+    }
+
+    /** The sprint the task goes to, or null for "back to the backlog". The id was validated with exists:sprints,id. */
+    public function destination(): ?Sprint
+    {
+        $id = $this->validated('sprint_id');
+
+        return $id === null ? null : Sprint::query()->findOrFail($id);
     }
 
     protected function prepareForValidation(): void

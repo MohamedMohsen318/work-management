@@ -14,6 +14,7 @@ use App\Notifications\WorkItemNotification;
 use App\Services\TaskEscalationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class TaskEscalationTest extends TestCase
@@ -161,11 +162,31 @@ class TaskEscalationTest extends TestCase
 
     public function test_the_job_is_scheduled_hourly(): void
     {
+        // Found by its cron expression; the job class is proven by running the event and seeing what it queues.
         $events = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
-            ->filter(fn ($e): bool => str_contains((string) ($e->description ?? ''), 'EscalateOverdueTasks') || str_contains($e->getSummaryForDisplay(), 'EscalateOverdueTasks'));
+            ->filter(fn ($e): bool => $e->expression === '0 * * * *');
 
         $this->assertCount(1, $events);
-        $this->assertSame('0 * * * *', $events->first()->expression);
+
+        Queue::fake();
+        $events->first()->run(app());
+
+        Queue::assertPushed(EscalateOverdueTasks::class, 1);
+    }
+
+    public function test_level_two_warns_the_managers_of_the_team_but_not_a_plain_member_or_an_inactive_manager(): void
+    {
+        $member = $this->makeUser(null, $this->team);
+        $inactiveManager = $this->makeUser('projectManager', $this->team, ['is_active' => false]);
+        $otherTeamManager = $this->makeUser('projectManager');
+        $this->overdueTask(3);
+
+        $this->escalate();
+
+        Notification::assertSentTo($this->manager, WorkItemNotification::class);
+        Notification::assertNotSentTo($member, WorkItemNotification::class);
+        Notification::assertNotSentTo($inactiveManager, WorkItemNotification::class);
+        Notification::assertNotSentTo($otherTeamManager, WorkItemNotification::class);
     }
 
     public function test_the_escalation_notifications_exist_in_both_languages(): void

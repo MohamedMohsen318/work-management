@@ -63,9 +63,9 @@ class TaskStatusTransitionsTest extends TestCase
         }
     }
 
-    public function test_a_draft_counts_as_open(): void
+    public function test_a_draft_is_neither_open_nor_finished(): void
     {
-        $this->assertTrue(TaskStatus::Draft->isOpen());
+        $this->assertFalse(TaskStatus::Draft->isOpen());
         $this->assertFalse(TaskStatus::Draft->isFinished());
     }
 }

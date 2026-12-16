@@ -13,10 +13,13 @@ use Illuminate\Validation\Validator;
 
 class UpdateTaskRequest extends FormRequest
 {
-    public function authorize(): bool
+    public function authorize(TaskTeamGuard $guard): bool
     {
         $user = $this->user();
         $task = $this->route('task');
+
+        // One read of the assignees for the whole request: the policy below and after() reuse it.
+        $task?->loadMissing('assignees');
 
         if (! ($user?->can('update', $task) ?? false)) {
             return false;
@@ -24,7 +27,7 @@ class UpdateTaskRequest extends FormRequest
 
         // T-06: moving a task between sprints (or to the backlog) is for admins and project managers only, like the backlog.
         // Sending the sprint it already has is fine, so the edit form can keep submitting it.
-        if ($this->has('sprint_id') && ! $user->canManageProjects()) {
+        if ($this->has('sprint_id') && ! $user->can('plan', $task)) {
             $requested = $this->input('sprint_id') ?: null;
 
             if (($requested === null ? null : (int) $requested) !== $task->sprint_id) {
@@ -33,7 +36,7 @@ class UpdateTaskRequest extends FormRequest
         }
 
         // Moving a task to another team is for admins and project managers only. Sending the team it already has is fine.
-        if ($this->has('team_id') && ! app(TaskTeamGuard::class)->canChangeTeam($user)) {
+        if ($this->has('team_id') && ! $guard->canManage($user)) {
             return (int) $this->input('team_id') === (int) $task->team_id;
         }
 
@@ -41,9 +44,9 @@ class UpdateTaskRequest extends FormRequest
     }
 
     /** People a member adds must belong to the task's team; people already on the task are never dropped by this rule. @return list<callable> */
-    public function after(): array
+    public function after(TaskTeamGuard $guard): array
     {
-        return [function (Validator $validator): void {
+        return [function (Validator $validator) use ($guard): void {
             if (! $this->has('assignee_ids') || $validator->errors()->has('assignee_ids') || $validator->errors()->has('team_id')) {
                 return;
             }
@@ -51,11 +54,11 @@ class UpdateTaskRequest extends FormRequest
             $task = $this->route('task');
             $teamId = $this->has('team_id') ? (int) $this->input('team_id') : (int) $task->team_id;
 
-            $foreign = app(TaskTeamGuard::class)->foreignAssignees(
+            $foreign = $guard->foreignAssignees(
                 $this->user(),
                 $teamId,
                 Arr::wrap($this->input('assignee_ids')),
-                $task->assignees()->pluck('users.id')->all(),
+                $task->loadMissing('assignees')->assignees->modelKeys(),
             );
 
             if ($foreign !== []) {

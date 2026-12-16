@@ -3,14 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\MoveStalledTaskRequest;
-use App\Models\Sprint;
 use App\Models\Task;
 use App\Services\LookupService;
 use App\Services\TaskService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** "Stalled" = a blocked task that sits inside a sprint. */
+/** "Stalled" = a blocked task that sits inside a sprint (TaskStatus::isStalled()). */
 class StalledTaskController extends Controller
 {
     public function __construct(
@@ -18,20 +18,21 @@ class StalledTaskController extends Controller
         protected readonly LookupService $lookups,
     ) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorize('viewAny', Task::class);
 
+        $user = $request->user();
+
         return view('tasks.stalled', [
-            'tasks' => $this->tasks->stalled(auth()->user()),
-            'sprints' => $this->lookups->openSprints(auth()->user()),
+            'tasks' => $this->tasks->stalled($user),
+            'sprints' => $this->lookups->openSprints($user),
         ]);
     }
 
     public function move(MoveStalledTaskRequest $request, Task $task): RedirectResponse
     {
-        $sprintId = $request->validated('sprint_id');
-        $destination = $sprintId === null ? null : Sprint::query()->findOrFail($sprintId);
+        $destination = $request->destination();
 
         $moved = $this->tasks->moveStalled($task, $destination, $request->user());
 

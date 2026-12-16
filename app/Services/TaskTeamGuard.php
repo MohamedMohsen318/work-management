@@ -19,26 +19,23 @@ use App\Models\User;
  */
 class TaskTeamGuard
 {
+    /**
+     * The one "management" rule: changing a task's team, planning it into a sprint and assigning anybody are for admins
+     * and project managers. The two assert methods below differ only in the exception they throw.
+     */
+    public function canManage(User $actor): bool
+    {
+        return $actor->canManageProjects();
+    }
+
     /** May $actor create a task for, or work on a task of, team $teamId? */
     public function canUseTeam(User $actor, int $teamId): bool
     {
-        if ($actor->canManageProjects()) {
+        if ($this->canManage($actor)) {
             return true;
         }
 
         return $actor->role->canWork() && $actor->team_id !== null && $actor->team_id === $teamId;
-    }
-
-    /** Changing the team of an existing task is a management decision. */
-    public function canChangeTeam(User $actor): bool
-    {
-        return $actor->canManageProjects();
-    }
-
-    /** Putting a task into a sprint (at creation or later) is for admins and project managers only. */
-    public function canPlanSprint(User $actor): bool
-    {
-        return $actor->canManageProjects();
     }
 
     /**
@@ -51,7 +48,7 @@ class TaskTeamGuard
      */
     public function foreignAssignees(User $actor, int $teamId, array $assigneeIds, array $keepIds = []): array
     {
-        if ($actor->canManageProjects()) {
+        if ($this->canManage($actor)) {
             return [];
         }
 
@@ -76,18 +73,18 @@ class TaskTeamGuard
         }
     }
 
-    /** @throws TaskScopeException */
+    /** Changing the team of an existing task is a management decision. @throws TaskScopeException */
     public function assertCanChangeTeam(User $actor): void
     {
-        if (! $this->canChangeTeam($actor)) {
+        if (! $this->canManage($actor)) {
             throw TaskScopeException::teamChangeNotAllowed();
         }
     }
 
-    /** @throws TaskScopeException */
+    /** Putting a task into a sprint (at creation or later) is for admins and project managers only. @throws TaskScopeException */
     public function assertCanPlanSprint(User $actor): void
     {
-        if (! $this->canPlanSprint($actor)) {
+        if (! $this->canManage($actor)) {
             throw TaskScopeException::sprintForManagersOnly();
         }
     }

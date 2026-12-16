@@ -279,7 +279,7 @@ class TaskVisibilityTest extends TestCase
         $this->assertSame(1, $insights->forViewer($w->teammate)->backlogCard()['total']);
         $this->assertSame(4, $insights->forViewer($w->pm)->backlogCard()['total']);
         $this->assertSame(1, $insights->forViewer($w->teammate)->health()['total']);
-        $this->assertSame(4, $insights->forViewer(null)->health()['total']);
+        $this->assertSame(4, $insights->forViewer($w->admin)->health()['total']);
 
         $rows = $insights->forViewer($w->teammate)->workload()['rows'];
         $this->assertSame([$w->assignee->id], $rows->pluck('user_id')->all());

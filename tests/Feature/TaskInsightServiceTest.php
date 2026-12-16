@@ -22,7 +22,8 @@ class TaskInsightServiceTest extends TestCase
     {
         parent::setUp();
 
-        $this->insights = app(TaskInsightService::class);
+        // An admin sees every task, so these tests read the raw numbers; the scoping itself is TaskInsightScopeTest.
+        $this->insights = app(TaskInsightService::class)->forViewer($this->makeUser('admin'));
     }
 
     private function task(?string $due, TaskStatus $status = TaskStatus::ToDo, array $attributes = []): Task

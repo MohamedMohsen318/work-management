@@ -55,6 +55,7 @@ class TaskWidgetsTest extends TestCase
 
     public function test_the_backlog_card_component_renders_on_its_own(): void
     {
+        $this->signIn('admin');
         Task::factory()->status(TaskStatus::Draft)->create();
 
         $this->blade('<x-tasks.backlog-card />')
@@ -64,6 +65,7 @@ class TaskWidgetsTest extends TestCase
 
     public function test_the_health_card_component_reports_the_level(): void
     {
+        $this->signIn('admin');
         $this->blade('<x-tasks.health-card />')->assertSee('data-health-level="healthy"', false);
 
         Task::factory()->create(['due_date' => now()->subDays(2)->toDateString()]);
@@ -73,6 +75,7 @@ class TaskWidgetsTest extends TestCase
 
     public function test_the_health_card_mentions_long_stalled_tasks(): void
     {
+        $this->signIn('admin');
         $sprint = Sprint::factory()->active()->create();
         $task = Task::factory()->blocked()->create(['team_id' => $sprint->team_id, 'sprint_id' => $sprint->id]);
         $task->update(['blocked_at' => now()->subDays(10)]);

@@ -10,9 +10,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * The current counters and the historical ones must use one rule. scopeOpenAt is that rule: work that is finished
- * (Completed or Cancelled) is not open, whatever the current counters say through scopeUnfinished(). Draft is left
- * in, because the callers that want it out add that filter themselves.
+ * The current counters and the historical ones must use one rule. scopeOpenAt is that rule: only committed work
+ * (TaskStatus::countsAsOpen()) is open, so finished work and drafts are out, exactly as in scopeCountsAsOpen().
  */
 class TaskOpenAtScopeTest extends TestCase
 {
@@ -28,8 +27,8 @@ class TaskOpenAtScopeTest extends TestCase
         Task::factory()->status(TaskStatus::Cancelled)->create(['created_at' => now()->subDays(10)]);
         Task::factory()->status(TaskStatus::ToDo)->create(['created_at' => now()->subDays(2)]);
 
-        // Only the old To Do and the old Draft were open at $moment.
-        $this->assertSame(2, Task::query()->openAt($moment)->count());
+        // Only the old To Do was open work at $moment: a draft is not committed work.
+        $this->assertSame(1, Task::query()->openAt($moment)->count());
     }
 
     public function test_a_task_cancelled_after_the_moment_is_excluded_too(): void
