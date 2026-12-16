@@ -33,7 +33,7 @@ Copy-Item .env.example .env
 php artisan key:generate
 ```
 
-`.env.example` is in the project. `composer.json` copies it to `.env` only on `composer create-project`, so after a normal clone you copy it yourself with the command above. **Change two things in it:** `DB_CONNECTION=sqlite` is the active line and the MySQL block (`DB_HOST`, `DB_PORT`, `DB_DATABASE=WorkMangment`, `DB_USERNAME`, `DB_PASSWORD`) is commented out, so uncomment the MySQL block and comment or delete the SQLite line. It already sets `APP_NAME="Mohsen Work Management"`, `APP_ENV=local`, `APP_DEBUG=true`, `LOG_STACK=daily` and `MAIL_MAILER=log`. Section 3 explains each key.
+After a normal clone, copy `.env.example` to `.env`. The example already activates MySQL and sets `DB_DATABASE=WorkMangment`. Update the connection values for your machine.
 
 Create the application database (name as given by the project owner, spelled exactly like this) and the test database:
 
@@ -42,7 +42,7 @@ CREATE DATABASE WorkMangment CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE DATABASE mohsen_test  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-`WorkMangment` is spelled exactly like that in `.env.example` (the commented `DB_DATABASE=WorkMangment` line). Use the same spelling in `.env` and in the `CREATE DATABASE` statement, or change all three together. The project owner has confirmed that this spelling is intended, so do not "correct" it.
+The name `WorkMangment` is intentional. Use the same name in `.env` and your database creation command.
 
 Edit `.env` (section 3), then:
 
@@ -61,17 +61,18 @@ Defaults below are the ones in `config/*.php`. Anything not listed keeps the Lar
 |---|---|---|
 | `APP_NAME` | `Laravel` | Shown in the page `<title>` and used as the session cookie / cache prefix. Set it to `Mohsen Work Management`. |
 | `APP_ENV` | `production` | Use `local` on a developer machine. |
-| `APP_DEBUG` | `false` | `true` only locally. |
-| `APP_URL` | `http://localhost` | |
+| `APP_DEBUG` | `true` | Local only; turn it off on a server. |
+| `APP_URL` | `http://localhost:8000` | Use HTTPS on a server. |
 | `APP_KEY` | — | Created by `php artisan key:generate`. |
 | `APP_TIMEZONE` | `UTC` | The achievement report displays times in `Africa/Cairo` regardless. |
 | `APP_LOCALE` / `APP_FALLBACK_LOCALE` | `ar` / `en` | Available languages: `ar`, `en`. A user's saved language wins, then the session choice, then `APP_LOCALE`. |
-| `DB_CONNECTION` | **`sqlite`** | **Set to `mysql`.** If it is missing, the app silently tries SQLite. |
+| `DB_CONNECTION` | `mysql` | Set the connection values for your MySQL instance. |
 | `DB_HOST`, `DB_PORT` | `127.0.0.1`, `3306` | |
-| `DB_DATABASE` | `laravel` | Set to your application database. |
+| `DB_DATABASE` | `WorkMangment` | Local application database name. |
 | `DB_USERNAME`, `DB_PASSWORD` | `root`, empty | |
 | `QUEUE_CONNECTION` | `database` | Needs a running queue worker (section 5). |
 | `SESSION_DRIVER` | `database` | Uses the `sessions` table. |
+| `SESSION_SECURE_COOKIE` | unset | HTTPS-only outside `APP_ENV=local` unless explicitly overridden. |
 | `CACHE_STORE` | `database` | Uses the `cache` table; the scheduler's `onOneServer()` relies on cache locks. |
 | `MAIL_MAILER` | `log` | Mail is written to the log until you configure SMTP (`MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`). |
 | `LOG_CHANNEL`, `LOG_LEVEL` | `stack`, `debug` | A second `domain` channel writes `storage/logs/domain-YYYY-MM-DD.log` (a daily file) (`LOG_DOMAIN_LEVEL`, `LOG_DOMAIN_DAYS`; default `info`, 30 days). |
@@ -148,16 +149,15 @@ Rules for the test database:
 - Run `php artisan config:clear` if a cached config makes the tests hit the wrong database (`composer test` does it for you).
 - The suite needs these folders to exist: `storage/framework/views`, `storage/framework/cache/data`, `storage/framework/sessions`, `storage/logs` and `bootstrap/cache`. Git does not keep empty folders, so a fresh clone can lack `storage/framework/views`, and the run then stops with **"Please provide a valid cache path"**. Create them with the command in section 13, step 4.
 
-`composer analyse` cannot run: the repository has no PHPStan config (no `phpstan.neon` or `phpstan.neon.dist`). By the project owner's decision, do not add one and do not run it.
+`composer analyse` runs PHPStan/Larastan using `phpstan.neon`.
 
 ## 7. Demo data
 
 `php artisan db:seed` runs `TeamSeeder`, `UserSeeder`, `SprintSeeder`, `TaskSeeder`, `TicketSeeder`, `NotificationSeeder`.
 
-- It creates 16 demo users. **Every password is `password`** (`database/seeders/UserSeeder.php`).
-- Example logins: `admin@workmangment.test` (admin), `pm@workmangment.test` (project manager), `maria@workmangment.test` (team member), `lama@workmangment.test` (stakeholder). The login page prints the admin demo hint.
-- The demo emails still use the old `workmangment.test` domain; renaming them is outside the docs area.
-- **Never run the seeders on a real server.** They create admin and manager accounts with a known password.
+- `UserSeeder` creates 16 local demo accounts on `workmangment.test`. For local testing with both public demo flags off, set a private `SEED_PASSWORD` in `.env` before seeding; if unset, the seeder generates random passwords. The administrator is never included in the public demo roster. Do not seed production data with these demo seeders.
+- The local admin account is `admin@workmangment.test`; it is never shown on the public demo login page.
+- `workmangment.test` is the approved demo domain (the spelling is intentional, like the database name `WorkMangment`).
 
 ## 8. Files, uploads and data locations
 
@@ -168,17 +168,17 @@ Rules for the test database:
 | Sessions, cache, queue, failed jobs | MySQL tables `sessions`, `cache`, `jobs`, `failed_jobs` |
 
 - Attachments are never publicly served; `AttachmentController` checks permission and streams the file, so **`php artisan storage:link` is not required** for them.
-- Upload limits (`StoreAttachmentRequest`, `StoreTicketRequest`): at most 10 files per upload request, 50 MB each, types `pdf, png, jpg, jpeg, gif, docx, doc, xlsx, csv, txt, zip, log`. For a **task** there is also a cumulative limit: at most 10 files and 50 MB in total per task, existing plus new (`TaskAttachmentGuard`).
+- Upload limits (`StoreAttachmentRequest`, `StoreTicketRequest`): at most 10 files per upload request, 50 MB each, types `pdf, png, jpg, jpeg, gif, docx, doc, xlsx, csv, txt, zip, log`. For a **task** and for a **ticket** there is also a cumulative limit: at most 10 files and 50 MB in total per item, existing plus new (`TaskAttachmentGuard`, `TicketAttachmentGuard`).
 - PHP's own `upload_max_filesize` and `post_max_size` in `php.ini` must be at least as large, or large uploads fail before Laravel sees them.
 - Back up the MySQL database and `storage/app/attachments` together.
 
 ## 9. Features that behave differently from what you might expect
 
-- **Reports:** the CSV export of tickets (`reports/tickets/export`, UTF-8 with BOM so Excel opens Arabic) is in `routes/web.php`. The PDF and XLSX exports are in `routes/reports-export.php`: `reports/tickets/export/{pdf|xlsx}` (route `reports.tickets.export.file`) and `reports/achievement/{user}/{pdf|xlsx}?days=7|30` (route `reports.achievement.export`). Limits: a ticket export is refused above 500 tickets for PDF and 2000 for XLSX (`TicketExporter`); an achievement report is refused above 2000 rows (`AchievementReport::MAX_ROWS`). Every export is recorded in the `report_exports` table. If `routes/reports-export.php` is not loaded, the PDF and XLSX buttons disappear (the views check `Route::has`).
-- **Route files:** `bootstrap/app.php` registers `routes/web.php` and `routes/console.php`, and in its `then` callback loads three more files inside the `web` middleware group: `routes/reports-export.php`, `routes/tasks.php` (which also loads `routes/tasks/*.php` and `routes/tickets.php`, and that one `routes/tickets/*.php`) and `routes/components.php`. A file that is not loaded gives 404 for its pages.
-- **Registration** at `/register` is open and creates a `team_member`. Make the first admin with the seeders (local) or by setting `users.role` to `admin` directly in the database.
-- **Public ticket links** (`/s/{token}`) are secrets with no login. See the [README](README.en.md) for exactly what the page exposes.
-- **Passwords:** minimum 8 characters in non-production; in production at least 10, mixed case, with numbers, and not found in known breaches (`AppServiceProvider`).
+- **Reports:** the CSV export of tickets (`reports/tickets/export`, UTF-8 with BOM so Excel opens Arabic) is in `routes/web.php`. The PDF and XLSX exports are in `routes/reports-export.php`: `reports/tickets/export/{pdf|xlsx}` (route `reports.tickets.export.file`) and `reports/achievement/{user}/{pdf|xlsx}?days=7|30` (route `reports.achievement.export`). Limits: a ticket export is refused above 500 tickets for PDF and 2000 for XLSX (`ExportLimits`); an achievement report is refused above 2000 rows (`ExportLimits`). If `routes/reports-export.php` is not loaded, the PDF and XLSX buttons disappear (the views check `Route::has`).
+- **Route files:** `bootstrap/app.php` registers `routes/web.php` and `routes/console.php` and loads five files directly under `web`: `routes/reports-export.php`, `routes/tasks.php`, `routes/tickets.php`, `routes/components.php` and `routes/client-accounts.php`. The tasks and tickets files load their own area-specific route files.
+- **Registration is closed** (decision D-2): `/register` returns 404. An admin creates client accounts at `/admin/clients/create` (`ClientAccountService`). Make the first admin with the seeders (local) or by setting `users.role` to `admin` directly in the database.
+- **Public ticket links** (`/s/{token}`) are secrets with no login. See the [README](../README.md) for exactly what the page exposes.
+- **Passwords:** minimum 8 characters in non-production; in production at least 10, mixed case, with numbers, and not found in known breaches (`PasswordRulesServiceProvider`).
 
 ## 10. Windows troubleshooting
 
@@ -202,7 +202,7 @@ Reset local data only (it deletes every table): `php artisan migrate:fresh --see
 
 These could not be checked from the code in the snapshot:
 
-1. `composer analyse` cannot run because the repository has no PHPStan config (no `phpstan.neon` or `phpstan.neon.dist`). Decision of the project owner: do not add one and do not run `composer analyse`.
+1. Check your local PHP extensions before setting up.
 2. Which PHP extensions you must switch on in `php.ini` depends on your PHP build; run `composer check-platform-reqs` on your machine.
 3. The snapshot has no `vendor/` folder and no MySQL server was available, so nothing in this guide was run.
 4. No Linux server exists yet, so section 12 is an outline, not a tested procedure.
@@ -236,12 +236,12 @@ New-Item -ItemType Directory -Force `
 ```
 
 5. **Create `.env` and the key.** `Copy-Item .env.example .env`, then `php artisan key:generate`.
-6. **Edit `.env`.** Switch `DB_CONNECTION` to `mysql` and uncomment the MySQL block (`DB_DATABASE=WorkMangment`, the spelling is correct); set `APP_URL` and the mail settings. On a server also `APP_ENV=production` and `APP_DEBUG=false`.
+6. **Edit `.env`.** Set the MySQL connection values and the application URL. On the server use `APP_ENV=production`, `APP_DEBUG=false`, HTTPS and real SMTP settings.
 7. **Create the databases** (section 2): `WorkMangment`, and `mohsen_test` only on a machine that runs the tests.
 8. **Migrate.** `php artisan migrate` (on a server: `php artisan migrate --force`).
 9. **Seed demo data on a developer PC only.** `php artisan db:seed`. Never on a server. The seeded demo accounts are the only way to log in on a fresh developer database; the code has no console command that creates a first admin, so how the first real admin is created on a server is **⚠ Needs confirmation**.
 10. **Build the front-end.** `npm ci` (the project has `package-lock.json`), then `npm run build`. `public/build` is already in the project; rebuild after any change under `resources/`.
 11. **Start the background work.** `php artisan queue:work` and the scheduler (`php artisan schedule:work` locally, or cron every minute running `php artisan schedule:run` on a server). See section 5.
-12. **Check it.** Open the application and log in. On a developer PC run `php vendor\bin\phpunit` (it should end with 0 failures; see "Current state" in the README). Look at `storage/logs/` for new errors.
+12. **Check it.** Open the application and log in. On a developer PC run `php vendor\bin\phpunit` (it should end with 0 failures; see "Tests" in the [README](../README.md)). Look at `storage/logs/` for new errors.
 
 `php artisan storage:link` is not required; attachments are served through the application (section 8). Before making a repository public, go through the [publishing checklist](publishing-checklist.md).

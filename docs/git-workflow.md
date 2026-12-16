@@ -36,7 +36,7 @@ git push origin main
 
 Why these choices:
 
-- **Name the files in `git add`.** Each person owns one area and nobody edits another's files (`docs/team/README.md`). `git add .` also picks up leftovers that must not be committed (section 5).
+- **Name the files in `git add`.** Each person owns one area and nobody edits another's files. `git add .` also picks up leftovers that must not be committed (section 5).
 - **Check `git diff --staged --name-only` before committing.** It must not list `routes/web.php`, `bootstrap/app.php`, `app/Providers/AppServiceProvider.php` or the shared `lang/` files, which are off limits to everyone but the supervisor.
 - **Pull again right before pushing**, then run the tests, so you do not push something that breaks on top of other people's work.
 - The message format `<area>: <what and why>` (for example `docs: sync README with the export routes`) is a suggestion, not a team rule (**⚠ Needs confirmation**).
@@ -69,7 +69,7 @@ Edit scripts (`apply-<item>.ps1`) change existing files. Run it with `-DryRun` f
 | `*.bak`, `_bak/`, `_reference/` | leftovers that must be removed before publishing ([publishing checklist](publishing-checklist.md)) |
 | `storage/logs/*.log`, `.idea/`, `storage/framework/cache/mpdf/` | machine-local files |
 
-`.gitignore` currently has only four entries: `/vendor`, `/node_modules`, `/.env`, `/.phpunit.result.cache`. Everything else in the table above is **not** ignored, so it is up to you to leave it out of `git add`. Check what Git sees with `git status` and, to confirm a file is not tracked, `git ls-files .env` (it prints nothing).
+`.gitignore` ignores `/vendor`, `/node_modules`, `/.env`, `/.phpunit.result.cache`, `*.zip`, `apply-*.ps1`, `DELIVERY-*.md`, `suite*.log`, `/_bak`, `/_reference` and a few more (two entries are duplicated: see [repo-cleanup.md](repo-cleanup.md)). `*.bak` files and `backup-*` folders are **not** ignored, so leave them out of `git add`. Check what Git sees with `git status` and, to confirm a file is not tracked, `git ls-files .env` (it prints nothing).
 
 ## 6. Undo and inspect
 
@@ -83,4 +83,4 @@ git revert <commit>                  # undo a pushed commit with a new commit
 
 ## 7. Empty folders
 
-Git does not store empty folders. A fresh clone may therefore lack `storage/framework/views` and the test suite then stops with *Please provide a valid cache path*. The fix is in section 13 of the operations guide and in "Current state" in the [README](README.en.md).
+Git does not store empty folders. A fresh clone may therefore lack `storage/framework/views` and the test suite then stops with *Please provide a valid cache path*. The fix is in section 13 of the operations guide and in "Tests" in the [README](../README.md).

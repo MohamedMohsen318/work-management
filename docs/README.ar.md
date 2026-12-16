@@ -1,218 +1,165 @@
 # Mohsen Work Management
 
-الشعار: **M.M.G.** · الوصف المختصر: *إدارة العمل*
+تذاكر ومهام وـ Backlog وسبرنتات لفرق التقنية والعمليات، مع تقارير أداء وإشعارات وأدوار وواجهة كاملة بالعربية والإنجليزية (تدعم RTL). يستطيع العميل متابعة تذكرة واحدة من رابط دون تسجيل دخول. الشعار: **M.M.G.**
 
-تطبيق Laravel 12 (واجهات Blade) لإدارة **التذاكر والمهام والسبرنتات** للفرق الفنية وفرق العمليات. فيه صفحة عامة يتابع منها العميل تذكرة واحدة عبر رابط، دون تسجيل دخول.
+النسخة الإنجليزية: [../README.md](../README.md). التوثيق مبني على اللقطة الأصلية مع مراجعة فرع `refactor/tasks` عند `2fd4251` وسجل تغييرات المهام والتقارير اللاحقة.
 
-النسخة الإنجليزية (الأصل): [README.en.md](README.en.md). كل ما يلي مكتوب من كود المشروع، وما لم يمكن تأكيده من الكود موسوم بعبارة **⚠ يحتاج تأكيد**.
+## لقطات الشاشة
 
-## نظرة سريعة
+لا توجد لقطات شاشة في المستودع بعد، لأن التطبيق لم يُشغَّل لالتقاطها. لإضافتها: شغّل بيانات التجربة (أدناه)، وادخل بحساب `admin@workmangment.test`، والتقط صفحة النظرة العامة وصفحة تذكرة وصفحة سبرنت وتقريرًا وصفحة التذكرة العامة (`/s/{token}`).
 
-| | |
+## التقنيات
+
+من `composer.json` (النسخة المطلوبة ثم المقفولة في `composer.lock`):
+
+| المكوّن | النسخة |
 |---|---|
-| الإطار | Laravel 12 (`composer.json` يشترط `^12.74`؛ و12.77.0 في `composer.lock`) |
-| PHP | `^8.2` |
-| قاعدة البيانات | MySQL (قرار الفريق). ملف `config/database.php` يرجع إلى SQLite إذا لم يُضبط `DB_CONNECTION`، فاضبطه صراحة. التفاصيل في [دليل التشغيل](operations-guide.ar.md) |
-| الاختبارات | PHPUnit على قاعدة MySQL باسم `mohsen_test` |
-| لغات الواجهة | العربية (الافتراضية، من اليمين لليسار) والإنجليزية |
-| الواجهة الأمامية | Blade مع Alpine.js وأيقونات Lucide ومحرر TipTap وTailwind CSS، وتُبنى بـ Vite |
-| PDF وExcel | `mpdf/mpdf` و`openspout/openspout` |
-| تنقية HTML | `symfony/html-sanitizer` |
+| PHP | `^8.2` (تشغيلات الاختبار المسجّلة على PHP 8.2.12) |
+| Laravel | `^12.74`، المقفولة 12.77.0 |
+| `mpdf/mpdf` (PDF) | `^8.3`، المقفولة v8.3.2 |
+| `openspout/openspout` (XLSX) | `^4.28`، المقفولة v4.28.5 |
+| `symfony/html-sanitizer` (النص المنسّق) | `^7.4`، المقفولة v7.4.25 |
+| للتطوير: PHPUnit وPint | `^11.0` (11.5.58)، `^1.13` (v1.30.7) |
+| الواجهة (`package.json`) | Vite `^5.4` وTailwind CSS `^3.4` وAlpine.js `^3.14` وChart.js `^4.4` وLucide `^0.441` وTipTap `^3.35` |
 
-## ماذا يفعل النظام
+صفحات Blade تُرسم على الخادم، بلا API منفصل. لم تُجرَّب PHP 8.4.
 
-- **التذاكر:** نوعان (فنية، عمليات)، أولوية، فريق، تصنيف، حقل نصي حر للعميل/الشركة، المسؤولون والمتابعون، التعليقات، المرفقات، الروابط، التذكيرات، سجل الحالات، والحل (النتيجة مع الملخص). يمكن أن تكون التذكرة **مسودة** (خاصة بمنشئها حتى تُنشر) أو **مؤرشفة** (تذكرة محلولة وُضعت جانباً ويمكن إعادتها إلى مفتوحة). مكوّن عدّاد الموعد النهائي يعرض الوقت المتبقي، وصفحة **توزيع التذاكر** (`/ticket-workload`) تعرض التذاكر المفتوحة وكارت الصحة وجدولاً لكل شخص.
-- **المهام:** مع قائمة مهام فرعية (checklist) ومسؤولين وتعليقات ومرفقات وروابط وتذكيرات، وإجراء "إكمال". يمكن أن تكون المهمة **مسودة**، ولها **نقاط**، وتُصعَّد تلقائياً عند التأخر (مهمة مجدولة كل ساعة)، وتقبل 10 مرفقات و50 ميجابايت إجمالاً كحد أقصى. صفحة **توزيع المهام** (`/task-workload`) تعرض كارتي الـ Backlog والصحة وجدولاً لكل شخص؛ وصفحة **المهام المتوقفة** (`/stalled-tasks`) تعرض المهام المتوقفة داخل سبرنت، ويستطيع المدير أو مدير المشروع نقل المهمة إلى سبرنت آخر أو إرجاعها إلى الـ Backlog.
-- **الـ Backlog والسبرنتات:** نقل المهام بين الـ Backlog والسبرنت (حتى 200 مهمة في المرة)، وتفعيل السبرنت أو إكماله أو إلغاؤه. للفريق الواحد سبرنت نشط واحد فقط (قيد فريد على `sprints.active_team_id`).
-- **التقارير:** شاشات أداء التذاكر والمهام والسبرنتات؛ وتصدير التذاكر بصيغ CSV وPDF (حتى 500 تذكرة) وXLSX (حتى 2000)؛ وتقرير إنجاز لكل مستخدم بصيغتي PDF وXLSX لآخر 7 أو 30 يوماً.
-- **الإشعارات:** إشعارات داخل النظام يُنشئها مستمع (listener) عبر الطابور، ورسالة ترحيب بالبريد عبر الطابور، وتذكيرات يرسلها المجدوِل (scheduler).
-- **البحث** و**الملف الشخصي** (ومنه لغة المستخدم).
-- **صفحة المستخدمون:** للمدير فقط.
-- **معرض المكوّنات:** للمدير فقط (`/components`): مكوّنات Blade المشتركة الستة عشر مع كود الاستخدام والحالات الفارغة وبيانات تجريبية.
-- **صفحة التذكرة العامة:** انظر القسم التالي.
+## المتطلبات
 
-### الأدوار
+- **PHP 8.2 أو أحدث** مع الامتدادات التي تطلبها الحزم المقفولة: `ctype` و`dom` و`fileinfo` و`filter` و`gd` (لـ mPDF) و`hash` و`iconv` و`json` و`libxml` و`mbstring` و`openssl` و`pcre` و`session` و`tokenizer` و`xmlreader` و`xmlwriter` و`zip` (لـ OpenSpout) و`zlib`؛ و`pdo_mysql`؛ و`intl` الذي تحتاجه `Number::fileSize` في Laravel لعرض أحجام المرفقات (`Attachment::humanSize`) ولم يُصرَّح به في `composer.json` بعد. شغّل `composer check-platform-reqs` على جهازك.
+- **MySQL** بترميز utf8mb4 للتطبيق والاختبارات. `.env.example` مضبوط على MySQL.
+- **Composer 2** و**Node.js مع npm** (لبناء الأصول).
 
-| الدور (`users.role`) | التسمية العربية (`lang/ar/enums.php`) | الصلاحية |
-|---|---|---|
-| `admin` | مدير النظام | كل شيء، ومنه صفحة المستخدمون |
-| `project_manager` | مدير مشروع | العمل على العناصر، وإدارة الـ Backlog والسبرنتات |
-| `team_member` | عضو فريق | إنشاء العناصر وتعديلها |
-| `stakeholder` | جهة معنية (قراءة فقط) | قراءة فقط |
+## التثبيت
 
-التسجيل العام مغلق (القرار D-2): لا يوجد مسار `/register` والمسار يجيب 404. ينشئ الأدمن حساب العميل (`stakeholder`) من `/admin/clients/create` (للأدمن فقط، ولم أجد رابطاً له في الواجهة). **⚠ يحتاج تأكيد:** كيف تُنشأ حسابات الأدوار الأخرى؛ فصفحة المستخدمين (`/users`) تعرض الحسابات وتعدّلها فقط، ولم أجد شاشة إنشاء لها في الكود.
-
-### الحالات
-
-| العنصر | القيم |
-|---|---|
-| حالة التذكرة | `open` مفتوحة، `in_progress` قيد التنفيذ، `waiting_for_operations` بانتظار العمليات، `waiting_for_customer_response` بانتظار رد العميل، `on_hold` معلّقة، `reopened` أُعيد فتحها، `resolved` تم الحل، ومعها `draft` مسودة و`archived` مؤرشفة |
-| حالة المهمة | `draft` مسودة، `to_do` للتنفيذ، `in_progress` قيد التنفيذ، `ready_for_review` جاهزة للمراجعة، `blocked` متوقفة، `completed` مكتملة، `cancelled` ملغاة |
-| حالة السبرنت | `planned` مخطط، `active` نشط، `completed` مكتمل، `cancelled` ملغى |
-| الأولوية | `critical` حرجة، `high` عالية، `medium` متوسطة، `low` منخفضة |
-| نتيجة الحل | `fixed` تم الإصلاح، `wont_fix` لن يتم الإصلاح، `duplicate` مكررة |
-
-التذكرة التي تم حلها لا تنتقل إلا إلى `reopened` أو `archived`، والتذكرة `draft` أو `archived` لا تنتقل إلا إلى `open`. والحل يحفظ دائماً النتيجة والملخص (`TicketService::resolve()`). جدول الانتقالات الكامل في `TicketStatus::allowedTransitions()` داخل `app/Enums/TicketStatus.php`.
-
-## الصفحات
-
-| المسار | اسم الراوت | لمن |
-|---|---|---|
-| `/login` و`/forgot-password` و`/reset-password/{token}` | `login` و`password.request` و`password.reset` | الزوار |
-| `/register` | لا يوجد (أُزيل بالقرار D-2) | يجيب 404 |
-| `/s/{token}` | `public-ticket` | كل من معه الرابط |
-| `/` | `overview` | المستخدمون المسجّلون |
-| `/search` و`/profile` | `search` و`profile.edit` | المستخدمون المسجّلون |
-| `/tickets` و`/tickets/create` و`/tickets/{ticket}` | `tickets.*` | المستخدمون المسجّلون |
-| `/ticket-workload` | `tickets.workload` | المستخدمون المسجّلون (له زر في قائمة التذاكر) |
-| `/tasks` و`/tasks/create` و`/tasks/{task}` | `tasks.*` | المستخدمون المسجّلون |
-| `/task-workload` | `tasks.workload` | المستخدمون المسجّلون (لا رابط له في الواجهة بعد) |
-| `/stalled-tasks` | `tasks.stalled.index` | المستخدمون المسجّلون للعرض؛ ونقل المهمة يحتاج مديراً أو مدير مشروع (`TaskPolicy::moveStalled`)؛ لا رابط له في الواجهة بعد |
-| `/backlog` | `backlog.index` | المستخدمون المسجّلون |
-| `/sprints` و`/sprints/create` و`/sprints/{sprint}` و`/sprints/{sprint}/edit` | `sprints.*` | المستخدمون المسجّلون |
-| `/reports/tickets` و`/reports/tasks` و`/reports/sprints` | `reports.tickets` و`reports.tasks` و`reports.sprints` | المستخدمون المسجّلون |
-| `/reports/tickets/export` | `reports.tickets.export` (CSV) | المستخدمون المسجّلون |
-| `/reports/tickets/export/{pdf\|xlsx}` | `reports.tickets.export.file` | المستخدمون المسجّلون |
-| `/reports/achievement/{user}/{pdf\|xlsx}` | `reports.achievement.export` | صاحب التقرير أو المدير (`UserPolicy::viewAchievement`) |
-| `/notifications` | `notifications.index` | المستخدمون المسجّلون |
-| `/users` | `users.index` | المدير فقط |
-| `/admin/clients/create` | `admin.clients.create` و`admin.clients.store` | المدير فقط (لا رابط له في الواجهة بعد) |
-| `/components` | `components.index` | المدير فقط (لا رابط له في الواجهة بعد) |
-| `/up` | فحص الصحة | الجميع |
-
-ملفات المسارات: يسجّل Laravel الملف `routes/web.php`، ويحمّل `bootstrap/app.php` أربعة ملفات أخرى داخل مجموعة الـ middleware المسماة `web`: `routes/reports-export.php` و`routes/tasks.php` (وهو يحمّل أيضاً `routes/tasks/*.php` و`routes/tickets.php`، وذاك يحمّل `routes/tickets/*.php`) و`routes/components.php` و`routes/client-accounts.php`. والمجدوِل في `routes/console.php`.
-
-## صفحة التذكرة العامة
-
-- الرابط: `GET /s/{token}`، اسم المسار `public-ticket`، بلا تسجيل دخول، مع `throttle:30,1`.
-- الـ token مكوّن من 48 حرفاً ورقماً بالضبط، وليس رقم التذكرة المرجعي أبداً.
-- للرابط تاريخ انتهاء اختياري (يصلح حتى نهاية ذلك اليوم) ولغة. الرابط المجهول أو الملغى أو المنتهي أو الخاص بتذكرة محذوفة يعطي نفس الخطأ 404.
-- تعرض الصفحة قائمة ثابتة فقط: الرقم المرجعي، العنوان، الوصف، الحالة، الأولوية، تواريخ الإنشاء والتحديث والهدف، الحل (عند الحل) وتاريخ انتهاء الرابط. البيانات الداخلية (العميل، الفريق، التصنيف، الأشخاص، التعليقات، النشاط، المرفقات، الروابط، المهام، التذكيرات) لا تُرسل أبداً. المصدر: `TicketShareService::publicView()`.
-- الاستجابة تحمل ترويسات `noindex` و`no-store` و`no-referrer`.
-- تعامل مع الروابط كأسرار: من يملك الرابط يقرأ تلك التذكرة.
-
-## الحالة الحالية
-
-لقطة 12 ديسمبر 2026 (commit `d0591b9`). الأرقام من تشغيلات الفريق نفسه؛ ولم تشغّل منطقة التوثيق الاختبارات.
-
-| | |
-|---|---|
-| Laravel | 12.77.0 (من `composer.lock`؛ و`composer.json` يشترط `^12.74`) |
-| الاختبارات | 1349 اختباراً، صفر failures، و41 incomplete، وصفر risky. عدد الـ assertions في هذا التشغيل لم يصلني فلا يُذكر (**معلّق**) |
-| Incomplete | عناصر مؤجلة لعمل التذاكر الذي لم يُبنَ بعد (T-01 إلى T-04 وحدود رفع ملفات التذاكر؛ انظر `docs/qa/incomplete-triage.md`) وليست فشلاً. هذا التوزيع مستنتج وليس من خرج التشغيل |
-| Risky | لا شيء في آخر تشغيل |
-
-شغّل كل الاختبارات من جذر المشروع:
-
-```powershell
-php vendor\bin\phpunit
-```
-
-تحتاج قاعدة MySQL باسم `mohsen_test` (انظر "تشغيل الاختبارات" أدناه) وهذه المجلدات، ويجب أن توجد قبل أول تشغيل:
-
-```powershell
-New-Item -ItemType Directory -Force `
-    storage\framework\views, storage\framework\cache\data, storage\framework\sessions, `
-    storage\logs, bootstrap\cache | Out-Null
-```
-
-Git لا يخزّن المجلدات الفارغة، والمجلد `storage/framework/views` فارغ في المشروع (لا يحوي ملف حجز)، فلا يوجد في أي نسخة مستنسخة حديثاً. وبدونه تتوقف كل صفحة تعرض Blade view برسالة **"Please provide a valid cache path"** وتفشل اختبارات HTTP. إنشاء المجلدات آمن حتى لو كُرّر.
-
-### الوصول والصلاحيات
-
-- **التسجيل مغلق** (القرار D-2، مبني): أُزيل مسارا `/register` وحُذف `RegisterController` والمسار يجيب 404. ينشئ الأدمن حساب العميل من `/admin/clients/create`. **⚠ يحتاج تأكيد:** كيف تُنشأ حسابات الأدوار الأخرى (انظر الأدوار).
-- **طبقات النطاق.** `Task::visibleTo` و`Sprint::visibleTo` تطبّقان قاعدة واحدة على كل قائمة وعدّاد وبحث: الأدمن ومدير المشروع يرون كل شيء؛ وعضو الفريق يرى عناصر فريقه وما أنشأه (والمهام أيضاً ما أُسند إليه)؛ والعميل (stakeholder) لا يرى شيئاً. خارج النطاق تجيب الصفحة 404، ويحصل العميل على 403 في صفحات السبرنتات (`SprintPolicy`). وتستخدمهما `LookupService` و`OverviewService` و`SearchService` للمهام والسبرنتات؛ أما جزء التذاكر في `OverviewService` ومجموعة التذاكر في `SearchService` فبلا نطاق بعد.
-- **التذاكر: لا طبقة نطاق بعد.** `TicketPolicy` تخفي المسودة عن الجميع عدا منشئها والأدمن ومدير المشروع، وهذا كل شيء. `Ticket::visibleTo` غير موجود (لم يُحفظ في أي commit). البنود T-01 إلى T-04 (نطاق التذاكر، قيود العميل، مشاركة الرابط، المتابعة) لم تُبنَ، وأمل تبنيها الآن (**معلّق**). إلى أن تصل، تبقى التذاكر ظاهرة لكل مستخدم مسجّل عدا المسودات.
-
-## بدء سريع (Windows وPowerShell)
-
-التفاصيل الكاملة وحل المشاكل وملاحظات Linux في [دليل التشغيل](operations-guide.ar.md). باختصار:
-
-```powershell
+```bash
 composer install
-Copy-Item .env.example .env
+cp .env.example .env
 php artisan key:generate
-# عدّل .env: DB_CONNECTION=mysql وقيم DB_*، ثم أنشئ قاعدة البيانات
-php artisan migrate
-php artisan db:seed        # بيانات تجريبية، للاستخدام المحلي فقط
-php artisan serve
 ```
 
-الصفحات تحمّل الأصول عبر `@vite`، فلا بد من بناء الواجهة الأمامية أو تشغيل Vite أيضاً (انظر دليل التشغيل).
+في Windows PowerShell: `Copy-Item .env.example .env`. يجب أن تكون المجلدات `storage/framework/views` و`storage/framework/cache/data` و`storage/framework/sessions` و`storage/logs` و`bootstrap/cache` موجودة؛ اللقطة فيها هذه المجلدات، أما النسخة المستنسخة حديثًا فقد لا تحتويها (الخطأ: "Please provide a valid cache path").
 
-## تشغيل الاختبارات
+### البيئة
 
-```powershell
-php vendor\bin\phpunit
-```
+`.env.example` يشرح كل مفتاح. المفاتيح التي تُضبط:
 
-يوجّه `phpunit.xml` الاختبارات إلى قاعدة MySQL باسم `mohsen_test` (`DB_CONNECTION=mysql` و`DB_DATABASE=mohsen_test`). يجب أن تكون القاعدة موجودة، والاختبارات تمسح محتواها، فلا توجّهها أبداً إلى بيانات حقيقية.
-
-## هيكل المشروع
-
-| المسار | المحتوى |
+| المفتاح | ملاحظات |
 |---|---|
-| `app/Enums` | الأدوار والحالات والأولويات وقواعدها |
-| `app/Http/Controllers` و`Requests` و`Middleware` | طبقة الويب (`EnsureRole` و`EnsureUserIsActive` و`SetLocale` و`LogRequestContext`) |
-| `app/Services` | منطق العمل (مثل `TicketService` و`TaskService` و`SprintService` و`BacklogService` و`TicketShareService` و`AttachmentService` و`ReportService`) |
-| `app/Services/Reports` | بيانات تقرير الإنجاز ومصدّرا PDF وXLSX |
-| `app/Jobs` و`app/Listeners` و`app/Mail` | المهام المؤجلة، مستمع الإشعارات، بريد الترحيب |
-| `database/migrations` و`seeders` و`factories` | المخطط والبيانات التجريبية |
-| `lang/ar` و`lang/en` | كل نصوص الواجهة (المرجع في المصطلحات العربية هو `lang/ar`) |
-| `resources/views` و`resources/js` و`resources/css` | واجهات Blade، سكربتات Alpine وTipTap والرسوم، ومدخل Tailwind |
-| `routes/web.php` و`routes/*.php` و`routes/tasks/` و`routes/tickets/` | مسارات الويب، وملفات التحميل المسجّلة في `bootstrap/app.php`، والمجدوِل (في `console.php`) |
-| `app/Support/ComponentsGallery` و`resources/views/components-gallery` | معرض المكوّنات للمدير |
-| `tests/Feature` و`tests/Unit` | اختبارات PHPUnit |
-| `docs` | التوثيق وحالة الفريق وملفات التسليم |
+| `DB_CONNECTION` | `mysql` في المثال. اضبط `DB_HOST` و`DB_PORT` و`DB_DATABASE` و`DB_USERNAME` و`DB_PASSWORD` على بيئتك. |
+| `DB_DATABASE` | الفريق يستخدم `WorkMangment` (الهجاء مقصود). |
+| `APP_LOCALE` | `ar` أو `en` (الافتراضي `ar`)؛ لغة المستخدم المحفوظة تتقدم. |
+| `SESSION_DRIVER` و`CACHE_STORE` و`QUEUE_CONNECTION` | `database` في المثال: لا حاجة لخدمة إضافية. |
+| `MAIL_MAILER` | `log` يكتب البريد في `storage/logs`؛ اضبط SMTP للبريد الفعلي. |
+| `DEMO_ACCOUNTS` و`DEMO_GUEST_ENABLED` | خياران مستقلان؛ اتركهما `false` إلا في بيئة عرض منفصلة. الأول يحتاج `DEMO_ACCOUNTS_PASSWORD`، وللزائر `DEMO_GUEST_PASSWORD`. |
 
-## الفريق: ثمانية مناطق
+### قاعدة البيانات والبيانات التجريبية
 
-الجدول التالي منقول حرفياً من `docs/team/README.md`.
+```bash
+# MySQL: أنشئ القاعدتين أولًا
+#   CREATE DATABASE WorkMangment CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+#   CREATE DATABASE mohsen_test  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+php artisan migrate
+php artisan db:seed     # local demo data only; set a private SEED_PASSWORD first
+```
 
-فريق Mohsen Work Management
+ينشئ `UserSeeder` 16 حسابًا تجريبيًا على نطاق `workmangment.test`. للتجربة محليًا مع إيقاف خياري العرض العام، اضبط `SEED_PASSWORD` خاصة في `.env` قبل تشغيل الـseed؛ لو لم تضبطها تُولَّد كلمات مرور عشوائية. حساب الأدمن لا يظهر ضمن حسابات العرض العام. لا تشغّل بيانات العرض التجريبي على قاعدة الإنتاج. المخطط: [database.md](database.md).
 
-ثمانية حسابات. كل واحد مسؤول عن منطقة، وممنوع حد يعدّل ملفات غيره.
+### الأصول والتشغيل
 
-المناطق
+```bash
+npm ci
+npm run build           # أو: npm run dev
+php artisan serve       # http://127.0.0.1:8000
+php artisan queue:work  # الإشعارات والبريد
+php artisan schedule:work   # التذكيرات والتصعيد والصيانة
+```
 
-1. أمل - التذاكر - migrations تبدأ بـ 2026_12_11_10 - docs/handoff/tickets.md
-2. آية - المهام - 2026_12_11_20 - docs/handoff/tasks.md
-3. سهير - السبرنتات - 2026_12_11_30 - docs/handoff/sprints.md
-4. منة - التقارير والتصدير - 2026_12_11_35 - docs/handoff/reports.md
-5. كريمة - صفحة Components - 2026_12_11_50 - docs/handoff/components.md
-6. نور - الاختبارات ومراجعة الأمان - 2026_12_11_60 - docs/handoff/qa.md
-7. سلمى - الدوكيومنتيشن - بدون migrations - docs/handoff/docs.md
-8. بسمة - التوصيلات والترقية - 2026_12_11_40 - docs/handoff/wiring-and-upgrade.md
+## الاختبارات
 
-القواعد
+```bash
+php vendor/bin/phpunit
+```
 
-- ممنوع تلمس: routes/web.php، bootstrap/app.php، AppServiceProvider، ملفات lang المشتركة.
-- ملف routes جديد: سلّمه للمشرف، وهو اللي يسجله في bootstrap/app.php بعد ما الملف يبقى موجود.
-- تعديل على ملف موجود: سكربت PowerShell بيتأكد إن كل تعديل طابق مرة واحدة بالظبط، وإلا ميكتبش.
-- ملفات جديدة: تتسلّم في zip.
-- قبل أي وقوف: حدّث docs/handoff/<منطقتك>.md وحدّث سطرك في docs/status.md.
-- قاعدة البيانات MySQL، والاختبارات بتتشاف بـ php vendor\bin\phpunit.
+`phpunit.xml` يضبط `APP_ENV=testing` و`DB_DATABASE=mohsen_test`؛ و`tests/Support/EnvironmentGuard.php` يوقف التشغيل إن اختلف أحدهما لأن الاختبارات تمسح تلك القاعدة. المضيف والمستخدم وكلمة المرور تأتي من `.env`. الأمر `composer test` يمسح كاش الإعدادات أولًا. و`composer lint` يشغّل Pint (فحص الأسلوب دون تعديل). `composer analyse` يشغّل PHPStan/Larastan و`composer check` يشغّل lint وanalyse وtest.
 
-**ملفات الكود لكل منطقة:** ملف `docs/team/README.md` لا يذكر ملفات الكود لكل منطقة؛ وقائمة كل منطقة في ملف التسليم الخاص بها. في النسخة الآن ملفات التسليم: `components` و`docs` و`main-account` و`qa` و`reports` و`sprints` و`tasks` و`tickets` و`wiring-and-upgrade`. الملكية الظاهرة من الكود وملفات التسليم حالياً (والقائمة الكاملة في كل ملف):
+سجّل مالك المشروع نجاح 1664 اختبارًا و10982 assertion يوم 16 ديسمبر 2026 قبل تسجيل تعديل التقارير (`6b1bab8`). يوجد إعداد GitHub Actions في `.github/workflows/ci.yml`، لكن هذه النتيجة من تشغيل محلي.
 
-- منة (التقارير): `app/Services/Reports/*` و`app/Http/Controllers/ReportExportController.php` و`routes/reports-export.php` واختبارات `tests/Feature/Reports/`. تصدير PDF وXLSX مربوط فعلاً: الملف `routes/reports-export.php` يُحمَّل من `bootstrap/app.php` ويخدم `reports/tickets/export/{pdf|xlsx}` (الراوت `reports.tickets.export.file`) و`reports/achievement/{user}/{pdf|xlsx}` (الراوت `reports.achievement.export`). وتصدير CSV في `reports/tickets/export` ما زال موجوداً. التفاصيل في `docs/handoff/reports.md`.
-- أمل (التذاكر): `TicketInsightService` و`TicketWorkloadController` و`routes/tickets.php` مع `routes/tickets/` ومكوّنات `<x-tickets.*>` (كارت الصحة وكارت المفتوحة والعدّاد). التفاصيل في `docs/handoff/tickets.md`.
-- آية (المهام): `TaskInsightService` و`TaskEscalationService` و`TaskAttachmentGuard` ومهمة `EscalateOverdueTasks` و`StalledTaskController` و`TaskWorkloadController` و`routes/tasks.php` مع `routes/tasks/` ومكوّنات `<x-tasks.*>` وملفا الـ migration `2026_12_11_200001` و`2026_12_11_200002`. التفاصيل في `docs/handoff/tasks.md`.
-- كريمة (Components): `ComponentsGalleryController` و`routes/components.php` و`app/Support/ComponentsGallery/` و`resources/views/components-gallery/` و`lang/*/components_gallery.php`. التفاصيل في `docs/handoff/components.md`.
-- سهير (السبرنتات) ونور (الاختبارات): انظر `docs/handoff/sprints.md` و`docs/handoff/qa.md`.
-- سلمى (التوثيق): كل ما تحت `docs/` عدا ملفات التسليم الخاصة بالمناطق الأخرى.
-- بسمة (التوصيلات والترقية): الترقية إلى Laravel 12 (`docs/upgrade/laravel-12.md`) ومراجعة ما يجب تسجيله في `bootstrap/app.php`. التفاصيل في `docs/handoff/wiring-and-upgrade.md`.
+## النطاق
 
-قاعدة العرض (من صاحب المشروع): ممنوع `{!! !!}` في أي view. وفي هذه النسخة الموضع الوحيد هو المكوّن المعتمد `components/rich-text.blade.php` الذي يطبع نصاً منقّى. واختبار `RichTextFlowTest` يتحقق ألّا يطبع أي view الوصف دون ترميز، وألّا يُستدعى `RichText::render(` إلا من `components/rich-editor.blade.php` و`components/rich-text.blade.php`؛ ويجب أن يبقى أخضر.
+- **التذاكر.** عمل يُبلَّغ عنه من عميل أو لأجله: فنية أو عمليات، أولوية، واحد من 12 تصنيفًا، فريق، مسؤولون، متابعون، تعليقات مع `@mentions`، ملفات، روابط، تذكيرات، سجل حالات ونتيجة حل (النتيجة والملخص). قد تكون **مسودة** خاصة، أو **مؤرشفة** بعد الحل. يُحسب الوقت عند كل طرف (التقنية، العمليات، العميل) من سجل الحالات.
+- **المهام.** عمل مخطّط بقائمة تحقق ونقاط ومسؤولين وملفات وروابط وتذكيرات. تتدرج الحالات من `draft` إلى `completed` أو `cancelled`. تُصعَّد المهام المتأخرة تلقائيًا، والمهمة المحظورة داخل سبرنت تظهر في صفحة المهام المتوقفة.
+- **الـ Backlog.** مهام بلا سبرنت. ينقلها المدير إلى سبرنت من الفريق نفسه.
+- **السبرنتات.** نافذة زمنية لفريق واحد. للفريق سبرنت نشط واحد فقط (يفرضه فهرس فريد). إكمال السبرنت ينقل المهام غير المنتهية إلى السبرنت التالي أو يعيدها إلى الـ Backlog.
+- **التقارير.** صفحات أداء التذاكر والمهام والسبرنتات؛ تصدير التذاكر CSV وPDF (حتى 500 تذكرة) وXLSX (حتى 2000)؛ وتقرير إنجاز لكل شخص لمدة 7 أو 30 يومًا بصيغة PDF أو XLSX.
+- **الإشعارات.** داخل النظام وبالبريد، عبر الطابور، بلغة المستلم؛ والتذكيرات يسلّمها المجدوِل.
+- **صفحة التذكرة العامة.** `/s/{token}`: رمز من 48 حرفًا، انتهاء اختياري، بلا تسجيل دخول؛ تعرض قائمة ثابتة من الحقول (`TicketShareService::publicView`).
+- **الإدارة.** صفحة المستخدمين (أدمن)، حسابات العملاء (أدمن)، سجل النشاط (أدمن)، معرض المكوّنات (أدمن).
 
-## مزيد من التوثيق
+## الأدوار
 
-- [دليل التشغيل](operations-guide.ar.md) · [Operations guide](operations-guide.md)
-- [سير العمل مع Git](git-workflow.ar.md) · [Git workflow](git-workflow.md)
-- [قائمة النشر](publishing-checklist.ar.md) · [Publishing checklist](publishing-checklist.md)
-- [المسرد](glossary.md)
-- `docs/status.md` حالة الفريق، و`docs/backlog.md` الأعمال المفتوحة، و`docs/verification-report.md` آخر مراجعة، و`docs/qa/` مواد الجودة.
+من `App\Enums\UserRole` والسياسات في `app/Policies` والـgates في `AuthorizationServiceProvider`. لا يوجد `Gate::before`: لا أحد يتجاوز السياسات، والإشعارات تبقى خاصة حتى على الأدمن.
 
-## الاسم
+| الصلاحية | `admin` | `project_manager` | `team_member` | `stakeholder` (عميل) |
+|---|:--:|:--:|:--:|:--:|
+| يرى التذاكر | الكل | الكل | فريقه، وما أنشأه أو أُسند إليه أو يتابعه | ما يتابعه فقط |
+| يرى المهام والسبرنتات والـ Backlog | الكل | الكل | فريقه وما يخصه (المهام: وما أُسند إليه) | لا شيء (403) |
+| ينشئ تذاكر ومهام ويعلّق | نعم | نعم | نعم | لا |
+| يعدّل تذكرة أو مهمة | الكل | الكل | ما أنشأه أو أُسند إليه | لا |
+| يحذف التذاكر والمهام | نعم | نعم | لا | لا |
+| ينشئ السبرنت ويفعّله ويكمله ويلغيه؛ ينقل الـ Backlog؛ ينقل المهام المتوقفة | نعم | نعم | لا | لا |
+| يشارك تذكرة مع عميل | نعم | نعم | إن كان مسؤولًا عنها | لا |
+| صفحات التقارير | نعم | نعم | فريقه | لا شيء |
+| تصدير التذاكر (CSV وPDF وXLSX) | نعم | نعم | لا | لا |
+| تقرير الإنجاز | تقريره وتقرير أي شخص | تقريره | تقريره | لا شيء |
+| المستخدمون وحسابات العملاء وسجل النشاط والمعرض | نعم | لا | لا | لا |
+| حذف سبرنت | في السياسة فقط؛ لا يوجد مسار | لا | لا | لا |
 
-انتهى تغيير الاسم إلى Mohsen Work Management في الكود: `composer.json` باسم `mohsen/work-management`، وصفحة الترقيم `vendor.pagination.mmg`. الحسابات التجريبية على الدومين `workmangment.test` عن قصد، واسم قاعدة MySQL هو `WorkMangment` بهذا الهجاء عن قصد. ملف `README.md` في الجذر ما زال يصف حالة أقدم للمشروع (تشغيل سريع على SQLite وعدد اختبارات قديم وتسجيل مفتوح) وليس جزءاً من هذا التحديث.
+لا يستطيع الأدمن تغيير دوره بنفسه، ولا يمكن إزالة آخر أدمن نشط. التسجيل مغلق: `/register` يرجع 404 (القرار D-2)؛ وينشئ الأدمن حساب العميل من `/admin/clients/create`. طريقة إنشاء حسابات الأدوار الأخرى **غير مؤكدة**: صفحة المستخدمين تعرض الحسابات وتعدّلها فقط، ولم تُوجد شاشة إنشاء. العنصر خارج نطاق الشخص يرجع 404 لا 403.
+
+## البنية
+
+```mermaid
+flowchart LR
+    R["routes/web.php + loaders<br/>(named routes)"] --> M["Middleware: SecurityHeaders, SetLocale,<br/>EnsureUserIsActive, EnsureNotGuest,<br/>LogRequestContext, EnsureRole"]
+    M --> B["Route binding<br/>Ticket / Task / Sprint::visibleTo<br/>(out of scope = 404)"]
+    B --> F["FormRequest<br/>StoreTicketRequest, StoreSprintRequest, ..."]
+    F --> C["Controllers<br/>TicketController, TaskController,<br/>SprintController, BacklogController"]
+    C --> P["Policies<br/>TicketPolicy, TaskPolicy, SprintPolicy,<br/>UserPolicy"]
+    C --> S["Services<br/>TicketService, TaskService, SprintService,<br/>BacklogService, report classes"]
+    S --> A["ActivityLogService<br/>+ TicketObserver, TaskObserver, SprintObserver"]
+    S --> E["Events -> SendWorkItemNotifications<br/>-> NotificationService -> WorkItemNotification"]
+    S --> D[("MySQL<br/>tickets, tasks, sprints, ...")]
+    C --> V["Blade views + components<br/>lang/ar, lang/en"]
+```
+
+الملف: `bootstrap/app.php` و`app/Providers/AuthorizationServiceProvider.php`. دورة الطلب والتدفقات التسعة وترتيب أقفال السبرنت وطبقة العرض: [architecture.md](architecture.md) (بالإنجليزية).
+
+## المشكلات المعروفة
+
+من كود هذه اللقطة (التفاصيل والملفات في `architecture.md` القسم 5):
+
+- **K-2 (N-01)** الملف `notifications/show.blade.php` يعرض الفريق والمسؤولين والنشاط لعميل يتابع التذكرة.
+- **K-3** القائمة الجانبية تعرض المهام والـ Backlog والسبرنتات والتقارير للعميل، فيحصل على 403.
+- **K-4** المهمة `SendWeeklyReport` غير مجدولة في `routes/console.php`.
+- **K-5** الملف `.env.example` يذكر `docker-compose` غير موجود.
+- الامتداد `ext-intl` غير مصرَّح به في `composer.json`.
+- لم يُنفَّذ: فحص يدوي في المتصفح، وتشغيل على خادم حقيقي، و`composer check-platform-reqs`.
+
+## التوثيق
+
+| المستند | ما هو |
+|---|---|
+| [architecture.md](architecture.md) | دورة الطلب، التدفقات التسعة، ترتيب أقفال السبرنت، طبقة العرض |
+| [database.md](database.md) | الجداول والعلاقات والفهارس الفريدة والـenums كأعمدة |
+| [operations-guide.ar.md](operations-guide.ar.md) | إعداد Windows المحلي، البيئة، الطابور والمجدوِل، ملخص Linux |
+| [git-workflow.ar.md](git-workflow.ar.md) و[../CONTRIBUTING.md](../CONTRIBUTING.md) و[../AGENTS.md](../AGENTS.md) | العمل على الكود |
+| [publishing-checklist.ar.md](publishing-checklist.ar.md) و[repo-cleanup.md](repo-cleanup.md) | قبل جعل المستودع عامًا |
+| [status.md](status.md) و[backlog.md](backlog.md) | الحالة الحالية والعمل المفتوح |
+| [glossary.md](glossary.md) | مسرد المصطلحات |
+
+تاريخية، محفوظة للمرجع ومدرجة للحذف في `docs/repo-cleanup.md`: `docs/handoff/` و`docs/qa/` و`docs/archive/` و`docs/closure-2026-12-15.md` و`docs/upgrade/`. إذا تعارضت مع الكود أو `architecture.md` أو `database.md` فهي المخطئة.
+
+## الرخصة
+
+MIT (`composer.json`).

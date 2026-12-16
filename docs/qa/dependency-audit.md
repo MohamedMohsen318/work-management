@@ -1,5 +1,7 @@
 # فحص الاعتمادات (`composer audit`)
 
+> سجل تاريخي للّقطة الأصلية، مش تعليمات للنسخة الحالية. راجع [حالة المشروع](../status.md) قبل الاعتماد على تفاصيله.
+
 إعداد: نور · 11 ديسمبر 2026 · على `composer.lock` من snapshot 0812.
 
 ## النتيجة: **نضيف** (تشغيل الفريق، 11 ديسمبر)
@@ -17,5 +19,5 @@ composer audit --locked --format=json > audit.json
 
 ## ملاحظات على `composer.json` (مش ثغرات)
 - `ext-intl` **لسه مش متصرّح بيه** (S-13): `Number::fileSize` محتاجه، ومش في جدول الامتدادات في `docs/operations-guide.md`. محتاج `"ext-intl": "*"` وسطر في الدليل. صاحبه بسمة والمشرف.
-- `description` فيه "Laravel 11" وهو على 12.77.0 (تجميلي، سلمى).
+- `description` في `composer.json` اتصحّح (Laravel 12).
 - `composer check-platform-reqs` على السيرفر الفعلي هو اللي يأكد الامتدادات.

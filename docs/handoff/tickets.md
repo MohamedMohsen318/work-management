@@ -1,90 +1,42 @@
-# Handoff – أمل (التذاكر)
+# Handoff: التذاكر (أمل)
 
-آخر تحديث: 11 ديسمبر 2026 (بعد تسليم بند 4). الأساس الحالي: `tickets-reference.zip` (المشروع الحقيقي)، مش `wm-team.zip`.
+> سجل تاريخي للّقطة الأصلية، مش تعليمات للنسخة الحالية. راجع [حالة المشروع](../status.md) قبل الاعتماد على تفاصيله.
 
-> **تحديث 12 ديسمبر 2026 (سلمى، توثيق بس):** `Ticket::visibleTo` مش موجود في الكود ولا اتعمله commit. T-01 (نطاق التذاكر) وT-02 (قيود العميل) وT-03 (مشاركة الرابط) وT-04 (المتابعة) لسه ناقصين، وأمل بتبنيهم دلوقتي (التسليم pending). الجدول تحت بيغطي بنود 1–8 بتاعة الميزات بس، مش بنود الصلاحيات. أماكن التذاكر اللي بتستنى النطاق: مجموعة التذاكر في `SearchService`، ونص التذاكر في `OverviewService` (القايمة في `docs/handoff/sprints-lookup-overview.md`)، والتقارير والتصدير (R-01 في `docs/qa/security-review.md`). `TicketPolicy` لسه بتخفي المسودة بس (عن غير المنشئ والأدمن والمدير).
+آخر تحديث: 16 ديسمبر 2026 · لقطة `wm-2d63f72`. الملف ده بيوصف حالة الكود في اللقطة، مش خطة. المصدر: الكود، وبعده `docs/architecture.md` و`docs/database.md`. النسخ القديمة من الملف (11-14 ديسمبر) اتشالت لأنها كانت بتقول إن `Ticket::visibleTo` مش موجودة، وده بقى غلط.
 
-## مراجعة أمان التذاكر: نطاق الفريق وSnapshot الحل (14 ديسمبر 2026)
+## اللي في الكود
 
-الأساس `746093fcd1d9c126df162eea659347f364e63cd4` (wm-latest.zip). ما اتشغّل أي اختبار عندي. التفاصيل الكاملة وشكل Snapshot لمنة في `docs/handoff/amal-security-pass-note.md`.
+| البند | الحالة | المكان |
+|---|---|---|
+| عميل/شركة + تابات فني/عمليات | موجود | عمود `tickets.customer`، `Ticket::scopeFilter`، `TicketListService` |
+| Draft وArchived كحالات حقيقية | موجود | `TicketStatus`، `TicketPolicy::publish/archive/unarchive`، `TicketService::assertReadyToPublish` |
+| جدول التوزيع + كارت الصحة + كارت المفتوح | موجود | `TicketInsightService`، `App\View\Components\Tickets\HealthCard` و`OpenCard`، `/ticket-workload` |
+| عداد الـDeadline | موجود | `resources/views/components/tickets/countdown.blade.php` |
+| T-01 نطاق التذاكر | موجود | `Ticket::visibleTo` و`canBeSeenBy` و`resolveRouteBinding` (404) في `TicketVisibility`، `TicketController::index` |
+| T-02 قيود العميل | موجود | `TicketPolicy::viewInternal`؛ `TicketController::show` ما بيحمّلش بيانات الموظفين للعميل؛ `tickets/show.blade.php` بيسأل `$internal` |
+| T-03 مشاركة الرابط | موجود | `TicketPolicy::share` (أدمن ومدير والمسؤول المعيّن، مش المنشئ، ومش المسودة)، `TicketShareService` |
+| T-04 المتابعة | موجود | العميل ما يتابعش بنفسه (`TicketPolicy::follow` للي بيشتغل بس)؛ الموظف بيضيفه متابع، ومسموح بالعملاء في `TicketScope::mayFollow` |
+| نطاق الفريق عند الإنشاء والنقل | موجود | `TicketScope`، `ChecksTicketScope`، `TicketLookupService` |
+| حد المرفقات (10 ملفات، 50MB تراكمي) | موجود وموصول | `TicketAttachmentGuard` في `AttachmentService::storeMany` |
+| مسؤولو الحل وقت الحل | موجود | `TicketService::resolve` بيكتب `properties.assignees` في صف `resolved` (الأحدث هو المعتبر) |
+| 404 لمرفق/تعليق/رابط تذكرة برا النطاق | موجود | `AttachmentPolicy`، `CommentPolicy`، `TicketPolicy::attach` |
+| تصنيف التذكرة enum | موجود (16 ديسمبر) | `TicketCategory`، migration `2026_12_15_000001`، عمود `tickets.category` |
+| عدّادات القائمة والكروت والبحث والملخص بنطاق | موجود | `StatsService::tickets`، `TicketStatusCardsService`، `SearchService`، `OverviewService` |
 
-- العضو يستخدم فريقه فقط عند الإنشاء والنقل، والأدمن ومدير المشروع أي فريق (`canManageProjects()`). المسؤولون لازم يكونوا نشطين وغير عملاء ومن فريق التذكرة، والمتابعون نشطين ومن فريق الفاعل أو التذكرة (العملاء مسموحين، T-04 باقي). الفحص في `StoreTicketRequest` و`UpdateTicketRequest` عبر `ChecksTicketScope` و`TicketScope`، والقوائم في `TicketLookupService`.
-- `TicketService::resolve` بيكتب `properties.assignees` (`[{id,name}]`) في صف `resolved`، والصف الأحدث هو المعتبر.
-- بنود 2 و3 و4 ما اتلمستش. التصعيد وكشف التكرار لسه ما اتبنوش.
-- مطلوب من أصحابها: إصلاح fixtures في `RichTextFlowTest` و`UploadLimitsTest` و`MassAssignmentTest` و`NotificationTest` (الملاحظة تحتها تفاصيل).
+الاختبارات الخاصة بالمنطقة موجودة: `TicketVisibilityTest` و`TicketTeamScopeTest` و`TicketClientPageTest` و`TicketShareTest` و`TicketAttachmentGuardTest` و`TicketDraftArchiveTest` و`TicketCustomerAndTypeTest` و`TicketContextTest` و`SearchOverviewTicketScopeTest`. **ما اتشغّلتش على اللقطة دي** (آخر تشغيل كامل مسجّل على `386e3ac`: 1577 اختبار، 10342 assertion، صفر failures، في `suite-final.log`).
 
-## صفحة التذكرة للعميل المتابع (13 ديسمبر 2026)
+## المفتوح
 
-ما اتشغّلش أي اختبار عندي، والـsnapshot اللي اشتغلت عليه اسمه `5445f1d` مش `4ea6074` زي نص المهمة (فيه T-01 إلى T-04 مطبّقين).
+- **K-1:** `TicketService::create` فيها `catch (Throwable $e)` من غير import (السطر 76)، فمش بتطابق: ملفات التذكرة اللي فشل إنشاؤها ما بتتمسحش. الإصلاح `\Throwable`.
+- **K-2 (N-01):** `notifications/show.blade.php` بيعرض الفريق والمسؤولين والنشاط لعميل متابع.
+- **قرار مستني:** هل العميل المتابع يشوف نتيجة الحل وملخصها (حاليًا مخفية في صفحة التذكرة، وصفحة الرابط العام بتعرضها)؟ وهل نضيف "نشاط منشور" للعميل؟ مفيش عمود ولا شاشة ليه، فالعميل ما بيشوفش النشاط خالص.
+- **R-01:** تقارير التذاكر (`ReportService`) ما فيهاش `visibleTo`؛ التقييد في `ReportController::scopedFilters` (العضو بفريقه، والعميل ما عندوش تقارير).
+- **ما اتبنّاش:** التصعيد التلقائي للتذاكر (التصعيد الموجود للمهام بس: `TaskEscalationService`)، وكشف التذاكر المتكررة.
+- `x-badge` المشترك مفيهوش لون لـdraft وarchived (مقروء من handoff قديم، ما اتأكدش في اللقطة).
 
-- العميل المتابع بيشوف: المرجع والعنوان والوصف والحالة والأولوية والتصنيف وموعد التسليم. الباقي (الأرقام الداخلية، السياق، التعليقات، النشاط، العميل، الفريق، المسؤولين، المتابعين، المنشئ، نتيجة الحل وملخصها، المرفقات، الروابط) ورا `TicketPolicy::viewInternal` (عضو بيشتغل + شايف التذكرة). `TicketController::show` بيسأل السياسة مرة واحدة ومش بيحمّل بيانات الموظفين للعميل أصلاً.
-- زر المتابعة ورا `@can('follow')`، ونافذة التذكير (فيها قايمة الموظفين) ورا `@can('remind')`، يعني نفس فحوص الأكشن.
-- النشاط: مفيش في الكود نشاط "منشور" (لا عمود ولا شاشة اختيار)، فالعميل ما بيشوفش سجل النشاط خالص. اللي طلبه نص المهمة يحتاج عمود وواجهة وسياسة، وده سكوب جديد مستني قرارك.
-- نتيجة الحل وملخصها كانت ظاهرة للعميل ودلوقتي مخفية، لأنها مش في قايمة الحقول المسموحة في نص المهمة. صفحة الرابط العام بتعرض النتيجة، فلو عايزها للعميل المتابع كمان قولّي.
-- الاختبار: `tests/Feature/TicketClientPageTest.php`.
+## قواعد ثابتة
 
-## تسليم T-01 إلى T-04 (13 ديسمبر 2026)
-
-ما اتشغّلش أي اختبار عندي. كل اللي تحت متوقّع من قراءة الكود على commit `cdfa71e`.
-
-**اتعمل (ملفاتي):** `Ticket::visibleTo` و`canBeSeenBy` و`resolveRouteBinding` بـ404 في `app/Models/Traits/TicketVisibility.php`؛ `TicketPolicy` (العميل ما يتابعش، مدير المشروع يشارك الرابط، المنطقة في كل فحص، 404 في `attach` اللي بيستخدمه حذف الرابط)؛ `TicketController::index` بيطبّق النطاق على الصفوف؛ حارس مرفقات التذكرة `TicketAttachmentGuard` (10 ملفات و50MB) مكتوب ومتغطّى باختبار مباشر، بس **مش متوصّل** (تحت). `TicketService` و`TicketShareService` ما اتغيّروش: مفيهمش فحص أدوار. `TicketFactory`: التذكرة بتتعمل في فريق المستخدم المسجّل لو فيه حد مسجّل، عشان اختبارات كتير (منها تذكير وإشعارات ومحرر النص، مش بتاعتي) بتدخل بعضو وتنشئ تذكرة بالـfactory وبعدها تفتحها. الملف ده برا قايمتي.
-
-**المتوقع للماتريكس بعد التطبيق لوحده:** 32 خلية بتعدّي (30 على routes `{ticket}` + خليتين `links.destroy`)، و5 تفضل incomplete (`comments.destroy` وخليتين `attachments.destroy` للغريب والعميل، و`attachments.download` للعميل المتابع)، و**خليتين بتفشل**: `attachments.download` للغريب والعميل، لأن `AttachmentPolicy::view` بتسأل `can('view', ticket)` فبتطلع 403 مش 404 ومش بتطابق السلوك القديم. يعني التسليم ده **مش يتدمج لوحده** من غير البند 1 تحت. الـ41 بقوا 7 incomplete + 2 fail لحد ما الباقي يتنفّذ.
-
-### مطلوب من ملفات مش بتاعتي (السطور على commit `cdfa71e`)
-
-| # | الملف والمكان | التعديل | بيقفل |
-|---|---|---|---|
-| 1 | `app/Policies/AttachmentPolicy.php` `view()` (السطر `return $user->can('view', $attachment->attachable);`) | لو `$attachment->attachable` تذكرة و`! ($user->role->canWork() && $item->canBeSeenBy($user))` رجّع `Response::denyAsNotFound()` | خلايا `attachments.download` (غريب، عميل، عميل متابع) |
-| 2 | `AttachmentPolicy::delete()` و`app/Policies/CommentPolicy.php` `delete()` | لو العنصر تذكرة و`! $item->canBeSeenBy($user)` رجّع `Response::denyAsNotFound()` قبل الفحص الحالي | `attachments.destroy` و`comments.destroy` (غريب، عميل) |
-| 3 | `app/Services/AttachmentService.php` `storeMany` السطور 66-70 | بلوك زي بلوك المهام: لو `$attachable instanceof Ticket` استدعي `app(TicketAttachmentGuard::class)->assertWithin($attachable, $files)` | اختبارا `UploadLimitsTest` للتذاكر. بعدها يتغيّر `TaskAttachmentLimitTest::test_tickets_are_not_affected` (بيقول إن 11 ملف على تذكرة بيتخزنوا) |
-| 4 | `app/Services/TicketListService.php` `typeCounts` (السطر 22-24) و`customers` (51-53) | `?User $viewer = null` و`->when($viewer, fn ($q, User $v) => $q->visibleTo($v))` قبل `filter`/`whereNotNull`، والـcontroller يمرّر `$request->user()` | عدّاد التابات واقتراحات العميل |
-| 5 | `app/Services/StatsService.php` `tickets()` السطور 24-42، و`waitingAt` 82-84 | كل `Ticket::query()` (سطور 29 و30 و32 و33 و35 و36 و42) يبقى `->visibleTo($viewer)`، وسجل الحالات يتقيّد بـ`whereIn('ticket_id', Ticket::query()->visibleTo($viewer)->select('tickets.id'))`. أو خدمة `TicketStatsService` زي `TaskStatsService` | كروت أعلى القايمة |
-| 6 | `app/Services/TicketStatusCardsService.php` `forUser` السطر 20 | `Ticket::query()->visibleTo($user)` | كارت الأرشيف |
-| 7 | `app/Services/TicketInsightService.php` السطور 46-49 (`openCard`) و68 (`health`) و127 و155 (`longStalled`)، وجدول `workload` (94-125) | `forViewer($user)` زي `TaskInsightService`، والـcomponents (`HealthCard` و`OpenCard`) و`TicketWorkloadController` يمرّروا `auth()->user()` | كروت الصحة والفتح وجدول الحمل |
-| 8 | `app/Services/SearchService.php` السطر 40 (والتعليق في 17) | `Ticket::query()->visibleTo($actor)->filter(...)` | البحث العام |
-| 9 | `app/Services/OverviewService.php` السطور 52 و55 و75 و85 و140 | `Ticket::query()->visibleTo($user)` (الـviewer متمرّر) | نص التذاكر في Overview |
-| 10 | `resources/views/tickets/show.blade.php` (منطقتي، برا قايمة الملفات) | العميل المتابع يشوف الحقول المسموحة بس: إخفاء التعليقات والنشاط والمرفقات والروابط والعميل والمسؤولين والمتابعين والمنشئ وزر المتابعة | T-02 و T-04 في الواجهة، مفيش خلية ماتريكس بتغطيها. أنفّذه لو وافقت |
-
-تقارير التذاكر وتصديرها (R-01) كمان من غير نطاق وهي عند منة؛ ما راجعتهاش.
-
-اتأجّل ومش مسلّم: اختبارات العدّادات والتابات والاقتراحات والتحميل والتعليقات والحقول المسموحة للعميل (محتاجة البنود 1 إلى 10)، واختبار الرفع على routes `tickets.attachments.store` (بند 3).
-
-## الحالة
-
-| البند | الحالة |
-|---|---|
-| 1 عميل/شركة + تابات فني/عمليات | متطبّق، ما اتلمسش. |
-| 2 Draft وArchived (حالات حقيقية) | متطبّق، 23 اختبار. |
-| 3 جدول التوزيع + كارت الصحة | متطبّق: **1244 أخضر** (7168 assertion). `TicketInsightService`، `<x-tickets.health-card/>` و`<x-tickets.open-card/>`، صفحة `/ticket-workload`. |
-| 4 عداد الـDeadline | **اتسلّم** (`tickets-countdown.zip`)، ما اتشغّلش عندي. المتوقع 1251. |
-| 5 التصعيد التلقائي | جاي. |
-| 6 كشف التذاكر المتكررة | جاي. |
-| 7 حد المرفقات (10 ملفات / 50MB / 10MB للملف) | جاي. |
-| 8 حفظ مسؤولي التذكرة وقت الحل في `activity_logs` | جاي. |
-
-## قواعد ثابتة (من صاحب المشروع)
-- `routes/tickets.php` متسجّل جوه `routes/tasks.php`، فمحدش يسجّله في `bootstrap/app.php`. أي route جديدة = ملف جديد في `routes/tickets/` (والمسارات لازم تتفادى شكل `/tickets/{ticket}` لأن web.php بياخده الأول).
-- `Ticket::scopeOverdue()/isOverdue()` اتعدّلوا: `due_date` اللي تاريخ بس بيمتد لآخر اليوم، زي `TicketInsightService::classify`. "متأخر" رقم واحد في كل الصفحات.
+- `routes/tickets.php` بيتحمّل من `routes/tasks.php` فمحدش يسجّله في `bootstrap/app.php`. route جديدة = ملف في `routes/tickets/`، وبتتفادى شكل `/tickets/{ticket}`.
+- "متأخر" رقم واحد في كل الصفحات: `Ticket::scopeOverdue` و`isOverdue` (`due_date` اللي تاريخ بس بيمتد لآخر اليوم).
 - ممنوع `{!! !!}` في أي view، و`RichTextFlowTest` يفضل أخضر.
-- ممنوع: `composer install` وphpunit من عندي، `routes/web.php`، `bootstrap/app.php`، `AppServiceProvider`، lang المشترك، أي ملف في منطقة المهام، و`OverviewService` ("قريب" هناك لسه يومين، هتتظبط مع منة).
-- أي سكربت تعديل يطابق مرة واحدة ويوقف من غير ما يكتب. التسليم: زيب (جديد/متغيّر بس) + `apply-<بند>.ps1` + `apply-<بند>-status.ps1` + ملاحظة تسليم + هذا الملف.
-- migration جديد: لو ينفع لأ، ولو لازم أقول الرقم لصاحب المشروع قبل ما أكتبه.
-
-## قرارات البنود الجاية
-- **التصعيد:** التذكرة تتعلّم متأخرة لما `due_date` تعدي وحالتها Open أو InProgress بس (مش Draft ولا مقفولة). إشعار للمسؤولين ومدير المشروع، مرة واحدة لكل تذكرة، يتسجل في `activity_logs`، ما يتكررش، وما يمنعش أي إجراء.
-- **المكرر:** تحذير مش منع. نفس الفريق + نفس العميل لو موجود + تشابه العنوان بعد التطبيع (حروف صغيرة، شيل المسافات الزيادة) 80%+. التحذير في صفحة الإنشاء قبل الحفظ.
-- **المرفقات:** 10 ملفات للطلب، 50MB إجمالي للطلب كله، 10MB للملف، مع اختبارات (وتراكمي لكل تذكرة حسب كلام صاحب المشروع).
-- **مسؤولو الحل:** تتسجّل قايمة المسؤولين وقت الحل في `activity_logs` عشان تقرير الإنجاز ما يحسبش على المسؤول الحالي بعد ما يتغيّر.
-- الأرشيف والمسودات مخفيين من البحث العام (قرار نهائي).
-
-## قرارات بند 3 (مقبولة)
-`OpenCard` بالاسم ده، مفيش عمود حمل، الجدول للقراءة بس (الإسناد من تعديل التذكرة تحت `TicketPolicy::update`)، والصفحة زي ما اتبنت.
-
-## خارج منطقتي (متسجّل، ما لمستوش)
-- منة: `ReportService::base()` بيحسب المسودات في "اتعملت" وفي توزيع الحالات (مقترح `->where('status','!=','draft')`)، وقرار الـArchived في توزيع الحالات.
-- `x-badge` المشترك: مفيهوش لون لـdraft وarchived.
-- تعليق أعلى `TicketPolicy` عن `Gate::before` قديم (مش موجود فعليًا).
-
-## أول أمر بعد أي وقوف
-اقرا ملاحظة التسليم الأخيرة، واسأل صاحب المشروع: بند 4 اتطبّق ونتيجة phpunit؟ بعدها بند 5 (التصعيد). الملفات اللي مش في `tickets-reference.zip` (TicketService، خدمة المرفقات، الـscheduler، الإشعارات) لازم تتقرا من المشروع قبل أي تعديل عليها: النسخة اللي عندي منها قديمة (wm-team.zip).
+- ممنوع تلمس `routes/web.php` و`bootstrap/app.php` و`AppServiceProvider` وملفات `lang` المشتركة.

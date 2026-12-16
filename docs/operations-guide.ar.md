@@ -33,7 +33,7 @@ Copy-Item .env.example .env
 php artisan key:generate
 ```
 
-`.env.example` موجود في المشروع. و`composer.json` ينسخه إلى `.env` فقط عند `composer create-project`، لذلك بعد clone عادي انسخه بنفسك بالأمر أعلاه. **غيّر فيه شيئين:** السطر الفعال هو `DB_CONNECTION=sqlite` وكتلة MySQL (`DB_HOST` و`DB_PORT` و`DB_DATABASE=WorkMangment` و`DB_USERNAME` و`DB_PASSWORD`) معلّقة، فأزل التعليق عن كتلة MySQL وعلّق سطر SQLite أو احذفه. وهو يضبط أصلاً `APP_NAME="Mohsen Work Management"` و`APP_ENV=local` و`APP_DEBUG=true` و`LOG_STACK=daily` و`MAIL_MAILER=log`. القسم 3 يشرح كل مفتاح.
+بعد clone عادي انسخ `.env.example` إلى `.env`. المثال يفعّل MySQL، وفيه `DB_DATABASE=WorkMangment`. حدّث قيم الاتصال لتطابق جهازك.
 
 أنشئ قاعدة بيانات التطبيق (بالاسم الذي حدده مالك المشروع وبنفس الهجاء) وقاعدة الاختبارات:
 
@@ -42,7 +42,7 @@ CREATE DATABASE WorkMangment CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE DATABASE mohsen_test  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-الهجاء `WorkMangment` مكتوب هكذا بالضبط في `.env.example` (سطر `DB_DATABASE=WorkMangment` المعلّق). استخدم الهجاء نفسه في `.env` وفي أمر `CREATE DATABASE`، أو غيّر الثلاثة معاً. وقد أكّد مالك المشروع أن هذا الهجاء مقصود، فلا "تصحّحه".
+الاسم `WorkMangment` مقصود. استخدم الاسم نفسه في `.env` وأمر إنشاء قاعدة البيانات.
 
 عدّل `.env` (القسم 3) ثم:
 
@@ -61,17 +61,18 @@ php artisan db:seed
 |---|---|---|
 | `APP_NAME` | `Laravel` | يظهر في عنوان الصفحة ويُستخدم في بادئة الجلسة والـ cache. اضبطه على `Mohsen Work Management`. |
 | `APP_ENV` | `production` | استخدم `local` على جهاز المطور. |
-| `APP_DEBUG` | `false` | `true` محلياً فقط. |
-| `APP_URL` | `http://localhost` | |
+| `APP_DEBUG` | `true` | فعّله محليًا فقط. |
+| `APP_URL` | `http://localhost:8000` | استخدم HTTPS على الخادم. |
 | `APP_KEY` | — | يُنشأ بالأمر `php artisan key:generate`. |
 | `APP_TIMEZONE` | `UTC` | تقرير الإنجاز يعرض الأوقات بتوقيت `Africa/Cairo` بغض النظر عن هذا المفتاح. |
 | `APP_LOCALE` / `APP_FALLBACK_LOCALE` | `ar` / `en` | اللغات المتاحة: `ar` و`en`. لغة المستخدم المحفوظة أولاً، ثم اختيار الجلسة، ثم `APP_LOCALE`. |
-| `DB_CONNECTION` | **`sqlite`** | **اضبطه على `mysql`.** إذا غاب يحاول التطبيق استخدام SQLite بصمت. |
+| `DB_CONNECTION` | `mysql` | اضبط بيانات الاتصال بقاعدة MySQL. |
 | `DB_HOST` و`DB_PORT` | `127.0.0.1` و`3306` | |
-| `DB_DATABASE` | `laravel` | اضبطه على قاعدة التطبيق. |
+| `DB_DATABASE` | `WorkMangment` | اسم قاعدة بيانات التطبيق المحلية. |
 | `DB_USERNAME` و`DB_PASSWORD` | `root` وفارغ | |
 | `QUEUE_CONNECTION` | `database` | يحتاج عامل طابور شغالاً (القسم 5). |
 | `SESSION_DRIVER` | `database` | يستخدم جدول `sessions`. |
+| `SESSION_SECURE_COOKIE` | غير مضبوط | الكوكي HTTPS فقط خارج `APP_ENV=local` ما لم تضبطه صراحةً. |
 | `CACHE_STORE` | `database` | يستخدم جدول `cache`؛ و`onOneServer()` في المجدوِل يعتمد على أقفال الـ cache. |
 | `MAIL_MAILER` | `log` | يُكتب البريد في السجل حتى تضبط SMTP (`MAIL_HOST` و`MAIL_PORT` و`MAIL_USERNAME` و`MAIL_PASSWORD` و`MAIL_FROM_ADDRESS` و`MAIL_FROM_NAME`). |
 | `LOG_CHANNEL` و`LOG_LEVEL` | `stack` و`debug` | قناة ثانية باسم `domain` تكتب في `storage/logs/domain-YYYY-MM-DD.log` (ملف يومي) (`LOG_DOMAIN_LEVEL` و`LOG_DOMAIN_DAYS`؛ الافتراضي `info` و30 يوماً). |
@@ -148,16 +149,15 @@ composer check       # lint ثم analyse ثم test
 - شغّل `php artisan config:clear` إذا جعل config محفوظ الاختبارات تتجه إلى قاعدة خاطئة (الأمر `composer test` يفعلها عنك).
 - تحتاج الاختبارات إلى وجود هذه المجلدات: `storage/framework/views` و`storage/framework/cache/data` و`storage/framework/sessions` و`storage/logs` و`bootstrap/cache`. Git لا يحتفظ بالمجلدات الفارغة، فقد تفتقد النسخة المستنسخة حديثاً `storage/framework/views` فيتوقف التشغيل برسالة **"Please provide a valid cache path"**. أنشئها بالأمر الوارد في القسم 13 الخطوة 4.
 
-الأمر `composer analyse` لا يمكن تشغيله: لا يوجد في المستودع إعداد PHPStan (لا `phpstan.neon` ولا `phpstan.neon.dist`). وبقرار مالك المشروع لا تضف واحداً ولا تشغّل الأمر.
+`composer analyse` يشغّل PHPStan/Larastan بإعداد `phpstan.neon`.
 
 ## 7. البيانات التجريبية
 
 الأمر `php artisan db:seed` يشغّل `TeamSeeder` و`UserSeeder` و`SprintSeeder` و`TaskSeeder` و`TicketSeeder` و`NotificationSeeder`.
 
-- ينشئ 16 مستخدماً تجريبياً. **كلمة مرور الجميع `password`** (`database/seeders/UserSeeder.php`).
-- أمثلة للدخول: `admin@workmangment.test` (مدير نظام) و`pm@workmangment.test` (مدير مشروع) و`maria@workmangment.test` (عضو فريق) و`lama@workmangment.test` (جهة معنية). صفحة الدخول تعرض تلميح حساب المدير التجريبي.
-- بريد الحسابات التجريبية ما زال بالنطاق القديم `workmangment.test`؛ تغييره خارج منطقة التوثيق.
-- **لا تشغّل الـ seeders على خادم حقيقي أبداً.** فهي تنشئ حسابات مدير ومدير مشروع بكلمة مرور معروفة.
+- ينشئ `UserSeeder` 16 حسابًا تجريبيًا على نطاق `workmangment.test`. للتجربة محليًا مع إيقاف خياري العرض العام، اضبط `SEED_PASSWORD` خاصة في `.env` قبل تشغيل الـseed؛ لو لم تضبطها تُولَّد كلمات مرور عشوائية. حساب الأدمن لا يظهر ضمن حسابات العرض العام. لا تشغّل بيانات العرض التجريبي على قاعدة الإنتاج.
+- حساب الأدمن المحلي `admin@workmangment.test`، ولا يظهر على صفحة دخول العرض العام.
+- `workmangment.test` هو نطاق الحسابات التجريبية المعتمد (الهجاء مقصود، مثل اسم قاعدة البيانات `WorkMangment`).
 
 ## 8. الملفات والمرفقات ومواضع البيانات
 
@@ -168,17 +168,17 @@ composer check       # lint ثم analyse ثم test
 | الجلسات والـ cache والطابور والمهام الفاشلة | جداول MySQL: `sessions` و`cache` و`jobs` و`failed_jobs` |
 
 - المرفقات لا تُقدَّم علناً؛ `AttachmentController` يفحص الصلاحية ثم يرسل الملف، لذلك **لا حاجة لـ `php artisan storage:link`** لها.
-- حدود الرفع (`StoreAttachmentRequest` و`StoreTicketRequest`): 10 ملفات كحد أقصى في طلب الرفع، و50 ميجابايت للملف، والأنواع: `pdf, png, jpg, jpeg, gif, docx, doc, xlsx, csv, txt, zip, log`. وللمهمة حد تراكمي إضافي: 10 ملفات و50 ميجابايت إجمالاً لكل مهمة، الموجود مع الجديد (`TaskAttachmentGuard`).
+- حدود الرفع (`StoreAttachmentRequest` و`StoreTicketRequest`): 10 ملفات كحد أقصى في طلب الرفع، و50 ميجابايت للملف، والأنواع: `pdf, png, jpg, jpeg, gif, docx, doc, xlsx, csv, txt, zip, log`. وللمهمة وللتذكرة حد تراكمي إضافي: 10 ملفات و50 ميجابايت إجمالاً لكل عنصر، الموجود مع الجديد (`TaskAttachmentGuard` و`TicketAttachmentGuard`).
 - قيمتا `upload_max_filesize` و`post_max_size` في `php.ini` يجب ألا تقلا عن ذلك، وإلا فشل رفع الملفات الكبيرة قبل أن يراها Laravel.
 - خذ نسخة احتياطية من قاعدة MySQL ومن `storage/app/attachments` معاً.
 
 ## 9. سلوكيات قد لا تتوقعها
 
-- **التقارير:** تصدير التذاكر بصيغة CSV (`reports/tickets/export`، بترميز UTF-8 مع BOM ليفتح Excel العربية صحيحة) في `routes/web.php`. وتصدير PDF وXLSX في `routes/reports-export.php`: `reports/tickets/export/{pdf|xlsx}` (الراوت `reports.tickets.export.file`) و`reports/achievement/{user}/{pdf|xlsx}?days=7|30` (الراوت `reports.achievement.export`). الحدود: يُرفض تصدير التذاكر فوق 500 تذكرة لـ PDF وفوق 2000 لـ XLSX (`TicketExporter`)، ويُرفض تقرير الإنجاز فوق 2000 صف (`AchievementReport::MAX_ROWS`). كل تصدير يُسجَّل في جدول `report_exports`. إذا لم يُحمَّل `routes/reports-export.php` تختفي أزرار PDF وXLSX (القوالب تفحص `Route::has`).
-- **ملفات المسارات:** يسجّل `bootstrap/app.php` الملفين `routes/web.php` و`routes/console.php`، ويحمّل في دالة `then` ثلاثة ملفات أخرى داخل مجموعة الـ middleware المسماة `web`: `routes/reports-export.php` و`routes/tasks.php` (وهو يحمّل أيضاً `routes/tasks/*.php` و`routes/tickets.php`، وذاك يحمّل `routes/tickets/*.php`) و`routes/components.php`. الملف الذي لا يُحمَّل تعطي صفحاته 404.
-- **التسجيل** في `/register` مفتوح وينشئ `team_member`. أنشئ أول مدير بالـ seeders (محلياً) أو بضبط `users.role` إلى `admin` مباشرة في قاعدة البيانات.
+- **التقارير:** تصدير التذاكر بصيغة CSV (`reports/tickets/export`، بترميز UTF-8 مع BOM ليفتح Excel العربية صحيحة) في `routes/web.php`. وتصدير PDF وXLSX في `routes/reports-export.php`: `reports/tickets/export/{pdf|xlsx}` (الراوت `reports.tickets.export.file`) و`reports/achievement/{user}/{pdf|xlsx}?days=7|30` (الراوت `reports.achievement.export`). الحدود: يُرفض تصدير التذاكر فوق 500 تذكرة لـ PDF وفوق 2000 لـ XLSX (`ExportLimits`)، ويُرفض تقرير الإنجاز فوق 2000 صف (`ExportLimits`). إذا لم يُحمَّل `routes/reports-export.php` تختفي أزرار PDF وXLSX (القوالب تفحص `Route::has`).
+- **ملفات المسارات:** يسجّل `bootstrap/app.php` الملفين `routes/web.php` و`routes/console.php`، ويحمّل خمسة ملفات مباشرة داخل مجموعة `web`: `routes/reports-export.php` و`routes/tasks.php` و`routes/tickets.php` و`routes/components.php` و`routes/client-accounts.php`. ملفا المهام والتذاكر يحمّلان المسارات الفرعية لكل قسم.
+- **التسجيل مغلق** (القرار D-2): `/register` يرجع 404. ينشئ الأدمن حسابات العملاء من `/admin/clients/create` (`ClientAccountService`). أنشئ أول مدير بالـ seeders (محلياً) أو بضبط `users.role` إلى `admin` مباشرة في قاعدة البيانات.
 - **روابط التذاكر العامة** (`/s/{token}`) أسرار بلا تسجيل دخول. ما تعرضه الصفحة بالضبط مذكور في [README](README.ar.md).
-- **كلمات المرور:** 8 أحرف على الأقل خارج الإنتاج؛ وفي الإنتاج 10 أحرف على الأقل مع حروف كبيرة وصغيرة وأرقام وألا تكون ضمن كلمات مسرّبة معروفة (`AppServiceProvider`).
+- **كلمات المرور:** 8 أحرف على الأقل خارج الإنتاج؛ وفي الإنتاج 10 أحرف على الأقل مع حروف كبيرة وصغيرة وأرقام وألا تكون ضمن كلمات مسرّبة معروفة (`PasswordRulesServiceProvider`).
 
 ## 10. مشاكل شائعة على Windows
 
@@ -202,7 +202,7 @@ composer check       # lint ثم analyse ثم test
 
 هذه لم يمكن فحصها من الكود الموجود في النسخة:
 
-1. الأمر `composer analyse` لا يمكن تشغيله لأن المستودع بلا إعداد PHPStan (لا `phpstan.neon` ولا `phpstan.neon.dist`). قرار مالك المشروع: لا تضف واحداً ولا تشغّل `composer analyse`.
+1. راجع الامتدادات المحلية قبل التثبيت.
 2. الامتدادات التي يجب تفعيلها في `php.ini` تتوقف على نسخة PHP عندك؛ شغّل `composer check-platform-reqs` على جهازك.
 3. النسخة بلا مجلد `vendor/` ولم يتوفر خادم MySQL، فلم يُنفَّذ أي أمر في هذا الدليل.
 4. لا يوجد خادم Linux بعد، فالقسم 12 مخطط وليس إجراءً مجرَّباً.
@@ -236,12 +236,12 @@ New-Item -ItemType Directory -Force `
 ```
 
 5. **أنشئ `.env` والمفتاح.** `Copy-Item .env.example .env` ثم `php artisan key:generate`.
-6. **عدّل `.env`.** حوّل `DB_CONNECTION` إلى `mysql` وأزل التعليق عن كتلة MySQL (`DB_DATABASE=WorkMangment`، والهجاء صحيح)؛ واضبط `APP_URL` وإعدادات البريد. وعلى الخادم أيضاً `APP_ENV=production` و`APP_DEBUG=false`.
+6. **عدّل `.env`.** اضبط بيانات MySQL ورابط التطبيق. على الخادم استخدم `APP_ENV=production` و`APP_DEBUG=false` وHTTPS واضبط البريد الفعلي.
 7. **أنشئ قاعدتي البيانات** (القسم 2): `WorkMangment`، و`mohsen_test` فقط على جهاز يشغّل الاختبارات.
 8. **شغّل الـmigrations.** `php artisan migrate` (على الخادم: `php artisan migrate --force`).
 9. **بيانات تجريبية على جهاز المطوّر فقط.** `php artisan db:seed`. ولا تفعلها أبداً على الخادم. الحسابات التجريبية هي الطريقة الوحيدة لتسجيل الدخول على قاعدة مطوّر جديدة؛ والكود لا يحوي أمر console ينشئ أول أدمن، فطريقة إنشاء أول أدمن حقيقي على الخادم **⚠ يحتاج تأكيد**.
 10. **ابنِ الواجهة الأمامية.** `npm ci` (في المشروع `package-lock.json`) ثم `npm run build`. المجلد `public/build` موجود في المشروع؛ أعد البناء بعد أي تغيير تحت `resources/`.
 11. **شغّل العمل الخلفي.** `php artisan queue:work` والـscheduler (`php artisan schedule:work` محلياً، أو cron كل دقيقة يشغّل `php artisan schedule:run` على الخادم). انظر القسم 5.
-12. **افحص.** افتح التطبيق وسجّل الدخول. وعلى جهاز المطوّر شغّل `php vendor\bin\phpunit` (يجب أن ينتهي بصفر failures؛ انظر "الحالة الحالية" في README). وتفقّد `storage/logs/` بحثاً عن أخطاء جديدة.
+12. **افحص.** افتح التطبيق وسجّل الدخول. وعلى جهاز المطوّر شغّل `php vendor\bin\phpunit` (يجب أن ينتهي بصفر failures؛ انظر "الاختبارات" في [README](README.ar.md)). وتفقّد `storage/logs/` بحثاً عن أخطاء جديدة.
 
 الأمر `php artisan storage:link` غير مطلوب؛ فالمرفقات تُقدَّم عبر التطبيق (القسم 8). وقبل جعل المستودع عاماً راجع [قائمة النشر](publishing-checklist.ar.md).

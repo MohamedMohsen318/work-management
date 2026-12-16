@@ -36,7 +36,7 @@ git push origin main
 
 سبب هذه الاختيارات:
 
-- **سمِّ الملفات في `git add`.** لكل شخص منطقة ولا أحد يعدّل ملفات غيره (`docs/team/README.md`). والأمر `git add .` يلتقط أيضاً مخلّفات يجب ألا تُرفع (القسم 5).
+- **سمِّ الملفات في `git add`.** لكل شخص منطقة ولا أحد يعدّل ملفات غيره. والأمر `git add .` يلتقط أيضاً مخلّفات يجب ألا تُرفع (القسم 5).
 - **افحص `git diff --staged --name-only` قبل الـcommit.** يجب ألا يعرض `routes/web.php` ولا `bootstrap/app.php` ولا `app/Providers/AppServiceProvider.php` ولا ملفات `lang/` المشتركة، فهي ممنوعة على الجميع عدا المشرف.
 - **اسحب مرة أخرى قبيل الرفع** ثم شغّل الاختبارات، كي لا ترفع ما ينكسر فوق عمل الآخرين.
 - صيغة الرسالة `<area>: <what and why>` (مثل `docs: sync README with the export routes`) اقتراح وليست قاعدة فريق (**⚠ يحتاج تأكيد**).
@@ -69,7 +69,7 @@ git push origin main
 | `*.bak` و`_bak/` و`_reference/` | مخلّفات يجب حذفها قبل النشر ([قائمة النشر](publishing-checklist.ar.md)) |
 | `storage/logs/*.log` و`.idea/` و`storage/framework/cache/mpdf/` | ملفات خاصة بالجهاز |
 
-ملف `.gitignore` فيه حالياً أربعة بنود فقط: `/vendor` و`/node_modules` و`/.env` و`/.phpunit.result.cache`. أما بقية الجدول أعلاه فلا يتجاهلها Git، فتبقى مسؤوليتك ألا تضيفها في `git add`. اعرف ما يراه Git بـ`git status`، ولتتأكد أن ملفاً غير متتبَّع استخدم `git ls-files .env` (لا يطبع شيئاً).
+ملف `.gitignore` يتجاهل `/vendor` و`/node_modules` و`/.env` و`/.phpunit.result.cache` و`*.zip` و`apply-*.ps1` و`DELIVERY-*.md` و`suite*.log` و`/_bak` و`/_reference` وغيرها (بندان مكرران: انظر [repo-cleanup.md](repo-cleanup.md)). أما ملفات `*.bak` ومجلدات `backup-*` فلا يتجاهلها Git، فلا تضفها في `git add`. اعرف ما يراه Git بـ`git status`، ولتتأكد أن ملفاً غير متتبَّع استخدم `git ls-files .env` (لا يطبع شيئاً).
 
 ## 6. التراجع والاستعراض
 
@@ -83,4 +83,4 @@ git revert <commit>                  # ألغِ commit مرفوعاً بـcommit
 
 ## 7. المجلدات الفارغة
 
-Git لا يخزّن المجلدات الفارغة. لذلك قد تفتقد النسخة المستنسخة حديثاً `storage/framework/views` فتتوقف الاختبارات برسالة *Please provide a valid cache path*. الحل في القسم 13 من دليل التشغيل وفي "الحالة الحالية" في [README](README.ar.md).
+Git لا يخزّن المجلدات الفارغة. لذلك قد تفتقد النسخة المستنسخة حديثاً `storage/framework/views` فتتوقف الاختبارات برسالة *Please provide a valid cache path*. الحل في القسم 13 من دليل التشغيل وفي "الاختبارات" في [README](README.ar.md).

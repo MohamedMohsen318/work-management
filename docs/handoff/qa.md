@@ -1,5 +1,7 @@
 # Handoff: نور (الاختبارات ومراجعة الأمان)
 
+> سجل تاريخي للّقطة الأصلية، مش تعليمات للنسخة الحالية. راجع [حالة المشروع](../status.md) قبل الاعتماد على تفاصيله.
+
 آخر تحديث: 11 ديسمبر 2026. للي هيكمّل بعدي أو يراجع شغلي.
 
 ## 1) الحالة
@@ -53,7 +55,7 @@
 
 ## 6-ب) تحديث بعد snapshot 0812 (Laravel 12.77.0) (11 ديسمبر، تاريخي؛ الأحدث في 6-ج تحت)
 - النتيجة على snapshot 0812 (تاريخي): 1280 اختبار، 7347 assertion، صفر فشل، 139 incomplete، 1 risky. الـ139 = 133 خلية ماتريكس مستنية T-01..T-06 + 6 placeholders. ولا بند من T-01..T-06 اتسلّم لسه.
-- التصنيف الكامل في `docs/qa/incomplete-triage.md`، والتوقيع في `docs/qa/qa-signoff.md`، وفحص الاعتمادات في `docs/qa/dependency-audit.md` (**`composer audit` ما اتشغّلش عندي: packagist محجوب**).
+- التصنيف الكامل في `docs/archive/qa-incomplete-triage.md`، والتوقيع في `docs/qa/qa-signoff.md`، وفحص الاعتمادات في `docs/qa/dependency-audit.md` (**`composer audit` ما اتشغّلش عندي: packagist محجوب**).
 - اتقفل: S-04 (CSV)، S-09/T-07 (خريطة انتقالات المهام)، وحد المرفقات التراكمي للمهام (جزء من S-02).
 - عيب في اختباري اتصلّح (`apply-nour.ps1`): اختبار التصدير كان بيقف عند أول incomplete فمايشوفش routes بعده، وتقرير الإنجاز (شخصي) كان بياخد هدف المديرين غلط.
 - **Tests: 1325, Assertions: 8824, Incomplete: 42, Risky: 0** (تشغيل صاحب المشروع، 11 ديسمبر 2026 الساعة 20:48 EET، بعد تسليمات المهام والسبرنتات والتقارير والمعرض)
@@ -69,7 +71,7 @@
 - **D-2 مبني:** `/register` ورا `RegisterController` اتشالوا والمسار 404. الاختبار الحقيقي في `OpenDecisionsTest` و`InviteOnlyRegistrationTest`.
 - **الـ41:** استنتاج مني (42 القديمة ناقص D-2) = 39 خلية صلاحيات تذاكر + 2 رفع تذاكر. الاتنين الأخيرين مؤكدين من الكود (`UploadLimitsTest`)، والـ39 pending لحد ما الأسماء تتأكد.
 - **`Ticket::visibleTo` مش موجود** (ما اتكتبش ولا اتعمله commit). T-01 إلى T-04 ناقصين وأمل بتبنيهم دلوقتي. S-01 هو المانع الوحيد، والتوقيع في `docs/qa/qa-signoff.md`.
-- **ملفات QA لسه على صياغة 11 ديسمبر ولسه ما اتحدّثتش:** `security-review.md` (S-01 وأمثلة `/register`) و`test-plan.md` و`permission-target.md` و`permission-work-items.md` (بند D-2) و`dependency-audit.md` (وصف "Laravel 11").
+- **ملفات QA لسه على صياغة 11 ديسمبر ولسه ما اتحدّثتش:** `security-review.md` (S-01 وأمثلة `/register`) و`test-plan.md` و`permission-target.md` و`permission-work-items.md` (بند D-2) و`dependency-audit.md` (اتصحّح 16 ديسمبر).
 
 ## 7) نقطة الوقوف
 اتسلّم: `PermissionActions` المستهدف و`PermissionMatrixTest` الجديد (مصفوفة + تصدير) وبنود المالكين. **الخطوة الجاية:** ستاند-باي لحد أول تسليم من أمل (39 خلية)، وبعده أكتب اختبار "النطاق على الاستعلام" وأصلّح اختباراتي اللي بتفترض إن العضو يشوف كل حاجة.

@@ -1,20 +1,47 @@
-حالة الفريق
-آخر تحديث: 15 ديسمبر 2026
-> **تحديث الإقفال - 15 ديسمبر 2026.** آخر commit متحقَّق منه `4d07a63` على فرع `refactor/tasks`. الـ`d0591b9` المذكور تحت مش موجود في تاريخ المستودع.
->
-> - **الاختبارات (تشغيل كامل على `386e3ac`):** `OK (1577 tests, 10342 assertions)` - صفر failures، صفر incomplete، صفر risky، وصفر skipped. الخرج في `suite-final.log`.
-> - **الاعتمادات:** advisory واحد (`laravel/pint` - PKSA-dsy9-9bhh-pkx6) اتصلح في `4d07a63` بترقية v1.30.4 لـv1.30.7، والفحص بعده نضيف.
-> - **Open defect:** N-01 - `notifications/show.blade.php` بيسرّب بيانات الفريق والـassignees لعميل متابع. متسجل للدورة الجاية، مش مانع للإقفال.
-> - **مفيش CI:** `.github/workflows` فاضي، فكل الأرقام محلية. التفاصيل في `docs/closure-2026-12-15.md`.
+# حالة المشروع
 
-الأساس (لقطة 12 ديسمبر، commit d0591b9): Laravel 12.77.0، و1349 اختبار، صفر failures، و41 incomplete، وصفر risky (أرقام الفريق، ما اتشغّلش عندي). عدد الـassertions في التشغيل ده مش واصلني، فمش مكتوب. القرار D-2 اتبنى: التسجيل مقفول و/register بيرجّع 404. نطاق المهام والسبرنتات (visibleTo) مبني؛ نطاق التذاكر (Ticket::visibleTo) مش موجود في الكود ولا اتعمله commit، وأمل بتبنيه دلوقتي (T-01 إلى T-04)، فمفيش حاجة من نطاق التذاكر تتحسب خلصانة.
+آخر تحديث: 16 ديسمبر 2026 · المرجع العام `2fd4251`، مع نتائج ووصف تحديثات المهام والتقارير المحلية من سجل التسليم.
 
-الحساب | المنطقة | الحالة | المستني
-أمل | التذاكر | صفحة التذكرة للعميل المتابع: الحقول المسموحة بس (المرجع والعنوان والوصف والحالة والأولوية والتصنيف وموعد التسليم)، والباقي ورا TicketPolicy::viewInternal، وزر المتابعة ورا TicketPolicy::follow (متسلّمة، ما اتشغّلش أي اختبار عندي). نشاط التذكرة مخفي بالكامل عن العميل لأن مفيش في الكود حاجة اسمها نشاط منشور. T-01 إلى T-04 على commit 5445f1d مطبّقين، وباقي طلباتي لأصحاب الملفات الأخرى في docs/handoff/tickets.md | قرار منك: هل العميل يشوف نتيجة الحل وملخصها (حالياً مخفية) وهل نضيف نشاط منشور للعميل (سكوب جديد)
-آية | المهام | Task::visibleTo وTaskPolicy موجودين (الأدمن والمدير يشوفوا الكل، والعضو فريقه وما أنشأه أو اتسند له، والعميل ولا مهمة)، ومعاهم التصعيد كل ساعة وحد المرفقات التراكمي (للمهام والتذاكر، والتذاكر موصولة في AttachmentService::storeMany وما اتشغّلش عندي)، واختبار HTTP لصفحة المهام المتوقفة (StalledTaskScopeTest موجود في الكود، ونجاحه بالاسم مش متأكد منه عندي). البحث وLookupService وOverviewService بيستخدموا Task::visibleTo (متأكد من الكود). السجل في docs/handoff/tasks.md | مفيش حاجة مستنياها من الكود حالياً، ونتيجة مصفوفة الصلاحيات من نور
-سهير | السبرنتات | Sprint::visibleTo موجود (نفس قاعدة المهام بدون مسؤولين)، وSprintPolicy بتدي العميل 403. SearchService وLookupService وOverviewService بيستخدموه (متأكد من الكود). الجزء الخاص بالتذاكر في OverviewService لسه من غير نطاق. طلباتها لأصحاب الملفات المشتركة في docs/handoff/sprints.md | الجزء الخاص بالتذاكر في OverviewService بيستنى Ticket::visibleTo (الـviewer متمرّر لكل الدوال)، ومراجعة باقي الطلبات في sprints.md (pending)
-منة | التقارير والتصدير | تصدير PDF وXLSX للتذاكر والإنجاز مربوط (routes/reports-export.php) والـCSV زي ما هو، والبحث بالنطاق للمهام والسبرنتات | نطاق التذاكر في Overview والبحث بيستنى Ticket::visibleTo (مين يضيفه في OverviewService لسه مش متحدد)، وقرار الـDraft والـArchived في توزيع الحالات (docs/handoff/tickets.md)
-كريمة | Components | معرض المكوّنات (/components، أدمن بس) متسجل في bootstrap/app.php حسب مراجعة بسمة. الـrisky = 0 في تشغيل 12 ديسمبر (الاختبار القديم اتصلّح)؛ الداشبورد اتبنت فوق صفحة Overview (OverviewService::personal، ما اتشغّلش أي اختبار عندي) | دمج apply-karima-dashboard.ps1 وتشغيل DashboardTest
-نور | الاختبارات والأمان | 1577 اختبار، 10338 assertion، صفر failures، صفر incomplete، صفر risky، 2 skipped (تشغيل 15 ديسمبر على commit 4d07a63). D-2 اتبنى واختباره حقيقي. الـ41 incomplete القديمة اتقفلت كلها في التشغيل ده. composer audit نضيف بعد إصلاح pint في 4d07a63 | تسليم T-01 إلى T-04 من أمل، وبعدها توقيع المراجعة؛ S-01 لسه مفتوح في جزء نطاق التذاكر
-سلمى | الدوكيومنتيشن | README وstatus وملفات QA وhandoff اتحدّثوا لحالة 12 ديسمبر (D-2 مبني، نطاق التذاكر ناقص، 1349 وصفر و41 وصفر، الاسم خلص في الكود). دليل التشغيل وقايمة النشر وسير عمل Git وملفات QA التفصيلية لسه على صياغة 11 ديسمبر؛ مفيش أمر اتنفذ عندي | تحديث الملفات اللي لسه قديمة، وتأكيد: عدد الـassertions، وإزاي بيتعمل حساب غير العميل، وأول أدمن على سيرفر، ونطاق التذاكر لما يتسلّم؛ التفاصيل في docs/handoff/docs.md
-بسمة | التوصيلات والترقية | الترقية لـLaravel 12.77.0 اتطبّقت، ومراجعة التسجيل خلصت (مفيش ناقص). D-2 مبني: /register ورا RegisterController اتشالوا، وroutes/client-accounts.php متسجل في bootstrap/app.php | مفيش بند مفتوح حالياً؛ أي ملف routes جديد يتبعتلها
+**المصدر:** الكود أولاً، بعده `docs/architecture.md` و`docs/database.md`، بعدها الملف ده. لو سطر هنا اختلف عن الكود، الكود هو الصح. `docs/closure-2026-12-15.md` و`docs/handoff/*` و`docs/qa/*` و`docs/archive/*` وصف لحالات فاتت.
+
+## الاختبارات
+
+- سجّل مالك المشروع نجاح 1664 اختبارًا و10982 assertion يوم 16 ديسمبر 2026 قبل تسجيل تعديل التقارير (`6b1bab8`). يوجد إعداد GitHub Actions في `.github/workflows/ci.yml`، لكن هذه النتيجة من تشغيل محلي.
+- `suite-4d07a63.log` (1577 اختبار، 10338 assertion، 2 skipped، على `4d07a63`) سابق عليه. `suite.log` (1478 اختبار) قديم وما ينفعش كدليل.
+- الاعتمادات: `composer audit --locked` نضيف بعد ترقية `laravel/pint` لـv1.30.7 (`4d07a63`، advisory PKSA-dsy9-9bhh-pkx6). ده تقرير الإقفال، ما اتشغّلش عندي.
+
+## اللي اتسلّم (متأكد من الكود)
+
+- **التسجيل مقفول (D-2):** مفيش `/register` ولا `RegisterController` والمسار بيرجّع 404. حساب العميل من `/admin/clients/create` (أدمن بس). `UserService::register` لسه موجودة في الكود ومفيش route بيستدعيها.
+- **نطاق الرؤية الثلاثي مبني:** `Ticket::visibleTo` (في `app/Models/Traits/TicketVisibility.php`) و`Task::visibleTo` و`Sprint::visibleTo`، بـ404 من `resolveRouteBinding` للي برا النطاق. مستخدمة في `TicketController::index` و`TicketListService` و`StatsService` و`TicketStatusCardsService` و`TicketInsightService` و`TicketLookupService` و`SearchService` و`OverviewService` (الجزءين، التذاكر والمهام). **`Ticket::visibleTo` موجودة دلوقتي**، والسطور القديمة اللي بتقول إنها مش موجودة غلط.
+- **قيود العميل (T-02):** `TicketPolicy::viewInternal` و`follow` و`share`؛ `TicketController::show` ما بيحمّلش بيانات الموظفين للعميل. `AttachmentPolicy` و`CommentPolicy` بيرجّعوا 404 لتذكرة برا النطاق.
+- **حد المرفقات:** 10 ملفات و50MB تراكمي للمهمة والتذكرة (`TaskAttachmentGuard` و`TicketAttachmentGuard`)، والاتنين موصولين في `AttachmentService::storeMany`.
+- **تصنيف التذكرة enum:** `TicketCategory` (12 قيمة)، وجدول `categories` اتشال.
+- **تصدير:** PDF وXLSX للتذاكر والإنجاز (`routes/reports-export.php`)، CSV زي ما هو. `report_exports` بيسجّل كل تصدير.
+- **مهام:** تصعيد كل ساعة (`EscalateOverdueTasks`)، المهام المتوقفة، Draft، نقاط.
+- **تذاكر:** Draft وArchived، حل بسنابشوت المسؤولين، رابط عميل `/s/{token}`.
+
+## المفتوح (Known issues)
+
+| # | البند | الملف |
+|---|---|---|
+| K-2 (N-01) | صفحة تفاصيل الإشعار بتعرض الفريق والمسؤولين والنشاط لعميل متابع | `resources/views/notifications/show.blade.php` |
+| K-3 | القايمة الجانبية بتعرض المهام والـBacklog والسبرنتات والتقارير للعميل وبيحصل 403 | `resources/views/layouts/app.blade.php` |
+| K-4 | `SendWeeklyReport` غير مجدولة | `routes/console.php` |
+| K-5 | `.env.example` بيذكر docker-compose وهو مش موجود | `.env.example` |
+| S-13 | `ext-intl` مش في `composer.json` وبتحتاجه `Number::fileSize` | `composer.json` |
+| - | ما اتعملش: فحص يدوي في المتصفح، تشغيل على سيرفر حقيقي، `composer check-platform-reqs`، لقطات شاشة | - |
+| - | طريقة إنشاء حساب `team_member` و`project_manager` و"أول أدمن على سيرفر" مش مؤكدة: مفيش شاشة ولا أمر | - |
+
+## الأقسام
+
+| المنطقة | الحالة | المستني |
+|---|---|---|
+| التذاكر (أمل) | فصل منطق الحالات والأشخاص، وتحديث سياسة التذاكر، وإصلاح تنظيف المرفقات عند فشل الإنشاء (`2fd4251`). | قرار: نتيجة الحل للعميل المتابع، ونشاط منشور للعميل |
+| المهام (آية) | مفردات `TaskStatus` موحّدة، وقاعدة الملكية في `TaskVisibility`، و`TaskInsightService` يشترط مستخدمًا للقراءة (`62581fb`). | فحص المتصفح |
+| السبرنتات (سهير) | السبرنت الوجهة يُقفل قبل المهام عند النقل (`2fd4251`)، وسبرنت نشط واحد لكل فريق. | K-3 |
+| التقارير (منة) | `TicketReport` و`TaskReport` و`SprintReport`، وطبقة تصدير مستقلة و`ReportFilters` ككائن قيمة (`6b1bab8`). | K-4 |
+| Components (كريمة) | معرض المكوّنات `/components` (أدمن) | لا شيء |
+| الاختبارات والأمان (نور) | حسب `docs/qa/*` (تاريخي)؛ المفتوح الفعلي في جدول Known issues فوق | K-2 |
+| الدوكيومنتيشن (سلمى) | README بالإنجليزي والعربي، `architecture.md` و`database.md` و`repo-cleanup.md`، `CONTRIBUTING.md` و`AGENTS.md` وقوالب GitHub، وتحديث `status` و`backlog` وملفات handoff للتذاكر والسبرنتات. لقطات الشاشة ناقصة | تنفيذ قايمة `docs/repo-cleanup.md`، لقطات الشاشة |
+| التوصيلات والترقية (بسمة) | Laravel 12.77.0، الملفات الخمسة المحمّلة في `bootstrap/app.php` | لا شيء |

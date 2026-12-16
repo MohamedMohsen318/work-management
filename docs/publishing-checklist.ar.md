@@ -1,59 +1,34 @@
-# قائمة النشر
+# قائمة التحقق قبل النشر
 
-استخدمها قبل أن يصبح المستودع عاماً أو يُسلَّم إلى أحد خارج الفريق. النسخة الإنجليزية (الأصل): [publishing-checklist.md](publishing-checklist.md). البنود الموسومة **⚠ يحتاج تأكيد** لم يمكن حسمها من الكود. منطقة التوثيق لم تشغّل أي أمر؛ والنتائج المذكورة أدناه من تشغيلات الفريق.
+راجع هذه القائمة قبل مشاركة المشروع خارج الفريق أو نشر تحديث جديد. [النسخة الإنجليزية](publishing-checklist.md).
 
 ## 1. الاختبارات
 
-- [ ] ينتهي `php vendor\bin\phpunit` بـ**صفر failures وصفر errors**.
-- [ ] النتيجة تطابق آخر نتيجة معروفة: 1325 اختباراً و7782 assertion و42 incomplete و1 risky (أرقام الفريق، 11 ديسمبر 2026). اختبارات incomplete عناصر مؤجلة لعمل لم يُبنَ بعد، وليست فشلاً.
-- [ ] `RichTextFlowTest` أخضر، ولا يوجد `{!! !!}` في أي view عدا `components/rich-text.blade.php`.
+- [ ] `php vendor/bin/phpunit` ينتهي بـ**صفر failures وصفر errors** على `mohsen_test` (MySQL).
+- [ ] سجّل مالك المشروع نجاح 1664 اختبارًا و10982 assertion يوم 16 ديسمبر 2026 قبل تسجيل تعديل التقارير (`6b1bab8`). يوجد إعداد GitHub Actions في `.github/workflows/ci.yml`، لكن هذه النتيجة من تشغيل محلي.
+- [ ] `RichTextFlowTest` أخضر، ولا يوجد view فيه `{!! !!}` غير `components/rich-text.blade.php`.
 
-## 2. الاعتمادات
+## 2. الاعتماديات
 
-- [ ] الأمر `composer audit --locked` يطبع *No security vulnerability advisories found*. وتشغيل الفريق في 11 ديسمبر كان نظيفاً (`docs/qa/dependency-audit.md`). كرّره بعد أي `composer update`؛ فهو يغطي فقط التنبيهات المنشورة للإصدارات المقفولة.
+- [ ] `composer audit --locked` يطبع *No security vulnerability advisories found*. أعد تشغيله بعد أي `composer update` (آخر تشغيل مسجَّل في `docs/qa/dependency-audit.md`).
+- [ ] امتداد `ext-intl` متاح (يستخدمه `Attachment::humanSize`)، وغير مُعلَن بعد في `composer.json` (مشكلة معروفة S-13).
 
-## 3. الاختبار الـrisky المعروف
+## 3. مشكلات معروفة تُحسم قبل النشر
 
-- [ ] `ComponentsGalleryConventionsTest::test_every_snippet_compiles_to_valid_php` (في `tests/Feature/ComponentsGallery/`) أُبلغ عنه كـrisky ("did not perform any assertions"، السطر 132 في تقرير الجودة). يصفه `docs/qa/qa-signoff.md` بأنه إصلاح سطر واحد في منطقة كريمة وليس مانعاً أمنياً. أصلحه أو اكتب سبب قبوله. **⚠ يحتاج تأكيد** أن الاختبار الـrisky الوحيد في التشغيل الحالي ما زال هو نفسه.
+راجع [الحالة](status.md) لمعرفة ما بقي مفتوحًا. أُصلح التقاط الاستثناءات في إنشاء التذكرة (K-1) وقفل السبرنت الوجهة (K-6) في `2fd4251`.
 
-## 4. احذف المخلّفات (إلزامي)
+## 4. إزالة المخلّفات (إلزامي)
 
-يجب أن تزول قبل النشر. تأكد أن أحداً لا يحتاجها ثم احذفها.
+القائمة الجاهزة للصق: [repo-cleanup.md](repo-cleanup.md). باختصار: `backup-category-enum-*/` و`suite*.log` و`STRUCTURE.md` (دليل أسلوب لمشروع آخر) و`make-zip.ps1` إن لم يُستخدم، وأي `DELIVERY-*.md` و`apply-*.ps1` و`_bak/` و`_reference/` و`*.zip` و`*.pdf` تم رفعها، وملاحظات التسليم الداخلية. لم يُوجد ما يشير إليها في `composer.json` ولا `phpunit.xml` ولا `app/` ولا `routes/` ولا `tests/`. أعد تشغيل الاختبارات بعد الحذف.
 
-| ماذا | أين |
-|---|---|
-| ملفات النسخ الاحتياطي | `app/Models/Ticket.php.bak` و`app/Services/OverviewService.php.bak` و`resources/views/layouts/app.blade.php.bak` و`resources/views/overview.blade.php.bak` و`routes/web.php.bak` |
-| مجلد `_bak/` | جذر المشروع (نسخ من `AttachmentService.php` و`TaskPolicy.php` و`TaskService.php` و`console.php`) |
-| مجلد `_reference/` | جذر المشروع (نسخ مرجعية لملفات التقارير والملف الشخصي والمستخدمين) |
+`.env` و`.phpunit.result.cache` موجودان في `.gitignore`؛ تأكد بـ`git ls-files .env` أن `.env` لم يُرفع قط. وإن رُفع فاعتبر كل سرّ فيه مكشوفاً وبدّله.
 
-لسرد كل ملفات `.bak` بنفسك، من جذر المشروع:
+## 5. الاسم والوصول
 
-```powershell
-Get-ChildItem -Recurse -Force -File -Filter *.bak |
-    Where-Object { $_.FullName -notmatch '\\(vendor|node_modules)\\' } |
-    Select-Object -ExpandProperty FullName
-Test-Path _bak, _reference           # True تعني أن المجلد ما زال موجوداً
-```
+- [ ] اسم المنتج **Mohsen Work Management** (في `composer.json` الاسم `mohsen/work-management` ويتطلب Laravel `^12.74`). ابحث في الشجرة كلها عن اسم المنتج السابق قبل النشر: يجب ألا توجد أي نتيجة.
+- [ ] التسجيل مغلق (القرار D-2): لا يوجد `/register` في `routes/web.php` ويرجع 404. حسابات العملاء ينشئها الأدمن من `/admin/clients/create`.
+- [ ] نطاق التذاكر: `Ticket::visibleTo` و`canBeSeenBy` موجودان (`TicketVisibility`)؛ التذاكر والمهام والسبرنتات محصورة بنطاق، والسجل خارج النطاق يرجع 404.
 
-لا شيء في `composer.json` ولا `phpunit.xml` ولا `app/` ولا `routes/` ولا `tests/` يشير إلى `_bak/` أو `_reference/`. أعد تشغيل الاختبارات بعد الحذف. ولأن `routes/web.php.bak` وغيره بجوار ملفات تخص مناطق أخرى، يحذفها المشرف أو صاحب المنطقة.
+## 6. اختبار على جهاز نظيف
 
-## 5. أشياء أخرى في جذر المشروع قد يلتقطها Git
-
-ليست في قائمة صاحب المشروع لكنها موجودة في النسخة. احسم كل واحد مع صاحبه (**⚠ يحتاج تأكيد**):
-
-- سكربتات `apply-*.ps1` وملفات `DELIVERY-*.md` و`delivery-note-laravel-12.md` و`followup-note-laravel-12.md`
-- `claude-files.zip` و`soheir-sprints.zip` و`arabic-test.pdf` و`arabic-pdf-check.php`
-- `tests-aya.txt` و`tests-last-run.txt` و`tests-soheir.txt` و`tests-soheir2.txt`
-- `.idea/` و`storage/logs/*.log` و`storage/framework/cache/mpdf/`
-
-الملفان `.env` و`.phpunit.result.cache` موجودان في `.gitignore`؛ تأكد بـ`git ls-files .env` أن `.env` لم يُرفع قط. وإن رُفع فاعتبر كل سر فيه مكشوفاً وبدّله.
-
-## 6. التسمية والوصول
-
-- [ ] الاسم القديم **Blend** غير موجود في `composer.json` (`name` و`description` الذي ما زال يذكر "Laravel 11") ولا في الحسابات التجريبية `*@workmangment.test` في `database/seeders` ولا في تلميح صفحة الدخول ولا في `AppServiceProvider`. هذه تخص مناطق أخرى؛ انظر `docs/handoff/docs.md`.
-- [ ] التسجيل بدعوة فقط (القرار D-2). في هذه النسخة ما زال `routes/web.php` يسجّل `/register` ولم أجد كود دعوة. **⚠ يحتاج تأكيد** أن D-2 مبني قبل النشر.
-- [ ] رؤية التذاكر: للمهام والسبرنتات طبقة نطاق (`visibleTo`)، ولم أجد `Ticket::visibleTo`. **⚠ يحتاج تأكيد** (انظر "الحالة الحالية" في README).
-
-## 7. تجربة على جهاز نظيف
-
-- [ ] استنسخ في مجلد فارغ واتبع القسم 13 من [دليل التشغيل](operations-guide.ar.md) حرفياً، ثم شغّل الاختبارات. هذه الطريقة الوحيدة لاكتشاف مشكلة المجلد الناقص (`storage/framework/views` الفارغ).
+- [ ] استنسخ في مجلد فارغ واتبع القسم 13 من [دليل التشغيل](operations-guide.ar.md) حرفياً ثم شغّل الاختبارات. هذا يكشف مشكلة المجلد الناقص (`storage/framework/views` الفارغ).

@@ -1,59 +1,34 @@
 # Publishing checklist
 
-Use this before the repository is made public or handed to anyone outside the team. Arabic copy: [publishing-checklist.ar.md](publishing-checklist.ar.md). Items marked **⚠ Needs confirmation** could not be settled from the code. The documentation area ran no command; the results quoted below come from the team's runs.
+Use this checklist before publishing an update or handing the repository to anyone outside the team. [Arabic copy](publishing-checklist.ar.md).
 
 ## 1. Tests
 
-- [ ] `php vendor\bin\phpunit` ends with **0 failures and 0 errors**.
-- [ ] The result matches the last known one: 1325 tests, 7782 assertions, 42 incomplete, 1 risky (team figures, 11 December 2026). Incomplete tests are placeholders for work not built yet; they are not failures.
+- [ ] `php vendor/bin/phpunit` ends with **0 failures and 0 errors** on `mohsen_test` (MySQL).
+- [ ] The owner reported 1,664 tests and 10,982 assertions passing on 16 December 2026 before committing the report refactor (`6b1bab8`). GitHub Actions is configured in `.github/workflows/ci.yml`; this result was from a local run.
 - [ ] `RichTextFlowTest` is green, and no view contains `{!! !!}` other than `components/rich-text.blade.php`.
 
 ## 2. Dependencies
 
-- [ ] `composer audit --locked` prints *No security vulnerability advisories found*. The team's run on 11 December was clean (`docs/qa/dependency-audit.md`). Repeat it after any `composer update`; it only covers advisories published for the locked versions.
+- [ ] `composer audit --locked` prints *No security vulnerability advisories found*. Repeat after any `composer update` (see `docs/qa/dependency-audit.md` for the last recorded run).
+- [ ] `ext-intl` is available (used by `Attachment::humanSize`); it is not yet declared in `composer.json` (known issue S-13).
 
-## 3. The one known risky test
+## 3. Known issues to decide before publishing
 
-- [ ] `ComponentsGalleryConventionsTest::test_every_snippet_compiles_to_valid_php` (`tests/Feature/ComponentsGallery/`) was reported as risky ("did not perform any assertions", line 132 in the QA report). `docs/qa/qa-signoff.md` calls it a one-line fix in Karima's area and not a security blocker. Fix it, or write down why it is accepted. **⚠ Needs confirmation** that the single risky test in the current run is still this one.
+See [status](status.md) for open issues. `2fd4251` fixed the ticket-create cleanup (K-1) and the missing destination sprint lock (K-6).
 
 ## 4. Remove the leftovers (required)
 
-These must be gone before publishing. Check that nobody still needs them, then delete them.
-
-| What | Where |
-|---|---|
-| Backup files | `app/Models/Ticket.php.bak`, `app/Services/OverviewService.php.bak`, `resources/views/layouts/app.blade.php.bak`, `resources/views/overview.blade.php.bak`, `routes/web.php.bak` |
-| Folder `_bak/` | project root (backups of `AttachmentService.php`, `TaskPolicy.php`, `TaskService.php`, `console.php`) |
-| Folder `_reference/` | project root (reference copies of reports, profile and users files) |
-
-To list every `.bak` file yourself, from the project root:
-
-```powershell
-Get-ChildItem -Recurse -Force -File -Filter *.bak |
-    Where-Object { $_.FullName -notmatch '\\(vendor|node_modules)\\' } |
-    Select-Object -ExpandProperty FullName
-Test-Path _bak, _reference           # True means the folder is still there
-```
-
-Nothing in `composer.json`, `phpunit.xml`, `app/`, `routes/` or `tests/` refers to `_bak/` or `_reference/`. Run the suite again after deleting them. Because `routes/web.php.bak` and the others sit in files owned by other areas, the supervisor or the area owner deletes them.
-
-## 5. Other things in the project root that Git would pick up
-
-Not in the project owner's list, but present in the snapshot. Decide each one with its owner (**⚠ Needs confirmation**):
-
-- `apply-*.ps1` scripts, `DELIVERY-*.md`, `delivery-note-laravel-12.md`, `followup-note-laravel-12.md`
-- `claude-files.zip`, `soheir-sprints.zip`, `arabic-test.pdf`, `arabic-pdf-check.php`
-- `tests-aya.txt`, `tests-last-run.txt`, `tests-soheir.txt`, `tests-soheir2.txt`
-- `.idea/`, `storage/logs/*.log`, `storage/framework/cache/mpdf/`
+The paste-ready list is [repo-cleanup.md](repo-cleanup.md). In short: `backup-category-enum-*/`, `suite*.log`, `STRUCTURE.md` (a style guide for another project), `make-zip.ps1` if unused, any `DELIVERY-*.md`, `apply-*.ps1`, `_bak/`, `_reference/`, `*.zip`, `*.pdf` that were committed, and the internal handoff notes. None of these were found referenced by `composer.json`, `phpunit.xml`, `app/`, `routes/` or `tests/`. Run the suite again after deleting.
 
 `.env` and `.phpunit.result.cache` are already in `.gitignore`; confirm with `git ls-files .env` that `.env` was never committed. If it was, treat every secret in it as exposed and rotate it.
 
-## 6. Naming and access
+## 5. Naming and access
 
-- [ ] The old name **Blend** is gone from `composer.json` (`name` and `description`, which also still says "Laravel 11"), the demo accounts `*@workmangment.test` in `database/seeders`, the login-page hint and `AppServiceProvider`. These belong to other areas; see `docs/handoff/docs.md`.
-- [ ] Registration is invite-only (decision D-2). In this snapshot `routes/web.php` still registers `/register`, and no invitation code was found. **⚠ Needs confirmation** that D-2 is built before publishing.
-- [ ] Ticket visibility: tasks and sprints have a scope layer (`visibleTo`); no `Ticket::visibleTo` was found. **⚠ Needs confirmation** (see "Current state" in the README).
+- [ ] The product name is **Mohsen Work Management** (`composer.json` name `mohsen/work-management`, which requires Laravel `^12.74`). Search the whole tree for the previous product name before publishing: there must be no hit.
+- [ ] Registration is closed (decision D-2): `routes/web.php` has no `/register`, and `/register` returns 404. Client accounts are created by an admin at `/admin/clients/create`.
+- [ ] Ticket visibility: `Ticket::visibleTo` and `canBeSeenBy` exist (`TicketVisibility`); tickets, tasks and sprints are scoped; out-of-scope records return 404.
 
-## 7. A clean-machine test
+## 6. A clean-machine test
 
-- [ ] Clone into an empty folder and follow section 13 of the [operations guide](operations-guide.md) exactly, then run the suite. This is the only way to catch the missing-folder problem (empty `storage/framework/views`).
+- [ ] Clone into an empty folder and follow section 13 of the [operations guide](operations-guide.md) exactly, then run the suite. This catches the missing-folder problem (empty `storage/framework/views`).
