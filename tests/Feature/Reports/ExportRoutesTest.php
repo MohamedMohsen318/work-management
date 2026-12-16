@@ -76,18 +76,18 @@ class ExportRoutesTest extends TestCase
 
         $report = app(AchievementReportBuilder::class)->build($user, 7);
 
-        $this->assertSame(1, $report->ticketsDone);
-        $this->assertSame(1, $report->tasksDone);
-        $this->assertSame(1, $report->previousDone);
-        $this->assertSame(0.5, $report->onTimeRate);
+        $this->assertSame(1, $report->figures->ticketsDone);
+        $this->assertSame(1, $report->figures->tasksDone);
+        $this->assertSame(1, $report->figures->previousDone);
+        $this->assertSame(0.5, $report->figures->onTimeRate);
     }
 
     public function test_an_empty_report_has_no_rates(): void
     {
         $report = app(AchievementReportBuilder::class)->build($this->makeUser(), 30);
 
-        $this->assertNull($report->onTimeRate);
-        $this->assertNull($report->averageHours);
+        $this->assertNull($report->figures->onTimeRate);
+        $this->assertNull($report->figures->averageHours);
         $this->assertSame([], $report->items);
     }
 
@@ -119,7 +119,7 @@ class ExportRoutesTest extends TestCase
         $response = $this->get(route('reports.tickets.export.file', 'pdf'));
 
         $response->assertOk()->assertHeader('Content-Type', 'application/pdf');
-        $this->assertStringStartsWith('%PDF', (string) $response->getContent());
+        $this->assertStringStartsWith('%PDF', (string) file_get_contents($response->baseResponse->getFile()->getPathname()));
     }
 
     public function test_the_profile_and_users_pages_link_to_the_achievement_export(): void

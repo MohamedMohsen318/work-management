@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ReportFilterRequest;
-use App\Models\ReportExport;
 use App\Models\User;
-use App\Services\Reports\AchievementPdfExporter;
 use App\Services\Reports\AchievementReportBuilder;
-use App\Services\Reports\AchievementXlsxExporter;
+use App\Services\Reports\Exports\ExportFormat;
+use App\Services\Reports\Exports\ExportRunner;
+use App\Services\Reports\Exports\ExportSubject;
+use App\Services\Reports\Exports\TicketExportSubject;
 use App\Services\Reports\ReportTooLarge;
 use App\Services\Reports\TicketExporter;
 use Illuminate\Http\RedirectResponse;
@@ -19,93 +20,39 @@ use Symfony\Component\HttpFoundation\Response;
 
 class ReportExportController extends Controller
 {
-    private const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    public function __construct(private readonly ExportRunner $exports) {}
 
-    public function tickets(ReportFilterRequest $request, string $format, TicketExporter $exporter): Response|RedirectResponse
+    public function tickets(ReportFilterRequest $request, string $format, TicketExporter $tickets): Response|RedirectResponse
     {
-        Gate::authorize('view-reports');
-        Gate::authorize('exportReports', User::class);
+        $this->exports->authorize();
 
-        $query = $exporter->query($request->toFilters());
-        $count = (clone $query)->count();
-        $max = $format === 'pdf' ? TicketExporter::MAX_PDF_ROWS : TicketExporter::MAX_XLSX_ROWS;
+        $format = ExportFormat::from($format);
+        $subject = new TicketExportSubject($tickets->query($request->toFilters()));
 
-        if ($count > $max) {
-            return back()->with('error', __('report_export.too_large', ['max' => $max]));
-        }
-
-        $name = 'ticket-performance-'.now()->format('Ymd').'.'.$format;
-        $response = $format === 'pdf'
-            ? $this->pdf($exporter->pdf($query), $name)
-            : $this->xlsx(fn (string $path) => $exporter->writeXlsx($query, $path), $name);
-
-        $this->record($request->user(), 'tickets', $format, $count);
-
-        return $response;
+        return $this->send($subject, $format, $request->user(), 'ticket-performance-'.now()->format('Ymd').'.'.$format->value);
     }
 
-    public function achievement(
-        Request $request,
-        User $user,
-        string $format,
-        AchievementReportBuilder $builder,
-        AchievementPdfExporter $pdf,
-        AchievementXlsxExporter $xlsx,
-    ): Response|RedirectResponse {
+    public function achievement(Request $request, User $user, string $format, AchievementReportBuilder $builder): Response|RedirectResponse
+    {
         Gate::authorize('viewReports', User::class);
         Gate::authorize('viewAchievement', $user);
 
+        $format = ExportFormat::from($format);
         // Anything other than 30 means 7.
         $days = $request->query('days') === '30' ? 30 : 7;
         $report = $builder->build($user, $days);
-        $name = $report->fileName($format);
 
+        return $this->send($report, $format, $request->user(), $report->fileName($format->value), $user, $days);
+    }
+
+    private function send(ExportSubject $subject, ExportFormat $format, User $actor, string $name, ?User $target = null, ?int $days = null): Response|RedirectResponse
+    {
         try {
-            $response = $format === 'pdf'
-                ? $this->pdf($pdf->render($report), $name)
-                : $this->xlsx(fn (string $path) => $xlsx->writeTo($report, $path), $name);
+            $path = $this->exports->run($subject, $format, $actor, $target, $days);
         } catch (ReportTooLarge $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        $this->record($request->user(), 'achievement', $format, count($report->items), $user, $days);
-
-        return $response;
-    }
-
-    private function pdf(string $content, string $name): Response
-    {
-        return response($content, 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="'.$name.'"',
-        ]);
-    }
-
-    /** @param callable(string): void $write */
-    private function xlsx(callable $write, string $name): Response
-    {
-        $path = (string) tempnam(sys_get_temp_dir(), 'xlsx');
-
-        try {
-            $write($path);
-        } catch (\Throwable $e) {
-            @unlink($path); // a failed write must not leave a half-written file behind
-
-            throw $e;
-        }
-
-        return response()->download($path, $name, ['Content-Type' => self::XLSX_TYPE])->deleteFileAfterSend();
-    }
-
-    private function record(User $actor, string $report, string $format, int $rows, ?User $target = null, ?int $days = null): void
-    {
-        ReportExport::query()->create([
-            'user_id' => $actor->getKey(),
-            'target_user_id' => $target?->getKey(),
-            'report' => $report,
-            'format' => $format,
-            'period_days' => $days,
-            'row_count' => $rows,
-        ]);
+        return response()->download($path, $name, ['Content-Type' => $format->mimeType()])->deleteFileAfterSend();
     }
 }

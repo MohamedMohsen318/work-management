@@ -11,7 +11,8 @@ use App\Models\Sprint;
 use App\Models\User;
 use App\Services\LookupService;
 use App\Services\ReportService;
-use App\Services\Reports\CsvRow;
+use App\Services\Reports\Exports\ExportRunner;
+use App\Services\Reports\Exports\TicketCsvExporter;
 use App\Services\Reports\TicketExporter;
 use App\Support\ReportFilters;
 use Illuminate\Support\Facades\Gate;
@@ -56,28 +57,14 @@ class ReportController extends Controller
     }
 
     /** CSV export of the tickets that match the report filters (UTF-8 with BOM so Excel opens Arabic correctly). */
-    public function exportTickets(ReportFilterRequest $request, TicketExporter $exporter): StreamedResponse
+    public function exportTickets(ReportFilterRequest $request, ExportRunner $exports, TicketExporter $exporter, TicketCsvExporter $csv): StreamedResponse
     {
-        Gate::authorize('view-reports');
-        Gate::authorize('exportReports', User::class);
+        $exports->authorize();
 
-        // Same query as the PDF and Excel exports and the report page (drafts excluded); the columns below are unchanged.
+        // The same rows as the PDF and Excel exports and the report page (TicketExporter::query()).
         $query = $exporter->query($request->toFilters());
 
-        return response()->streamDownload(function () use ($query): void {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['Ticket ID', 'Title', 'Team', 'Category', 'Priority', 'Status', 'Assignees', 'Created', 'Resolved']);
-
-            $query->chunkById(200, function ($tickets) use ($out): void {
-                foreach ($tickets as $t) {
-                    CsvRow::write($out, [$t->reference, $t->title, $t->team->name, $t->category->label(), $t->priority->value, $t->status->value,
-                        $t->assignees->pluck('name')->implode('; '), $t->created_at->format('Y-m-d'), $t->resolved_at?->format('Y-m-d')]);
-                }
-            });
-
-            fclose($out);
-        }, 'ticket-performance-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return response()->streamDownload(fn () => $csv->stream($query), 'ticket-performance-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /**

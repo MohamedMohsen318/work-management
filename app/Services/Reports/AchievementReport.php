@@ -1,48 +1,47 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Reports;
 
+use App\Services\Reports\Exports\ExportSubject;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
-use InvalidArgumentException;
 
-/** Data shared by the screen and both exports, so their numbers cannot differ. */
-final readonly class AchievementReport
+/**
+ * Data shared by the screen and both exports, so their numbers cannot differ. It holds raw values: the clock reading
+ * is the end of the period, and every label is made at render time (AchievementPresenter).
+ */
+final readonly class AchievementReport implements ExportSubject
 {
-    public const MAX_ROWS = 2000;
-
     public const TIMEZONE = 'Africa/Cairo';
 
     /** @param list<AchievementItem> $items */
     public function __construct(
-        public int $userId,
-        public string $employeeName,
-        public int $periodDays,
-        public DateTimeImmutable $from,
-        public DateTimeImmutable $generatedAt,
-        public int $ticketsDone,
-        public int $tasksDone,
-        public ?float $onTimeRate,      // 0..1, null when no item has a due date
-        public ?float $averageHours,    // null when nothing was completed
-        public int $reopened,
-        public int $openNow,
-        public int $overdueNow,
-        public int $previousDone,
+        public AchievementScope $scope,
+        public AchievementPeriod $period,
+        public AchievementFigures $figures,
         public array $items,
-    ) {
-        if (! in_array($periodDays, [7, 30], true)) {
-            throw new InvalidArgumentException('Period must be 7 or 30 days.');
-        }
+    ) {}
+
+    public function report(): string
+    {
+        return 'achievement';
+    }
+
+    public function rowCount(): int
+    {
+        return count($this->items);
     }
 
     public function fileName(string $extension): string
     {
         return sprintf(
             'achievement-%d-%dd-%s.%s',
-            $this->userId,
-            $this->periodDays,
-            $this->local($this->generatedAt, 'Y-m-d'),
+            $this->scope->userId(),
+            $this->period->days,
+            $this->local($this->period->to, 'Y-m-d'),
             $extension,
         );
     }
@@ -54,25 +53,23 @@ final readonly class AchievementReport
             ->format($format);
     }
 
-    /** @return array<string, int|string> label => value */
+    /**
+     * The totals under stable keys (the same as the lang keys in reports.php) with raw values: rates as 0..1 or null,
+     * hours as a float or null.
+     *
+     * @return array{tickets_done: int, tasks_done: int, on_time_rate: ?float, average_hours: ?float, reopened: int, open_now: int, overdue_now: int, previous_done: int}
+     */
     public function summary(): array
     {
         return [
-            __('reports.tickets_done') => $this->ticketsDone,
-            __('reports.tasks_done') => $this->tasksDone,
-            __('reports.on_time_rate') => $this->onTimeRate === null ? '—' : round($this->onTimeRate * 100).'%',
-            __('reports.average_hours') => $this->averageHours === null ? '—' : (string) round($this->averageHours, 1),
-            __('reports.reopened') => $this->reopened,
-            __('reports.open_now') => $this->openNow,
-            __('reports.overdue_now') => $this->overdueNow,
-            __('reports.previous_done') => $this->previousDone,
+            'tickets_done' => $this->figures->ticketsDone,
+            'tasks_done' => $this->figures->tasksDone,
+            'on_time_rate' => $this->figures->onTimeRate,
+            'average_hours' => $this->figures->averageHours,
+            'reopened' => $this->figures->reopened,
+            'open_now' => $this->figures->openNow,
+            'overdue_now' => $this->figures->overdueNow,
+            'previous_done' => $this->figures->previousDone,
         ];
-    }
-
-    public function ensureExportable(): void
-    {
-        if (count($this->items) > self::MAX_ROWS) {
-            throw new ReportTooLarge(count($this->items));
-        }
     }
 }

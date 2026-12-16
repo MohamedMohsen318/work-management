@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Reports;
+
+use App\Models\Ticket;
+use App\Support\RichText;
+
+/**
+ * The one description of an exported ticket row: its columns, its labels and its cells. The CSV, the PDF and the
+ * Excel file all read the same Ticket (from TicketExporter::query()) through this class.
+ */
+final class TicketRows
+{
+    /** The declared columns of the PDF and Excel export, in order; each is also the key of its label in report_export.php. */
+    public const COLUMNS = ['number', 'title', 'team', 'category', 'priority', 'status', 'assignees', 'created', 'resolved', 'description'];
+
+    /** The CSV has had these English headers (and no description) since it was first shipped; they are not translated or renamed. */
+    public const CSV_HEADERS = [
+        'number' => 'Ticket ID', 'title' => 'Title', 'team' => 'Team', 'category' => 'Category', 'priority' => 'Priority',
+        'status' => 'Status', 'assignees' => 'Assignees', 'created' => 'Created', 'resolved' => 'Resolved',
+    ];
+
+    /** @return array<string, string> column => label in the current locale */
+    public function labels(): array
+    {
+        $labels = [];
+
+        foreach (self::COLUMNS as $column) {
+            $labels[$column] = __('report_export.'.$column);
+        }
+
+        return $labels;
+    }
+
+    /** @return array<string, string> column => translated text, for the PDF and the Excel file */
+    public function display(Ticket $t): array
+    {
+        return [
+            'number' => $t->reference,
+            'title' => $t->title,
+            'team' => $t->team->name,
+            'category' => $t->category->label(),
+            'priority' => $t->priority->label(),
+            'status' => $t->status->label(),
+            'assignees' => $this->assignees($t),
+            'created' => $t->created_at->format('Y-m-d'),
+            'resolved' => (string) $t->resolved_at?->format('Y-m-d'),
+            'description' => RichText::plainText($t->description),
+        ];
+    }
+
+    /** @return list<string|null> one cell per column of CSV_HEADERS; priority and status stay as their stored codes, as before */
+    public function csv(Ticket $t): array
+    {
+        return [
+            $t->reference, $t->title, $t->team->name, $t->category->label(), $t->priority->value, $t->status->value,
+            $this->assignees($t), $t->created_at->format('Y-m-d'), $t->resolved_at?->format('Y-m-d'),
+        ];
+    }
+
+    private function assignees(Ticket $t): string
+    {
+        return $t->assignees->pluck('name')->implode('; ');
+    }
+}

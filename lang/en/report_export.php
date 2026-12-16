@@ -13,7 +13,7 @@ return [
     'resolved' => 'Resolved',
     'description' => 'Description',
     'empty' => 'No matching tickets',
-    'too_large' => 'Too many tickets to export (limit :max). Narrow the filters.',
+    'too_large' => 'This export has :count rows and the limit is :max. Narrow the filters or choose a shorter period.',
     'export_pdf' => 'Export PDF',
     'export_xlsx' => 'Export Excel',
     'heading' => 'Ticket report',

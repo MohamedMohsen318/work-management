@@ -47,7 +47,7 @@ class AchievementCountsTest extends TestCase
 
         foreach (AchievementCounts::PERIODS as $days) {
             $report = app(AchievementReportBuilder::class)->build($user, $days);
-            $this->assertSame($counts[$user->id][$days]['total'], $report->ticketsDone + $report->tasksDone);
+            $this->assertSame($counts[$user->id][$days]['total'], $report->figures->ticketsDone + $report->figures->tasksDone);
         }
     }
 

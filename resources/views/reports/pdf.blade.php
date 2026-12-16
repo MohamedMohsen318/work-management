@@ -6,14 +6,14 @@
 
 <h2>{{ __('reports.title') }}</h2>
 <p>
-    {{ __('reports.employee') }}: {{ $report->employeeName }}<br>
-    {{ __('reports.from') }}: {{ $report->local($report->from) }}<br>
-    {{ __('reports.generated_at') }}: {{ $report->local($report->generatedAt) }}
+    {{ __('reports.employee') }}: {{ $report->scope->employeeName }}<br>
+    {{ __('reports.from') }}: {{ $report->local($report->period->from) }}<br>
+    {{ __('reports.generated_at') }}: {{ $report->local($report->period->to) }}
 </p>
 
 <table>
-    @foreach ($report->summary() as $label => $value)
-        <tr><th>{{ $label }}</th><td>{{ $value }}</td></tr>
+    @foreach ($presenter->summary($report) as $line)
+        <tr><th>{{ $line['label'] }}</th><td>{{ $line['value'] }}</td></tr>
     @endforeach
 </table>
 
@@ -23,23 +23,17 @@
     <table>
         <thead>
             <tr>
-                <th>{{ __('reports.number') }}</th>
-                <th>{{ __('reports.type') }}</th>
-                <th>{{ __('reports.item_title') }}</th>
-                <th>{{ __('reports.priority') }}</th>
-                <th>{{ __('reports.completed_at') }}</th>
-                <th>{{ __('reports.timing') }}</th>
+                @foreach ($presenter->itemHeaders() as $header)
+                    <th>{{ $header }}</th>
+                @endforeach
             </tr>
         </thead>
         <tbody>
             @foreach ($report->items as $item)
                 <tr>
-                    <td>{{ $item->number }}</td>
-                    <td>{{ $item->typeLabel() }}</td>
-                    <td>{{ $item->title }}</td>
-                    <td>{{ $item->priority }}</td>
-                    <td>{{ $report->local($item->completedAt) }}</td>
-                    <td>{{ $item->timingLabel() }}</td>
+                    @foreach ($presenter->itemCells($report, $item) as $cell)
+                        <td>{{ $cell }}</td>
+                    @endforeach
                 </tr>
             @endforeach
         </tbody>

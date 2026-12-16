@@ -1,46 +1,60 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Reports;
 
-use Mpdf\Mpdf;
+use App\Services\Reports\Exports\ExportFormat;
+use App\Services\Reports\Exports\ExportSubject;
+use App\Services\Reports\Exports\MpdfFactory;
+use App\Services\Reports\Exports\ReportExporter;
 use Mpdf\Output\Destination;
 
-final class AchievementPdfExporter
+final class AchievementPdfExporter implements ReportExporter
 {
+    public function report(): string
+    {
+        return 'achievement';
+    }
+
+    public function format(): ExportFormat
+    {
+        return ExportFormat::Pdf;
+    }
+
+    public function write(ExportSubject $subject, string $path): void
+    {
+        if (! $subject instanceof AchievementReport) {
+            throw new \InvalidArgumentException('The achievement PDF exports an achievement report.');
+        }
+
+        file_put_contents($path, $this->render($subject));
+    }
+
     /** Returns the PDF file contents. */
     public function render(AchievementReport $report): string
     {
-        $report->ensureExportable();
-
         $rtl = app()->getLocale() === 'ar';
-        $tempDir = storage_path('framework/cache/mpdf');
+        $mpdf = MpdfFactory::make();
 
-        if (! is_dir($tempDir)) {
-            mkdir($tempDir, 0775, true);
-        }
+        $html = view('reports.pdf', ['report' => $report, 'rtl' => $rtl, 'presenter' => new AchievementPresenter()])->render();
 
-        $mpdf = new Mpdf([
-            'default_font' => 'xbriyaz',
-            'default_font_size' => 11,
-            'autoScriptToLang' => true,
-            'autoLangToFont' => true,
-            'tempDir' => $tempDir,
-        ]);
+        // mPDF refuses HTML longer than pcre.backtrack_limit: raise it for this document only.
+        $original = (string) ini_get('pcre.backtrack_limit');
+        $raised = strlen($html) >= (int) $original;
 
-        $mpdf->SetDirectionality($rtl ? 'rtl' : 'ltr');
-        $mpdf->SetHTMLFooter(
-            '<div style="text-align: center; font-size: 10pt;">'.e(__('reports.page')).' {PAGENO} / {nbpg}</div>'
-        );
-
-        $html = view('reports.pdf', ['report' => $report, 'rtl' => $rtl])->render();
-
-        // mPDF refuses HTML longer than pcre.backtrack_limit.
-        if (strlen($html) >= (int) ini_get('pcre.backtrack_limit')) {
+        if ($raised) {
             ini_set('pcre.backtrack_limit', (string) (strlen($html) * 2));
         }
 
-        $mpdf->WriteHTML($html);
+        try {
+            $mpdf->WriteHTML($html);
 
-        return $mpdf->Output('', Destination::STRING_RETURN);
+            return $mpdf->Output('', Destination::STRING_RETURN);
+        } finally {
+            if ($raised) {
+                ini_set('pcre.backtrack_limit', $original);
+            }
+        }
     }
 }

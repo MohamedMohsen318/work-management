@@ -1,0 +1,210 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Reports;
+
+use App\Enums\TicketCategory;
+use App\Enums\TicketStatus;
+use App\Enums\WorkflowOwner;
+use App\Models\ActivityLog;
+use App\Models\Comment;
+use App\Models\Task;
+use App\Models\Ticket;
+use App\Services\TicketTimeService;
+use App\Support\Percent;
+use App\Support\ReportFilters;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+
+/** The ticket performance report. Drafts are not work yet, so every figure leaves them out. */
+final class TicketReport
+{
+    public function __construct(private readonly TicketTimeService $times, private readonly ReportClock $clock) {}
+
+    /** @return array<string, mixed> */
+    public function build(ReportFilters $f): array
+    {
+        $now = $this->clock->now();
+        $prev = $f->previous();
+
+        $created = $this->created($f)->count();
+        $createdPrev = $this->created($prev)->count();
+        $resolved = $this->resolved($f)->count();
+        $resolvedPrev = $this->resolved($prev)->count();
+        $rate = Percent::of($resolved, $created);
+        $ratePrev = Percent::of($resolvedPrev, $createdPrev);
+        $pending = $this->base($f)->open()->count();
+        $pendingPrev = $this->base($f)->where('created_at', '<', $f->from)->where(fn ($q) => $q->whereNull('resolved_at')->orWhere('resolved_at', '>=', $f->from))->count();
+
+        $hours = $this->hoursByOwner($f);
+        $hoursPrev = $this->hoursByOwner($prev);
+
+        $open = $this->base($f)->open()->get(['id', 'created_at']);
+
+        return [
+            'kpis' => [
+                'created' => ['value' => $created, 'delta' => Percent::change($created, $createdPrev)],
+                'resolved' => ['value' => $resolved, 'delta' => Percent::change($resolved, $resolvedPrev)],
+                'resolution_rate' => ['value' => $rate, 'delta' => ReportMetrics::points($rate, $ratePrev)],
+                'mention_response' => ReportMetrics::delta($this->mentionResponseMinutes($f), $this->mentionResponseMinutes($prev)),
+                'responsible_action' => ReportMetrics::delta($this->firstActionMinutes($f), $this->firstActionMinutes($prev)),
+                'pending' => ['value' => $pending, 'delta' => Percent::change($pending, $pendingPrev)],
+            ],
+            'time_kpis' => [
+                'tech' => ['value' => $hours['tech'], 'delta' => Percent::change($hours['tech'], $hoursPrev['tech'])],
+                'operations' => ['value' => $hours['operations'], 'delta' => Percent::change($hours['operations'], $hoursPrev['operations'])],
+                'customer' => ['value' => $hours['customer'], 'delta' => Percent::change($hours['customer'], $hoursPrev['customer'])],
+            ],
+            'created_vs_resolved' => $this->createdVsResolved($f),
+            'status_distribution' => $this->statusDistribution($f),
+            'time_by_owner' => $hours,
+            'aging' => ReportMetrics::aging($open->pluck('created_at'), $now),
+            'attention' => $this->attention($f, $now),
+        ];
+    }
+
+    /**
+     * The tickets created in the period. Also the base of the CSV, PDF and Excel exports (TicketExporter::query()), so
+     * a file holds exactly the rows the report counts as "created".
+     *
+     * @return Builder<Ticket>
+     */
+    public function created(ReportFilters $f): Builder
+    {
+        return $this->base($f)->whereBetween('created_at', [$f->from, $f->to]);
+    }
+
+    /** @return Builder<Ticket> */
+    private function base(ReportFilters $f): Builder
+    {
+        return Ticket::query()
+            ->where('status', '!=', TicketStatus::Draft->value)
+            ->when($f->teamId !== null, fn (Builder $q) => $q->where('team_id', $f->teamId))
+            ->when($f->category, fn (Builder $q, TicketCategory $v) => $q->where('category', $v->value))
+            ->when($f->priority, fn (Builder $q, string $v) => $q->where('priority', $v))
+            ->when($f->assigneeId, fn (Builder $q, int $v) => $q->whereHas('assignees', fn (Builder $a) => $a->where('users.id', $v)));
+    }
+
+    /** @return Builder<Ticket> */
+    private function resolved(ReportFilters $f): Builder
+    {
+        return $this->base($f)->whereBetween('resolved_at', [$f->from, $f->to]);
+    }
+
+    /** @return array{tech: float, operations: float, customer: float} average hours per resolved ticket */
+    private function hoursByOwner(ReportFilters $f): array
+    {
+        $tickets = $this->resolved($f)->with('statusHistories')->orderByDesc('id')->limit(1000)->get();
+        $sum = [WorkflowOwner::Tech->value => 0, WorkflowOwner::Operations->value => 0, WorkflowOwner::Customer->value => 0];
+
+        foreach ($tickets as $ticket) {
+            foreach ($this->times->breakdown($ticket) as $owner => $seconds) {
+                $sum[$owner] += $seconds;
+            }
+        }
+
+        $n = max(1, $tickets->count());
+
+        return [
+            'tech' => round($sum['tech'] / $n / 3600, 1),
+            'operations' => round($sum['operations'] / $n / 3600, 1),
+            'customer' => round($sum['customer'] / $n / 3600, 1),
+        ];
+    }
+
+    /** Average minutes between a ticket being created and its first status change. */
+    private function firstActionMinutes(ReportFilters $f): int
+    {
+        $tickets = $this->created($f)->with('statusHistories')->orderByDesc('id')->limit(1000)->get();
+
+        $minutes = $tickets->map(function (Ticket $t): ?float {
+            $first = $t->statusHistories->skip(1)->first();
+
+            return $first ? $t->created_at->diffInMinutes($first->created_at, false) : null;
+        })->filter(fn (?float $m): bool => $m !== null && $m >= 0);
+
+        return (int) round($minutes->avg() ?? 0);
+    }
+
+    /** Average minutes between an @mention and the mentioned user's next comment on the same item. */
+    private function mentionResponseMinutes(ReportFilters $f): int
+    {
+        $mentions = ActivityLog::query()->where('event', 'comment_added')->whereBetween('created_at', [$f->from, $f->to])
+            // A team report only measures mentions on that team's tickets and tasks.
+            ->when($f->teamId !== null, fn (Builder $q) => $q->where(fn (Builder $any) => $any
+                ->where(fn (Builder $t) => $t->where('subject_type', 'ticket')->whereIn('subject_id', Ticket::query()->where('team_id', $f->teamId)->select('id')))
+                ->orWhere(fn (Builder $t) => $t->where('subject_type', 'task')->whereIn('subject_id', Task::query()->where('team_id', $f->teamId)->select('id')))))
+            ->orderByDesc('id')->limit(500)->get()
+            ->filter(fn (ActivityLog $l): bool => ! empty($l->properties['mentions'] ?? []));
+
+        if ($mentions->isEmpty()) {
+            return 0;
+        }
+
+        // A ticket and a task can share an id, so the comments are fetched by type AND id, never by id alone.
+        $comments = Comment::query()
+            ->where(function (Builder $any) use ($mentions): void {
+                foreach ($mentions->groupBy('subject_type') as $type => $logs) {
+                    $any->orWhere(fn (Builder $q) => $q->where('commentable_type', $type)->whereIn('commentable_id', $logs->pluck('subject_id')->unique()->all()));
+                }
+            })
+            ->orderBy('created_at')->get()
+            ->groupBy(fn (Comment $c): string => $c->commentable_type.':'.$c->commentable_id);
+
+        $durations = [];
+        foreach ($mentions as $log) {
+            foreach ($log->properties['mentions'] as $userId) {
+                $reply = ($comments[$log->subject_type.':'.$log->subject_id] ?? collect())
+                    ->first(fn (Comment $c): bool => (int) $c->user_id === (int) $userId && $c->created_at->greaterThan($log->created_at));
+
+                if ($reply) {
+                    $durations[] = $log->created_at->diffInMinutes($reply->created_at);
+                }
+            }
+        }
+
+        return $durations === [] ? 0 : (int) round(array_sum($durations) / count($durations));
+    }
+
+    /** @return array{labels: list<string>, created: list<int>, resolved: list<int>} */
+    private function createdVsResolved(ReportFilters $f): array
+    {
+        $created = $this->created($f)->get(['created_at'])->countBy(fn (Ticket $t): string => $t->created_at->format('Y-m-d'));
+        $resolved = $this->resolved($f)->get(['resolved_at'])->countBy(fn (Ticket $t): string => $t->resolved_at->format('Y-m-d'));
+
+        $labels = $c = $r = [];
+        for ($day = $f->from; $day->lessThanOrEqualTo($f->to); $day = $day->addDay()) {
+            $key = $day->format('Y-m-d');
+            $labels[] = $day->format('M j');
+            $c[] = (int) ($created[$key] ?? 0);
+            $r[] = (int) ($resolved[$key] ?? 0);
+        }
+
+        return ['labels' => $labels, 'created' => $c, 'resolved' => $r];
+    }
+
+    /** @return array{total: int, items: list<array{status: TicketStatus, value: int, percent: float}>} */
+    private function statusDistribution(ReportFilters $f): array
+    {
+        $counts = $this->created($f)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        $total = (int) $counts->sum();
+
+        $items = collect(TicketStatus::cases())
+            ->map(fn (TicketStatus $s): array => ['status' => $s, 'value' => (int) ($counts[$s->value] ?? 0), 'percent' => Percent::of((int) ($counts[$s->value] ?? 0), $total)])
+            ->filter(fn (array $i): bool => $i['value'] > 0)->sortByDesc('value')->values()->all();
+
+        return ['total' => $total, 'items' => $items];
+    }
+
+    /** @return Collection<int, Ticket> */
+    private function attention(ReportFilters $f, CarbonImmutable $now): Collection
+    {
+        return $this->base($f)->open()
+            ->when($f->status, fn (Builder $q, string $v) => $q->where('status', $v))
+            ->with(['assignees', 'team'])
+            ->where(fn (Builder $q) => $q->where('due_date', '<', $now)->orWhereIn('priority', ['critical', 'high'])->orWhere('updated_at', '<', $now->subDays(7)))
+            ->orderBy('created_at')->limit(8)->get();
+    }
+}
