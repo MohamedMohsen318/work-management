@@ -17,11 +17,15 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
  * The "my work" block and the ticket status cards on the overview page (/): every number and list is limited to what
  * is assigned to the viewer and to what the viewer may see (Ticket::visibleTo / Task::visibleTo, then the policies).
+ *
+ * One class, three concerns, each tagged with a group so it can be run alone: dashboard-counters (numbers and lists),
+ * dashboard-scopes (who may see what) and dashboard-rendering (the page, the language files, the view).
  */
 class DashboardTest extends TestCase
 {
@@ -54,9 +58,14 @@ class DashboardTest extends TestCase
     /** Explicit values: the factories pick random priorities and due dates. */
     private function ticket(array $attributes = [], ?User $assignee = null, ?Team $team = null): Ticket
     {
-        $ticket = Ticket::factory()->create($attributes + [
+        $factory = Ticket::factory()->priority(Priority::Low);
+
+        if (isset($attributes['status'])) { // a status is a named state, not a column written by hand
+            $factory = $factory->status(Arr::pull($attributes, 'status'));
+        }
+
+        $ticket = $factory->create($attributes + [
             'team_id' => ($team ?? $this->a)->id,
-            'priority' => Priority::Low,
             'due_date' => now()->addDays(30),
         ]);
 
@@ -69,7 +78,13 @@ class DashboardTest extends TestCase
 
     private function task(array $attributes = [], ?User $assignee = null, ?Team $team = null): Task
     {
-        $task = Task::factory()->create($attributes + [
+        $factory = Task::factory();
+
+        if (isset($attributes['status'])) {
+            $factory = $factory->status(Arr::pull($attributes, 'status'));
+        }
+
+        $task = $factory->create($attributes + [
             'team_id' => ($team ?? $this->a)->id,
             'priority' => Priority::Low,
             'due_date' => now()->addDays(30)->toDateString(),
@@ -94,8 +109,8 @@ class DashboardTest extends TestCase
         return $activity->map(fn (ActivityLog $log): string => $log->subject_type.':'.$log->subject_id)->unique()->values()->all();
     }
 
-    // ------------------------------------------------------------------ counters
 
+    #[Group('dashboard-counters')]
     public function test_the_counters_count_only_open_work_assigned_to_the_viewer(): void
     {
         $this->ticket(['due_date' => now()->addDays(2)], $this->member);
@@ -120,6 +135,7 @@ class DashboardTest extends TestCase
         $this->assertSame(2, $counters['due_soon']);
     }
 
+    #[Group('dashboard-counters')]
     public function test_the_due_soon_window_ends_with_the_seventh_day_from_today(): void
     {
         $this->ticket(['due_date' => now()->addDays(7)], $this->member);
@@ -135,8 +151,8 @@ class DashboardTest extends TestCase
         $this->assertCount(3, $personal['deadlines']);
     }
 
-    // ------------------------------------------------------------------ lists
 
+    #[Group('dashboard-counters')]
     public function test_my_tickets_and_my_tasks_show_five_rows_each_nearest_deadline_first(): void
     {
         foreach ([16, 12, 14, 11, 15, 10, 13] as $days) {
@@ -152,6 +168,7 @@ class DashboardTest extends TestCase
         $this->assertSame(7, $personal['counters']['open_tasks']);
     }
 
+    #[Group('dashboard-counters')]
     public function test_the_lists_never_hold_what_is_assigned_to_somebody_else_or_is_already_closed(): void
     {
         $mine = $this->ticket(['reference' => 'TKT-MINE'], $this->member);
@@ -165,6 +182,7 @@ class DashboardTest extends TestCase
         $this->assertCount(0, $personal['tasks']);
     }
 
+    #[Group('dashboard-counters')]
     public function test_the_deadlines_mix_tickets_and_tasks_nearest_first_and_skip_late_or_far_items(): void
     {
         $this->ticket(['reference' => 'TKT-D5', 'due_date' => now()->addDays(5)], $this->member);
@@ -183,8 +201,8 @@ class DashboardTest extends TestCase
         $this->assertSame(['ticket', 'task', 'ticket', 'task'], $deadlines->pluck('type')->all());
     }
 
-    // ------------------------------------------------------------------ activity
 
+    #[Group('dashboard-scopes')]
     public function test_recent_activity_covers_only_the_items_the_member_may_see(): void
     {
         $visibleTicket = $this->ticket();
@@ -204,6 +222,7 @@ class DashboardTest extends TestCase
         $this->assertNotContains('ticket:'.$foreignDraft->id, $subjects, 'a draft belongs to its creator');
     }
 
+    #[Group('dashboard-scopes')]
     public function test_a_manager_sees_the_activity_of_every_team_including_drafts(): void
     {
         $foreignTicket = $this->ticket([], null, $this->b);
@@ -217,6 +236,7 @@ class DashboardTest extends TestCase
         $this->assertContains('ticket:'.$foreignDraft->id, $subjects);
     }
 
+    #[Group('dashboard-scopes')]
     public function test_the_activity_list_is_capped_and_newest_first(): void
     {
         foreach (range(1, 12) as $i) {
@@ -229,8 +249,8 @@ class DashboardTest extends TestCase
         $this->assertSame($activity->sortByDesc('id')->pluck('id')->all(), $activity->pluck('id')->all());
     }
 
-    // ------------------------------------------------------------------ manager
 
+    #[Group('dashboard-counters')]
     public function test_a_manager_counts_the_work_assigned_to_them_in_any_team(): void
     {
         $this->ticket(['due_date' => now()->addDays(2)], $this->manager, $this->b);
@@ -245,8 +265,8 @@ class DashboardTest extends TestCase
         $this->assertCount(2, $personal['deadlines']);
     }
 
-    // ------------------------------------------------------------------ client
 
+    #[Group('dashboard-scopes')]
     public function test_a_client_follower_gets_no_internal_counters_or_lists(): void
     {
         $followed = $this->ticket(['due_date' => now()->addDays(2)]);
@@ -264,6 +284,7 @@ class DashboardTest extends TestCase
         $this->assertCount(0, $personal['activity']);
     }
 
+    #[Group('dashboard-rendering')]
     public function test_the_page_hides_the_my_work_block_from_a_client_but_keeps_the_status_cards(): void
     {
         $followed = $this->ticket(['status' => TicketStatus::Archived]);
@@ -278,8 +299,8 @@ class DashboardTest extends TestCase
         $this->assertFalse($response->viewData('mine')['internal']);
     }
 
-    // ------------------------------------------------------------------ page
 
+    #[Group('dashboard-rendering')]
     public function test_the_status_cards_use_the_existing_service_numbers(): void
     {
         $this->ticket(['status' => TicketStatus::Draft, 'created_by' => $this->member->id]);
@@ -293,6 +314,7 @@ class DashboardTest extends TestCase
         $response->assertSee('data-dash-count="draft">1<', false)->assertSee('data-dash-count="archived">1<', false);
     }
 
+    #[Group('dashboard-rendering')]
     public function test_the_page_shows_my_work_with_links_to_the_items(): void
     {
         $ticket = $this->ticket(['reference' => 'TKT-PAGE', 'title' => 'Printer on floor two', 'due_date' => now()->addDays(2)], $this->member);
@@ -311,6 +333,7 @@ class DashboardTest extends TestCase
             ->assertSeeText('My open tickets');
     }
 
+    #[Group('dashboard-rendering')]
     public function test_the_page_keeps_its_existing_blocks(): void
     {
         $this->actingAs($this->manager)->get(route('overview'))->assertOk()
@@ -319,6 +342,7 @@ class DashboardTest extends TestCase
             ->assertSee('data-dash="mine"', false);
     }
 
+    #[Group('dashboard-rendering')]
     public function test_the_page_renders_in_arabic_right_to_left(): void
     {
         $user = $this->makeUser(null, $this->a, ['locale' => 'ar']);
@@ -330,8 +354,8 @@ class DashboardTest extends TestCase
             ->assertSeeText(trans('dashboard.mine.open_tickets', [], 'ar'));
     }
 
-    // ------------------------------------------------------------------ files
 
+    #[Group('dashboard-rendering')]
     public function test_the_two_dashboard_language_files_have_the_same_keys_and_placeholders(): void
     {
         $en = Arr::dot(require lang_path('en/dashboard.php'));
@@ -346,6 +370,7 @@ class DashboardTest extends TestCase
         }
     }
 
+    #[Group('dashboard-rendering')]
     public function test_the_dashboard_view_has_no_comments_and_no_unescaped_output(): void
     {
         $view = File::get(resource_path('views/overview/_mine.blade.php'));

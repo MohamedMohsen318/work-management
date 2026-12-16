@@ -11,6 +11,7 @@ use App\Enums\Priority;
 use App\Enums\ResolutionResult;
 use App\Enums\SprintStatus;
 use App\Enums\TaskStatus;
+use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
 use App\Enums\UserRole;
 use App\Enums\WorkflowOwner;
@@ -25,7 +26,7 @@ class EnumTest extends TestCase
     {
         return [
             'role' => [UserRole::class], 'priority' => [Priority::class], 'workflow owner' => [WorkflowOwner::class],
-            'ticket status' => [TicketStatus::class], 'task status' => [TaskStatus::class], 'sprint status' => [SprintStatus::class],
+            'ticket category' => [TicketCategory::class], 'ticket status' => [TicketStatus::class], 'task status' => [TaskStatus::class], 'sprint status' => [SprintStatus::class],
             'resolution' => [ResolutionResult::class], 'complete mode' => [CompleteSprintMode::class],
             'notification type' => [NotificationType::class], 'activity event' => [ActivityEvent::class],
         ];
@@ -96,12 +97,31 @@ class EnumTest extends TestCase
         $this->assertTrue(SprintStatus::Cancelled->isClosed());
     }
 
-    public function test_role_capabilities(): void
+    /** @return array<string, array{0: UserRole, 1: bool, 2: bool, 3: bool}> role, isAdmin, canManageProjects, canWork */
+    public static function roleCapabilities(): array
     {
-        $this->assertTrue(UserRole::Admin->isAdmin());
-        $this->assertTrue(UserRole::ProjectManager->canManageProjects());
-        $this->assertFalse(UserRole::TeamMember->canManageProjects());
-        $this->assertTrue(UserRole::TeamMember->canWork());
-        $this->assertFalse(UserRole::Stakeholder->canWork());
+        return [
+            'admin' => [UserRole::Admin, true, true, true],
+            'project manager' => [UserRole::ProjectManager, false, true, true],
+            'team member' => [UserRole::TeamMember, false, false, true],
+            'stakeholder' => [UserRole::Stakeholder, false, false, false],
+        ];
+    }
+
+    #[DataProvider('roleCapabilities')]
+    public function test_role_capabilities(UserRole $role, bool $isAdmin, bool $manages, bool $works): void
+    {
+        $this->assertSame($isAdmin, $role->isAdmin());
+        $this->assertSame($manages, $role->canManageProjects());
+        $this->assertSame($works, $role->canWork());
+    }
+
+    public function test_every_role_has_a_row_in_the_capability_table(): void
+    {
+        $listed = array_map(fn (array $row): UserRole => $row[0], array_values(self::roleCapabilities()));
+
+        foreach (UserRole::cases() as $role) {
+            $this->assertContains($role, $listed, "UserRole::{$role->name} has no row in EnumTest::roleCapabilities(): state what it may do.");
+        }
     }
 }

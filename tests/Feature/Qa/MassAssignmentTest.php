@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Qa;
 
-use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
 use App\Enums\UserRole;
-use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\AttachmentService;
@@ -28,7 +26,7 @@ class MassAssignmentTest extends TestCase
 
     public function test_a_ticket_edit_cannot_change_protected_columns(): void
     {
-        $world = QaWorld::build();
+        $world = $this->qaWorld();
         $this->actingAs($world->pm);
         $columns = ['reference', 'share_token', 'share_expires_at', 'share_locale', 'created_by', 'resolved_by', 'resolution_result', 'resolved_at', 'status', 'deleted_at'];
         $before = $world->ticket->fresh()->only($columns);
@@ -58,22 +56,16 @@ class MassAssignmentTest extends TestCase
     {
         Storage::fake(AttachmentService::DISK);
         $actor = $this->signIn();
-        $someoneElse = User::factory()->create(['team_id' => auth()->user()->team_id]);
+        $someoneElse = QaWorld::colleagueOf($actor);
 
-        $this->post(route('tickets.store'), [
-            'title' => 'Printer offline',
-            'description' => 'The printer on floor 2 does not answer.',
-            'team_id' => auth()->user()->team_id,
-            'category' => TicketCategory::Bug->value,
-            'priority' => 'low',
-            'due_date' => now()->addDays(2)->toDateString(),
+        $this->post(route('tickets.store'), QaWorld::ticketPayload($actor, [
             'assignee_ids' => [$someoneElse->id],
             'created_by' => $someoneElse->id,
             'status' => TicketStatus::Resolved->value,
             'reference' => 'TKT-1',
             'share_token' => str_repeat('B', 48),
             'resolved_by' => $someoneElse->id,
-        ])->assertSessionHasNoErrors();
+        ]))->assertSessionHasNoErrors();
 
         $ticket = Ticket::query()->latest('id')->firstOrFail();
 
@@ -86,7 +78,7 @@ class MassAssignmentTest extends TestCase
 
     public function test_a_task_edit_cannot_change_protected_columns(): void
     {
-        $world = QaWorld::build();
+        $world = $this->qaWorld();
         $this->actingAs($world->pm);
         $columns = ['reference', 'created_by', 'ticket_id', 'completed_at', 'carried_over_from_sprint_id', 'deleted_at'];
         $before = $world->task->fresh()->only($columns);
@@ -107,7 +99,7 @@ class MassAssignmentTest extends TestCase
 
     public function test_a_comment_always_belongs_to_the_person_who_wrote_it_and_to_the_item_in_the_url(): void
     {
-        $world = QaWorld::build();
+        $world = $this->qaWorld();
         $this->actingAs($world->creator);
 
         $this->post(route('tickets.comments.store', $world->ticket), [
@@ -125,7 +117,7 @@ class MassAssignmentTest extends TestCase
 
     public function test_an_upload_cannot_choose_its_disk_path_or_uploader(): void
     {
-        $world = QaWorld::build();
+        $world = $this->qaWorld();
         $this->actingAs($world->pm);
 
         $this->post(route('tickets.attachments.store', $world->ticket), [
@@ -181,7 +173,7 @@ class MassAssignmentTest extends TestCase
     public function test_an_admin_cannot_use_the_user_form_to_set_a_password_or_an_email(): void
     {
         $this->signIn('admin');
-        $target = User::factory()->create(['email' => 'target@example.test']);
+        $target = $this->makeUser(null, null, ['email' => 'target@example.test']);
         $passwordBefore = $target->password;
 
         $this->patch(route('users.update', $target), [

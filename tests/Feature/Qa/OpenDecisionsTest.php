@@ -7,9 +7,9 @@ namespace Tests\Feature\Qa;
 use Tests\TestCase;
 
 /**
- * Tests that are written down but cannot be real yet, because the rule they would check is not decided or not
- * built. Each one names its owner. They report as "incomplete" (not as failures); when the rule exists, put the
- * body in and delete the markTestIncomplete line.
+ * Rules that are decided and built are tests here; a rule that is NOT decided or built yet is a comment naming its
+ * owner (or a skipped test that names it), never markTestIncomplete(): the suite runs with failOnIncomplete, so an
+ * incomplete test is a red build. When the rule exists, write the test and delete the comment.
  */
 class OpenDecisionsTest extends TestCase
 {
@@ -17,7 +17,7 @@ class OpenDecisionsTest extends TestCase
     // is covered by tests/Unit/TaskStatusTransitionsTest.php and DraftTaskTest.
 
     // CLOSED: decision D-3 is taken. Role and team limits on reports are the matrix cells reports.* and the export
-    // test in PermissionMatrixTest (waiting for T-05).
+    // test in PermissionMatrixTest (T-05 is delivered).
 
     // CLOSED: finding S-04 is fixed (App\Services\Reports\CsvRow) and covered by tests/Feature/Reports/CsvFormulaTest.php.
 
