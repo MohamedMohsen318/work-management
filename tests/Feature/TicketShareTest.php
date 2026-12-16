@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\Priority;
+use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
-use App\Models\Category;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Services\TicketShareService;
@@ -189,14 +189,13 @@ class TicketShareTest extends TestCase
     public function test_no_internal_data_ever_reaches_the_page(): void
     {
         $team = Team::factory()->create(['name' => 'Secret Team Zeta']);
-        $category = Category::factory()->create(['name' => 'Secret Category Eta']);
         $assignee = $this->makeUser(null, null, ['name' => 'Assignee Person Theta']);
         $creator = $this->makeUser(null, null, ['name' => 'Creator Person Iota']);
         $follower = $this->makeUser(null, null, ['name' => 'Follower Person Omicron']);
 
         $ticket = Ticket::factory()->create([
             'team_id' => $team->id,
-            'category_id' => $category->id,
+            'category' => TicketCategory::Configuration,
             'created_by' => $creator->id,
             'needs_tech' => true,
             'context' => ['source' => 'Internal source nu', 'impact' => 'Internal impact xi'],
@@ -210,7 +209,7 @@ class TicketShareTest extends TestCase
 
         $page = $this->get($this->publicUrl($ticket))->assertOk();
 
-        foreach (['Secret Team Zeta', 'Secret Category Eta', 'Assignee Person Theta', $assignee->email, 'Creator Person Iota', $creator->email,
+        foreach (['Secret Team Zeta', TicketCategory::Configuration->label(), 'Assignee Person Theta', $assignee->email, 'Creator Person Iota', $creator->email,
             'Follower Person Omicron', 'Internal comment kappa', 'Internal link lambda', 'internal.example', 'internal-mu.pdf',
             'Internal source nu', 'Internal impact xi'] as $secret) {
             $page->assertDontSee($secret);

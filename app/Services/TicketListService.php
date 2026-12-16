@@ -24,8 +24,7 @@ class TicketListService
     public function typeCounts(array $filters, ?User $viewer = null): array
     {
         $rows = Ticket::query()
-            ->when($viewer, fn ($q, User $v) => $q->visibleTo($v))
-            ->filter(Arr::except($filters, ['type', 'page']))
+            ->filter(Arr::except($filters, ['type', 'page']), $viewer)
             ->toBase()
             ->selectRaw('needs_tech, count(*) as total')
             ->groupBy('needs_tech')

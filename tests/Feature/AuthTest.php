@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Support\DemoGuest;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -28,6 +29,19 @@ class AuthTest extends TestCase
 
         $this->assertAuthenticatedAs($user);
         $this->assertNotNull($user->fresh()->last_login_at);
+    }
+
+    public function test_signing_in_as_the_demo_visitor_does_not_stamp_the_account(): void
+    {
+        $guest = User::factory()->stakeholder()->create(['email' => DemoGuest::email()]);
+        $updatedAt = $guest->fresh()->updated_at;
+
+        $this->travel(1)->minutes();
+        $this->post(route('login.store'), ['email' => DemoGuest::email(), 'password' => 'password'])->assertRedirect(route('overview'));
+
+        $this->assertAuthenticatedAs($guest);
+        $this->assertNull($guest->fresh()->last_login_at);
+        $this->assertEquals($updatedAt, $guest->fresh()->updated_at);
     }
 
     public function test_wrong_credentials_are_rejected_with_a_translated_message(): void

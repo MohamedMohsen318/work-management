@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Enums\Priority;
-use App\Http\Requests\Concerns\ChecksTicketScope;
+use App\Enums\TicketCategory;
 use App\Models\Ticket;
 use App\Support\RichText;
 use Illuminate\Foundation\Http\FormRequest;
@@ -13,8 +13,6 @@ use Illuminate\Validation\Rule;
 
 class StoreTicketRequest extends FormRequest
 {
-    use ChecksTicketScope;
-
     public const ALLOWED_FILES = 'pdf,png,jpg,jpeg,gif,docx,doc,xlsx,csv,txt,zip,log';
 
     /** "Save as draft": only the title, team, category and priority are required, the rest is checked when it is published. */
@@ -51,7 +49,7 @@ class StoreTicketRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'description' => [$this->isDraft() ? 'nullable' : 'required', 'string', 'max:20000'],
             'team_id' => ['required', 'integer', 'exists:teams,id'],
-            'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'category' => ['required', Rule::enum(TicketCategory::class)],
             'priority' => ['required', Rule::enum(Priority::class)],
             'due_date' => [$this->isDraft() ? 'nullable' : 'required', 'date', 'after_or_equal:today'],
             'needs_tech' => ['boolean'],

@@ -25,7 +25,7 @@
 
         <div class="flex flex-wrap gap-2" x-data>
 
-            @can('update', $ticket)
+            @if ($permissions->update)
                 <button
                     type="button"
                     class="btn-outline"
@@ -34,9 +34,9 @@
                     <i data-lucide="pencil" class="w-4 h-4"></i>
                     {{ __('ui.common.edit') }}
                 </button>
-            @endcan
+            @endif
 
-            @can('follow', $ticket)
+            @if ($permissions->follow)
             @if ($isFollowing)
                 <form method="POST" action="{{ route('tickets.unfollow', $ticket) }}">
                     @csrf
@@ -57,9 +57,9 @@
                     </button>
                 </form>
             @endif
-            @endcan
+            @endif
 
-            @can('remind', $ticket)
+            @if ($permissions->remind)
                 <button
                     type="button"
                     class="btn-outline"
@@ -68,21 +68,21 @@
                     <i data-lucide="user-plus" class="w-4 h-4"></i>
                     {{ __('ui.tickets.remind') }}
                 </button>
-            @endcan
+            @endif
 
-            @can('publish', $ticket)
+            @if ($permissions->publish)
                 <form method="POST" action="{{ route('tickets.status', $ticket) }}">@csrf @method('PATCH')<input type="hidden" name="status" value="open"><button class="btn-primary" data-publish><i data-lucide="send" class="w-4 h-4"></i>{{ __('ticket_drafts.actions.publish') }}</button></form>
-            @endcan
+            @endif
 
-            @can('archive', $ticket)
+            @if ($permissions->archive)
                 <form method="POST" action="{{ route('tickets.status', $ticket) }}">@csrf @method('PATCH')<input type="hidden" name="status" value="archived"><button class="btn-outline" data-archive><i data-lucide="archive" class="w-4 h-4"></i>{{ __('ticket_drafts.actions.archive') }}</button></form>
-            @endcan
+            @endif
 
-            @can('unarchive', $ticket)
+            @if ($permissions->unarchive)
                 <form method="POST" action="{{ route('tickets.status', $ticket) }}">@csrf @method('PATCH')<input type="hidden" name="status" value="open"><button class="btn-outline" data-unarchive><i data-lucide="archive-restore" class="w-4 h-4"></i>{{ __('ticket_drafts.actions.unarchive') }}</button></form>
-            @endcan
+            @endif
 
-            @can('resolve', $ticket)
+            @if ($permissions->resolve)
                 @if ($ticket->status->isClosed())
                     <form method="POST" action="{{ route('tickets.status', $ticket) }}">
                         @csrf
@@ -105,7 +105,7 @@
                         {{ __('ui.tickets.resolve') }}
                     </button>
                 @endif
-            @endcan
+            @endif
 
         </div>
     </div>
@@ -251,7 +251,7 @@
 
                 </ul>
 
-                @can('comment', $ticket)
+                @if ($permissions->comment)
                     <form
                         method="POST"
                         action="{{ route('tickets.comments.store', $ticket) }}"
@@ -282,7 +282,7 @@
                         </button>
 
                     </form>
-                @endcan
+                @endif
 
             </section>
 
@@ -324,7 +324,7 @@
 
                         <dd>
 
-                            @can('changeStatus', $ticket)
+                            @if ($permissions->changeStatus)
                                 @if (! $ticket->status->isClosed())
                                     <form method="POST" action="{{ route('tickets.status', $ticket) }}">
                                         @csrf
@@ -352,7 +352,7 @@
                                 @endif
                             @else
                                 <x-badge :value="$ticket->status" />
-                            @endcan
+                            @endif
 
                         </dd>
                     </div>
@@ -397,7 +397,7 @@
                                 {{ $ticket->team->name }}
                                 ·
                             @endif
-                            {{ $ticket->category->name }}
+                            {{ $ticket->category->label() }}
                         </dd>
 
                     </div>
@@ -487,9 +487,9 @@
 
 
             {{-- 6b. Client share link (admins and assignees) --}}
-            @can('share', $ticket)
+            @if ($permissions->share)
                 @include('tickets._share')
-            @endcan
+            @endif
 
 
             {{-- 7. Resolution --}}
@@ -600,7 +600,7 @@
 
 
                 {{-- Upload Attachments --}}
-                @can('attach', $ticket)
+                @if ($permissions->attach)
                     <form
                         method="POST"
                         action="{{ route('tickets.attachments.store', $ticket) }}"
@@ -638,7 +638,7 @@
                         </button>
 
                     </form>
-                @endcan
+                @endif
 
             </section>
 
@@ -665,7 +665,7 @@
                                 <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                             </a>
 
-                            @can('attach', $ticket)
+                            @if ($permissions->attach)
                                 <form method="POST" action="{{ route('links.destroy', $link) }}">
                                     @csrf
                                     @method('DELETE')
@@ -674,7 +674,7 @@
                                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                                     </button>
                                 </form>
-                            @endcan
+                            @endif
 
                         </li>
                     @empty
@@ -687,7 +687,7 @@
 
 
                 {{-- Add Link --}}
-                @can('attach', $ticket)
+                @if ($permissions->attach)
                     <form
                         method="POST"
                         action="{{ route('tickets.links.store', $ticket) }}"
@@ -719,7 +719,7 @@
                         </button>
 
                     </form>
-                @endcan
+                @endif
 
             </section>
             @endif
@@ -801,7 +801,7 @@
 
 
     {{-- 11. Remind Modal --}}
-    @can('remind', $ticket)
+    @if ($permissions->remind)
     <x-modal
         name="remind"
         :title="__('ui.tickets.remind')"
@@ -874,11 +874,11 @@
 
         </form>
     </x-modal>
-    @endcan
+    @endif
 
 
     {{-- 12. Edit Modal --}}
-    @can('update', $ticket)
+    @if ($permissions->update)
         <x-modal
             name="edit"
             :title="__('ui.tickets.edit')"
@@ -943,16 +943,16 @@
 
 
                     <x-field
-                        name="category_id"
+                        name="category"
                         :label="__('ui.common.category')"
                     >
-                        <select name="category_id" id="category_id" class="input">
+                        <select name="category" id="category" class="input">
                             @foreach ($categories as $c)
                                 <option
-                                    value="{{ $c->id }}"
-                                    @selected(old('category_id', $ticket->category_id) == $c->id)
+                                    value="{{ $c->value }}"
+                                    @selected(old('category', $ticket->category->value) === $c->value)
                                 >
-                                    {{ $c->name }}
+                                    {{ $c->label() }}
                                 </option>
                             @endforeach
                         </select>
@@ -1067,7 +1067,7 @@
                 {{-- Form Actions --}}
                 <div class="flex justify-between gap-2">
 
-                    @can('delete', $ticket)
+                    @if ($permissions->delete)
                         <button
                             type="submit"
                             form="delete-ticket"
@@ -1078,7 +1078,7 @@
                         </button>
                     @else
                         <span></span>
-                    @endcan
+                    @endif
 
 
                     <div class="flex gap-2">
@@ -1103,7 +1103,7 @@
 
 
             {{-- Delete Ticket --}}
-            @can('delete', $ticket)
+            @if ($permissions->delete)
                 <form
                     id="delete-ticket"
                     method="POST"
@@ -1112,9 +1112,9 @@
                     @csrf
                     @method('DELETE')
                 </form>
-            @endcan
+            @endif
 
         </x-modal>
-    @endcan
+    @endif
 
 @endsection

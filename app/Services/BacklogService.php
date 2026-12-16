@@ -23,11 +23,14 @@ class BacklogService
      * Moves backlog tasks into a sprint. Rules: tasks must be in the backlog, the sprint must still accept tasks
      * and (the key business rule) the sprint must belong to the same team as every task.
      *
+     * Lock order: sprint, then tasks. See SprintService::lockAcceptingSprint().
+     *
      * @param  list<int>  $taskIds
      */
-    public function moveToSprint(array $taskIds, Sprint $sprint, User $actor): int
+    public function moveToSprint(array $taskIds, int $sprintId, User $actor): int
     {
-        return DB::transaction(function () use ($taskIds, $sprint, $actor): int {
+        return DB::transaction(function () use ($taskIds, $sprintId, $actor): int {
+            $sprint = Sprint::query()->lockForUpdate()->findOrFail($sprintId);
             $tasks = Task::query()->backlog()->whereIn('id', $taskIds)->lockForUpdate()->get();
 
             if ($tasks->count() !== count(array_unique($taskIds))) {

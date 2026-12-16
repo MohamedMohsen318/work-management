@@ -152,7 +152,7 @@ Rules for the test database:
 
 ## 7. Demo data
 
-`php artisan db:seed` runs `TeamSeeder`, `CategorySeeder`, `UserSeeder`, `SprintSeeder`, `TaskSeeder`, `TicketSeeder`, `NotificationSeeder`.
+`php artisan db:seed` runs `TeamSeeder`, `UserSeeder`, `SprintSeeder`, `TaskSeeder`, `TicketSeeder`, `NotificationSeeder`.
 
 - It creates 16 demo users. **Every password is `password`** (`database/seeders/UserSeeder.php`).
 - Example logins: `admin@workmangment.test` (admin), `pm@workmangment.test` (project manager), `maria@workmangment.test` (team member), `lama@workmangment.test` (stakeholder). The login page prints the admin demo hint.

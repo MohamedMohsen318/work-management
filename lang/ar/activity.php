@@ -15,7 +15,7 @@ return [
     'reopened' => 'أعاد :user فتح التذكرة',
     'assignees_changed' => 'حدّث :user المسؤولين (أُضيف: :added · أُزيل: :removed)',
     'follower_added' => 'حدّث :user المتابعين (أُضيف: :added · أُزيل: :removed)',
-    'follower_removed' => 'توقف :user عن المتابعة',
+    'follower_removed' => 'حدّث :user المتابعين (أُزيل: :removed)',
     'comment_added' => 'علّق :user: :excerpt',
     'attachment_added' => 'أرفق :user الملف :name',
     'attachment_removed' => 'أزال :user المرفق :name',

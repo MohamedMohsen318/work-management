@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Enums\SprintStatus;
 use App\Enums\TaskStatus;
+use App\Exceptions\SprintStateException;
+use App\Exceptions\TeamMismatchException;
 use App\Models\Sprint;
 use App\Models\Task;
 use App\Models\Team;
+use App\Services\TaskService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\LoadsTaskAreaRoutes;
 use Tests\TestCase;
 
@@ -82,6 +87,84 @@ class StalledTaskMoveTest extends TestCase
         $this->post(route('tasks.stalled.move', $this->stalled), ['sprint_id' => $closed->id])->assertSessionHas('error');
 
         $this->assertSame($this->current->id, $this->stalled->fresh()->sprint_id);
+    }
+
+    public function test_a_cancelled_sprint_is_refused(): void
+    {
+        $this->signIn('projectManager');
+        $cancelled = Sprint::factory()->status(SprintStatus::Cancelled)->create(['team_id' => $this->team->id]);
+
+        $this->post(route('tasks.stalled.move', $this->stalled), ['sprint_id' => $cancelled->id])->assertSessionHas('error');
+
+        $this->assertSame($this->current->id, $this->stalled->fresh()->sprint_id);
+        $this->assertDatabaseMissing('activity_logs', ['subject_id' => $this->stalled->id, 'event' => 'moved_to_sprint']);
+    }
+
+    public function test_the_move_decides_on_the_sprint_as_it_is_in_the_database_not_on_the_copy_the_caller_holds(): void
+    {
+        $pm = $this->makeUser('projectManager');
+        $stale = Sprint::query()->findOrFail($this->next->id); // still "planned" in memory
+
+        Sprint::query()->whereKey($this->next->id)->update(['status' => SprintStatus::Cancelled->value]); // closed in the meantime
+
+        try {
+            app(TaskService::class)->moveStalled($this->stalled, $stale, $pm);
+            $this->fail('The sprint was cancelled: the task must not enter it.');
+        } catch (SprintStateException) {
+            $this->assertSame($this->current->id, $this->stalled->fresh()->sprint_id);
+        }
+    }
+
+    /** @return array<string, array{SprintStatus}> */
+    public static function closedStatuses(): array
+    {
+        return ['completed' => [SprintStatus::Completed], 'cancelled' => [SprintStatus::Cancelled]];
+    }
+
+    #[DataProvider('closedStatuses')]
+    public function test_updating_a_task_into_a_closed_sprint_throws_and_changes_nothing(SprintStatus $status): void
+    {
+        $pm = $this->makeUser('projectManager');
+        $closed = Sprint::factory()->status($status)->create(['team_id' => $this->team->id]);
+        $backlogTask = Task::factory()->create(['team_id' => $this->team->id]);
+
+        try {
+            app(TaskService::class)->update($backlogTask, ['sprint_id' => $closed->id], $pm);
+            $this->fail('A closed sprint must not accept a task.');
+        } catch (SprintStateException) {
+            $this->assertNull($backlogTask->fresh()->sprint_id);
+            $this->assertDatabaseMissing('activity_logs', ['subject_id' => $backlogTask->id, 'event' => 'moved_to_sprint']);
+        }
+    }
+
+    public function test_updating_a_task_into_another_teams_sprint_throws_and_changes_nothing(): void
+    {
+        $pm = $this->makeUser('projectManager');
+        $foreign = Sprint::factory()->active()->create();
+        $backlogTask = Task::factory()->create(['team_id' => $this->team->id]);
+
+        $this->expectException(TeamMismatchException::class);
+
+        try {
+            app(TaskService::class)->update($backlogTask, ['sprint_id' => $foreign->id], $pm);
+        } finally {
+            $this->assertNull($backlogTask->fresh()->sprint_id);
+        }
+    }
+
+    #[DataProvider('closedStatuses')]
+    public function test_creating_a_task_inside_a_closed_sprint_throws_and_creates_nothing(SprintStatus $status): void
+    {
+        $admin = $this->makeUser('admin');
+        $closed = Sprint::factory()->status($status)->create(['team_id' => $this->team->id]);
+        $before = Task::query()->count();
+
+        try {
+            app(TaskService::class)->create(['title' => 'Late arrival', 'priority' => 'medium', 'team_id' => $this->team->id, 'sprint_id' => $closed->id], $admin);
+            $this->fail('A closed sprint must not accept a new task.');
+        } catch (SprintStateException) {
+            $this->assertSame($before, Task::query()->count());
+        }
     }
 
     public function test_moving_to_the_sprint_it_is_already_in_is_refused(): void

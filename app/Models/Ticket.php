@@ -6,10 +6,13 @@ namespace App\Models;
 
 use App\Enums\Priority;
 use App\Enums\ResolutionResult;
+use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
 use App\Enums\TicketType;
+use App\Exceptions\InvalidStatusTransitionException;
 use App\Models\Traits\TicketVisibility;
 use App\Observers\TicketObserver;
+use Carbon\CarbonInterface;
 use Database\Factories\TicketFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,17 +30,25 @@ class Ticket extends Model
     /** @use HasFactory<TicketFactory> */
     use HasFactory, SoftDeletes, TicketVisibility;
 
-    /** @var list<string> */
+    /** Marks a reference that only exists between the INSERT and assignReference(), inside one transaction. */
+    public const PENDING_REFERENCE_PREFIX = '~';
+
+    /**
+     * status, created_by and the resolution columns are absent on purpose: they change only through
+     * openedBy(), transitionTo(), publish(), resolve(), archive() and unarchive().
+     *
+     * @var list<string>
+     */
     protected $fillable = [
-        'reference', 'title', 'description', 'context', 'team_id', 'category_id', 'priority',
-        'status', 'needs_tech', 'due_date', 'created_by', 'resolution_result',
-        'resolution_summary', 'resolved_at', 'resolved_by', 'customer',
+        'reference', 'title', 'description', 'context', 'team_id', 'category', 'priority',
+        'needs_tech', 'due_date', 'customer',
     ];
 
     /** @return array<string, mixed> */
     protected function casts(): array
     {
         return [
+            'category' => TicketCategory::class,
             'priority' => Priority::class,
             'status' => TicketStatus::class,
             'resolution_result' => ResolutionResult::class,
@@ -54,16 +65,91 @@ class Ticket extends Model
         return 'reference';
     }
 
+    /** The human readable reference is derived from the primary key (no race conditions). */
+    public function assignReference(): void
+    {
+        if (str_starts_with((string) $this->reference, self::PENDING_REFERENCE_PREFIX)) {
+            $this->forceFill(['reference' => 'TKT-'.(1000 + $this->getKey())])->saveQuietly();
+        }
+    }
+
+    /** Sets who creates the ticket and whether it starts as a draft. Call before the first save. */
+    public function openedBy(User $creator, bool $draft = false): static
+    {
+        return $this->forceFill([
+            'created_by' => $creator->getKey(),
+            'status' => $draft ? TicketStatus::Draft : TicketStatus::Open,
+        ]);
+    }
+
+    /** A move of the status machine. $clearResolution wipes the resolution in the same write (re-opening). */
+    public function transitionTo(TicketStatus $to, bool $clearResolution = false): void
+    {
+        if (! $this->status->canTransitionTo($to)) {
+            throw new InvalidStatusTransitionException($this->status, $to);
+        }
+
+        $attributes = ['status' => $to];
+
+        if ($clearResolution) {
+            $attributes += ['resolution_result' => null, 'resolution_summary' => null, 'resolved_at' => null, 'resolved_by' => null];
+        }
+
+        $this->forceFill($attributes)->save();
+    }
+
+    public function publish(): void
+    {
+        if (! $this->status->isDraft()) {
+            throw new InvalidStatusTransitionException($this->status, TicketStatus::Open);
+        }
+
+        $this->transitionTo(TicketStatus::Open);
+    }
+
+    public function resolve(ResolutionResult $result, string $summary, User $by): void
+    {
+        if (! $this->status->canBeResolved()) { // a draft is published first, an archived ticket restored first
+            throw new InvalidStatusTransitionException(
+                $this->status,
+                TicketStatus::Resolved,
+                $this->status === TicketStatus::Resolved ? __('exceptions.already_resolved') : null,
+            );
+        }
+
+        $this->forceFill([
+            'status' => TicketStatus::Resolved,
+            'resolution_result' => $result,
+            'resolution_summary' => $summary,
+            'resolved_at' => now(),
+            'resolved_by' => $by->getKey(),
+        ])->save();
+    }
+
+    public function archive(): void
+    {
+        $this->transitionTo(TicketStatus::Archived); // only a resolved ticket; the resolution is kept
+    }
+
+    public function unarchive(): void
+    {
+        if (! $this->status->isArchived()) {
+            throw new InvalidStatusTransitionException($this->status, TicketStatus::Open);
+        }
+
+        $this->transitionTo(TicketStatus::Open, clearResolution: true);
+    }
+
+    /** The moment a due date runs out: a date without a time (stored as 00:00:00) lasts until the end of that day. */
+    public static function deadlineOf(CarbonInterface $due): CarbonInterface
+    {
+        return $due->format('H:i:s') === '00:00:00' ? $due->copy()->endOfDay() : $due->copy();
+    }
+
     /** @return BelongsTo<Team, $this> */
     public function team(): BelongsTo
     {
         return $this->belongsTo(Team::class);
-    }
-
-    /** @return BelongsTo<Category, $this> */
-    public function category(): BelongsTo
-    {
-        return $this->belongsTo(Category::class);
     }
 
     /** @return BelongsTo<User, $this> */
@@ -138,7 +224,7 @@ class Ticket extends Model
      */
     public function scopeOpen(Builder $query): Builder
     {
-        return $query->whereNotIn('status', [TicketStatus::Resolved->value, TicketStatus::Archived->value, TicketStatus::Draft->value]);
+        return $query->whereNotIn('status', TicketStatus::notOpenValues());
     }
 
     /**
@@ -159,11 +245,14 @@ class Ticket extends Model
      *
      * @param  Builder<Ticket>  $query
      * @param  array<string, mixed>  $filters
+     * @param  ?User  $viewer  Who is asking: the result is limited to Ticket::visibleTo($viewer), and it is the only
+     *                         way to see drafts (their own). Null applies no visibility and matches no draft.
      * @return Builder<Ticket>
      */
-    public function scopeFilter(Builder $query, array $filters): Builder
+    public function scopeFilter(Builder $query, array $filters, ?User $viewer = null): Builder
     {
         return $query
+            ->when($viewer, fn (Builder $q, User $v) => $q->visibleTo($v))
             ->when($filters['q'] ?? null, function (Builder $q, string $term): void {
                 $q->where(function (Builder $inner) use ($term): void {
                     $inner->where('reference', 'like', "%{$term}%")
@@ -175,23 +264,17 @@ class Ticket extends Model
             ->when($filters['customer'] ?? null, fn (Builder $q, string $v) => $q->where('customer', 'like', "%{$v}%"))
             ->when($filters['type'] ?? null, fn (Builder $q, string $v) => $q->where('needs_tech', TicketType::from($v)->needsTech()))
             ->when($filters['team_id'] ?? null, fn (Builder $q, $v) => $q->where('team_id', $v))
-            ->when($filters['category_id'] ?? null, fn (Builder $q, $v) => $q->where('category_id', $v))
+            ->when($filters['category'] ?? null, fn (Builder $q, $v) => $q->where('category', $v))
             ->when($filters['priority'] ?? null, fn (Builder $q, $v) => $q->where('priority', $v))
             ->when($filters['status'] ?? null, fn (Builder $q, $v) => $q->where('status', $v))
-            // A draft is private: it only shows when asked for explicitly, and then only to its creator (viewer_id).
-            ->when(($filters['status'] ?? null) === TicketStatus::Draft->value, fn (Builder $q) => $q->where('created_by', $filters['viewer_id'] ?? 0))
+            // A draft is private: it only shows when asked for explicitly, and then only to its creator, managers included.
+            ->when(($filters['status'] ?? null) === TicketStatus::Draft->value, fn (Builder $q) => $q->where('created_by', $viewer?->getKey() ?? 0))
             ->when(blank($filters['status'] ?? null), fn (Builder $q) => $q->whereNotIn('status', [TicketStatus::Draft->value, TicketStatus::Archived->value]))
             ->when($filters['assignee_id'] ?? null, fn (Builder $q, $v) => $q->whereHas('assignees', fn (Builder $a) => $a->where('users.id', $v)));
     }
 
     public function isOverdue(): bool
     {
-        if ($this->status->isClosed() || $this->status->isDraft() || $this->due_date === null) {
-            return false;
-        }
-
-        $dateOnly = $this->due_date->format('H:i:s') === '00:00:00';
-
-        return $dateOnly ? $this->due_date->lt(now()->startOfDay()) : $this->due_date->isPast();
+        return $this->status->isOpen() && $this->due_date !== null && self::deadlineOf($this->due_date)->lt(now());
     }
 }

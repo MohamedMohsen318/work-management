@@ -7,11 +7,12 @@ namespace Tests\Feature;
 use App\Enums\ActivityEvent;
 use App\Enums\NotificationType;
 use App\Enums\ResolutionResult;
+use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
 use App\Events\UserAssigned;
 use App\Models\ActivityLog;
-use App\Models\Category;
 use App\Models\Team;
+use App\Models\Attachment;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\AttachmentService;
@@ -33,7 +34,7 @@ class TicketTest extends TestCase
             'title' => 'Orders not syncing',
             'description' => 'Orders from the partner are missing.',
             'team_id' => auth()->user()?->team_id ?? Team::factory()->create()->id, // a member works in their own team
-            'category_id' => Category::factory()->create()->id,
+            'category' => TicketCategory::Bug->value,
             'priority' => 'high',
             'due_date' => now()->addDays(2)->toDateString(),
             'needs_tech' => '1',
@@ -276,20 +277,57 @@ class TicketTest extends TestCase
     {
         Storage::fake(AttachmentService::DISK);
         $actor = $this->signIn();
-        $service = app(TicketService::class);
+
+        // The second file fails after the first one is already on disk.
+        $saved = 0;
+        Attachment::creating(function () use (&$saved): void {
+            if (++$saved === 2) {
+                throw new \RuntimeException('disk full');
+            }
+        });
 
         try {
-            $service->create([
-                'title' => 'x', 'description' => 'y', 'team_id' => Team::factory()->create()->id, 'category_id' => 999999, // FK violation
+            app(TicketService::class)->create([
+                'title' => 'x', 'description' => 'y', 'team_id' => $actor->team_id, 'category' => TicketCategory::Bug->value,
                 'priority' => 'low', 'assignee_ids' => [],
-            ], $actor, [UploadedFile::fake()->create('orphan.txt', 1)]);
-            $this->fail('Expected a database exception');
-        } catch (\Throwable) {
-            // expected
+            ], $actor, [UploadedFile::fake()->create('first.txt', 1), UploadedFile::fake()->create('second.txt', 1)]);
+            $this->fail('Expected the second attachment to fail');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('disk full', $e->getMessage());
         }
 
         $this->assertDatabaseCount('tickets', 0);
+        $this->assertDatabaseCount('attachments', 0);
         $this->assertSame([], Storage::disk(AttachmentService::DISK)->allFiles());
+    }
+
+    public function test_the_created_activity_row_stores_the_real_reference(): void
+    {
+        $actor = $this->signIn();
+        $ticket = app(TicketService::class)->create([
+            'title' => 'Real reference', 'description' => 'y', 'team_id' => $actor->team_id,
+            'category' => TicketCategory::Bug->value, 'priority' => 'low',
+        ], $actor);
+
+        $row = $ticket->activities()->where('event', 'created')->firstOrFail();
+        $this->assertSame('TKT-'.(1000 + $ticket->id), $ticket->reference);
+        $this->assertSame($ticket->reference, $row->properties['reference']);
+    }
+
+    public function test_removing_a_follower_is_logged_as_a_removal(): void
+    {
+        $actor = $this->signIn();
+        $mate = $this->makeUser(null, $actor->team);
+        $ticket = app(TicketService::class)->create([
+            'title' => 'Followers', 'description' => 'y', 'team_id' => $actor->team_id,
+            'category' => TicketCategory::Bug->value, 'priority' => 'low', 'follower_ids' => [$mate->id],
+        ], $actor);
+
+        app(TicketService::class)->update($ticket, ['follower_ids' => []], $actor);
+
+        $row = $ticket->activities()->where('event', 'follower_removed')->firstOrFail();
+        $this->assertSame([$mate->name], $row->properties['removed']);
+        $this->assertSame(0, $ticket->activities()->where('event', 'follower_added')->count());
     }
 
     public function test_ticket_page_shows_the_time_spent_with_each_party(): void
@@ -300,7 +338,7 @@ class TicketTest extends TestCase
         foreach ([[null, 'open', 'operations', 0], ['open', 'in_progress', 'tech', 2], ['in_progress', 'waiting_for_customer_response', 'customer', 6], ['waiting_for_customer_response', 'waiting_for_operations', 'operations', 18.25], ['waiting_for_operations', 'resolved', null, 40.25]] as [$from, $to, $owner, $hours]) {
             $ticket->statusHistories()->create(['from_status' => $from, 'to_status' => $to, 'owner' => $owner, 'created_at' => $base->copy()->addMinutes((int) ($hours * 60))]);
         }
-        $ticket->update(['resolved_at' => $base->copy()->addHours(40)->addMinutes(15)]);
+        $ticket->forceFill(['resolved_at' => $base->copy()->addHours(40)->addMinutes(15)])->save();
 
         $this->get(route('tickets.show', $ticket))->assertOk()->assertSeeText('4 hours')->assertSeeText('1 day')->assertSeeText('12 hours 15 minutes');
     }

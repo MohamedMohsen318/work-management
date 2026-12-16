@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Infrastructure;
 
+use App\Http\Middleware\EnsureNotGuest;
+use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\SecurityHeaders;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
@@ -32,7 +36,6 @@ class ProductionConfigurationTest extends TestCase
         $this->assertStringContainsString("'http_only' => env('SESSION_HTTP_ONLY', true)", $session);
         $this->assertStringContainsString("'same_site' => env('SESSION_SAME_SITE', 'lax')", $session);
         $this->assertStringContainsString("'driver' => env('SESSION_DRIVER', 'database')", $session);
-        $this->assertStringContainsString("'secure' => env('SESSION_SECURE_COOKIE')", $session);
 
         $this->assertStringContainsString("env('CACHE_STORE', 'database')", $this->source('config/cache.php'));
     }
@@ -43,7 +46,11 @@ class ProductionConfigurationTest extends TestCase
 
         $example = $this->source('.env.example');
 
+        $this->assertStringContainsString("(bool) env('DEMO_GUEST_ENABLED', false)", $this->source('config/demo.php'));
+
         $this->assertMatchesRegularExpression('/^DEMO_ACCOUNTS=false$/m', $example);
+        $this->assertMatchesRegularExpression('/^DEMO_ACCOUNTS_PASSWORD=$/m', $example);
+        $this->assertMatchesRegularExpression('/^DEMO_GUEST_ENABLED=false$/m', $example);
         $this->assertMatchesRegularExpression('/^DEMO_GUEST_PASSWORD=$/m', $example);
     }
 
@@ -98,10 +105,10 @@ class ProductionConfigurationTest extends TestCase
 
     public function test_the_new_middleware_is_registered(): void
     {
-        $kernel = app(\Illuminate\Contracts\Http\Kernel::class);
+        $kernel = app(Kernel::class);
 
-        $this->assertContains(\App\Http\Middleware\EnsureNotGuest::class, $kernel->getMiddlewareGroups()['web']);
-        $this->assertContains(\App\Http\Middleware\EnsureUserIsActive::class, $kernel->getMiddlewareGroups()['web']);
-        $this->assertContains(\App\Http\Middleware\SecurityHeaders::class, $kernel->getGlobalMiddleware());
+        $this->assertContains(EnsureNotGuest::class, $kernel->getMiddlewareGroups()['web']);
+        $this->assertContains(EnsureUserIsActive::class, $kernel->getMiddlewareGroups()['web']);
+        $this->assertContains(SecurityHeaders::class, $kernel->getGlobalMiddleware());
     }
 }

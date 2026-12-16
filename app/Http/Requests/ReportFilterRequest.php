@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Enums\Priority;
+use App\Enums\TicketCategory;
 use App\Support\ReportFilters;
 use Illuminate\Validation\Rule;
 
@@ -18,7 +19,7 @@ class ReportFilterRequest extends BaseFilterRequest
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
             'team_id' => ['nullable', 'integer', 'exists:teams,id'],
             'assignee_id' => ['nullable', 'integer', 'exists:users,id'],
-            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'category' => ['nullable', Rule::enum(TicketCategory::class)],
             'priority' => ['nullable', Rule::enum(Priority::class)],
             'status' => ['nullable', 'string', 'max:40'],
             'sprint_id' => ['nullable', 'integer', 'exists:sprints,id'],

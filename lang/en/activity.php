@@ -15,7 +15,7 @@ return [
     'reopened' => ':user reopened the ticket',
     'assignees_changed' => ':user updated assignees (added: :added · removed: :removed)',
     'follower_added' => ':user updated followers (added: :added · removed: :removed)',
-    'follower_removed' => ':user stopped following',
+    'follower_removed' => ':user updated followers (removed: :removed)',
     'comment_added' => ':user commented: :excerpt',
     'attachment_added' => ':user attached :name',
     'attachment_removed' => ':user removed the attachment :name',

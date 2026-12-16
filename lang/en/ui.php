@@ -71,7 +71,6 @@ return [
         'comment_added' => 'Comment added.',
         'deleted' => 'Deleted.',
         'following' => 'You are now following this ticket.',
-        'kept_in_backlog' => 'The tasks stay in the backlog.',
         'link_added' => 'Link added.',
         'moved_to_sprint' => '{1} :count task moved to the sprint.|[2,*] :count tasks moved to the sprint.',
         'reminder_created' => 'Reminder created.',
@@ -192,8 +191,6 @@ return [
     'backlog' => [
         'age' => 'Age',
         'critical' => 'Critical',
-        'keep' => 'Keep in backlog',
-        'keep_hint' => 'Selected tasks will remain in the backlog.',
         'move_selected' => 'Move selected to sprint',
         'move_text' => 'Move the selected tasks to a sprint, or keep them in the backlog.',
         'move_title' => 'Move selected tasks',

@@ -48,6 +48,27 @@ enum TicketStatus: string
         return $this === self::Draft;
     }
 
+    /** The one draft/closed rule: open work is anything that is neither closed nor a draft. */
+    public function isOpen(): bool
+    {
+        return ! $this->isClosed() && ! $this->isDraft();
+    }
+
+    /** @return list<string> Stored values of every status for which isOpen() is false. */
+    public static function notOpenValues(): array
+    {
+        return array_values(array_map(
+            static fn (self $status): string => $status->value,
+            array_filter(self::cases(), static fn (self $status): bool => ! $status->isOpen()),
+        ));
+    }
+
+    /** Resolving is its own action (result + summary), not an entry of allowedTransitions(). */
+    public function canBeResolved(): bool
+    {
+        return $this->isOpen();
+    }
+
     public function isArchived(): bool
     {
         return $this === self::Archived;
@@ -59,18 +80,18 @@ enum TicketStatus: string
     }
 
     /**
-     * The status machine. Resolving goes through TicketService::resolve() so a result + summary is always stored.
+     * The status machine. Resolved is never a target here: see canBeResolved() and Ticket::resolve().
      *
      * @return list<self>
      */
     public function allowedTransitions(): array
     {
         $targets = match ($this) {
-            self::Open => [self::InProgress, self::WaitingForOperations, self::WaitingForCustomerResponse, self::OnHold, self::Resolved],
-            self::InProgress, self::Reopened => [self::WaitingForOperations, self::WaitingForCustomerResponse, self::OnHold, self::Resolved],
-            // A waiting ticket can be picked up again, handed to the other party, parked or closed.
+            self::Open => [self::InProgress, self::WaitingForOperations, self::WaitingForCustomerResponse, self::OnHold],
+            self::InProgress, self::Reopened => [self::WaitingForOperations, self::WaitingForCustomerResponse, self::OnHold],
+            // A waiting ticket can be picked up again, handed to the other party, or parked.
             self::WaitingForOperations, self::WaitingForCustomerResponse, self::OnHold => [
-                self::InProgress, self::Open, self::WaitingForOperations, self::WaitingForCustomerResponse, self::OnHold, self::Resolved,
+                self::InProgress, self::Open, self::WaitingForOperations, self::WaitingForCustomerResponse, self::OnHold,
             ],
             self::Resolved => [self::Reopened, self::Archived],
             self::Draft => [self::Open],

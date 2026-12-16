@@ -5,15 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Enums\Priority;
-use App\Http\Requests\Concerns\ChecksTicketScope;
+use App\Enums\TicketCategory;
 use App\Support\RichText;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class UpdateTicketRequest extends FormRequest
 {
-    use ChecksTicketScope;
-
     public function authorize(): bool
     {
         return $this->user()?->can('update', $this->route('ticket')) ?? false;
@@ -46,7 +44,7 @@ class UpdateTicketRequest extends FormRequest
             'title' => ['sometimes', 'required', 'string', 'max:255'],
             'description' => ['sometimes', 'required', 'string', 'max:20000'],
             'team_id' => ['sometimes', 'integer', 'exists:teams,id'],
-            'category_id' => ['sometimes', 'integer', 'exists:categories,id'],
+            'category' => ['sometimes', Rule::enum(TicketCategory::class)],
             'priority' => ['sometimes', Rule::enum(Priority::class)],
             'due_date' => ['sometimes', 'nullable', 'date'],
             'needs_tech' => ['sometimes', 'boolean'],

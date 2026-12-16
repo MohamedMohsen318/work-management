@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Enums\Priority;
+use App\Enums\TicketCategory;
 use App\Http\Requests\ReportFilterRequest;
 use App\Models\Sprint;
 use App\Models\User;
@@ -70,7 +71,7 @@ class ReportController extends Controller
 
             $query->chunkById(200, function ($tickets) use ($out): void {
                 foreach ($tickets as $t) {
-                    CsvRow::write($out, [$t->reference, $t->title, $t->team->name, $t->category->name, $t->priority->value, $t->status->value,
+                    CsvRow::write($out, [$t->reference, $t->title, $t->team->name, $t->category->label(), $t->priority->value, $t->status->value,
                         $t->assignees->pluck('name')->implode('; '), $t->created_at->format('Y-m-d'), $t->resolved_at?->format('Y-m-d')]);
                 }
             });
@@ -115,7 +116,7 @@ class ReportController extends Controller
             'filters' => $request->filters(),
             'f' => $f,
             'teams' => $this->lookups->teams()->when($team !== null, fn ($teams) => $teams->where('id', $team)->values()),
-            'categories' => $this->lookups->categories(),
+            'categories' => TicketCategory::cases(),
             'users' => $this->lookups->users()->when($team !== null, fn ($users) => $users->filter(fn (User $u): bool => (int) $u->team_id === $team || $u->is($viewer))->values()),
             'sprintOptions' => Sprint::query()->with('team')->when($team !== null, fn ($q) => $q->where('team_id', $team))->orderByDesc('start_date')->limit(30)->get(),
             'priorities' => Priority::cases(),

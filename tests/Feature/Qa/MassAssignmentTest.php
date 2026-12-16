@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Qa;
 
+use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
 use App\Enums\UserRole;
-use App\Models\Category;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
@@ -64,7 +64,7 @@ class MassAssignmentTest extends TestCase
             'title' => 'Printer offline',
             'description' => 'The printer on floor 2 does not answer.',
             'team_id' => auth()->user()->team_id,
-            'category_id' => Category::factory()->create()->id,
+            'category' => TicketCategory::Bug->value,
             'priority' => 'low',
             'due_date' => now()->addDays(2)->toDateString(),
             'assignee_ids' => [$someoneElse->id],

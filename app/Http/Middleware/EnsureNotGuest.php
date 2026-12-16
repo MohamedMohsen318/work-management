@@ -16,9 +16,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureNotGuest
 {
-    private const SIGN_OUT = 'logout';
-
-    private const LANGUAGE = 'locale.update';
+    /** writes that change only the visitor's own session */
+    private const ALLOWED_WRITES = ['logout', 'locale.update'];
 
     /** reads that still write a row */
     private const READS_THAT_WRITE = [
@@ -35,12 +34,8 @@ class EnsureNotGuest
 
         $route = $request->route()?->getName();
 
-        if ($route === self::SIGN_OUT) {
+        if (in_array($route, self::ALLOWED_WRITES, true)) {
             return $next($request);
-        }
-
-        if ($route === self::LANGUAGE) {
-            return $this->switchLanguage($request);
         }
 
         if ($request->isMethodSafe() && ! in_array($route, self::READS_THAT_WRITE, true)) {
@@ -48,17 +43,5 @@ class EnsureNotGuest
         }
 
         abort(403, __('demo_guest.read_only'));
-    }
-
-    // the language lives in the session only: the shared account itself is never written
-    private function switchLanguage(Request $request): Response
-    {
-        $locale = (string) $request->route('locale');
-
-        abort_unless(array_key_exists($locale, (array) config('app.available_locales')), 404);
-
-        $request->session()->put('locale', $locale);
-
-        return back();
     }
 }

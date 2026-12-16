@@ -15,15 +15,22 @@ class DemoAccountsTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const PASSWORD = 'demo-account-pass-1';
+
     public function test_there_is_exactly_one_demo_account_per_role(): void
     {
         $roles = array_column(config('demo.accounts'), 'role');
 
-        $this->assertEqualsCanonicalizing(array_map(fn (UserRole $role): string => $role->value, UserRole::cases()), $roles);
+        // the administrator is never published in the demo: every other role is
+        $published = array_values(array_filter(UserRole::cases(), fn (UserRole $role): bool => $role !== UserRole::Admin));
+
+        $this->assertEqualsCanonicalizing(array_map(fn (UserRole $role): string => $role->value, $published), $roles);
     }
 
     public function test_every_demo_account_can_sign_in_with_the_shown_password(): void
     {
+        config(['demo.enabled' => true, 'demo.password' => self::PASSWORD]);
+
         $this->seed([TeamSeeder::class, UserSeeder::class]);
 
         foreach (config('demo.accounts') as $account) {
@@ -41,7 +48,7 @@ class DemoAccountsTest extends TestCase
 
     public function test_the_login_page_shows_the_demo_credentials_in_a_labelled_box_when_enabled(): void
     {
-        config(['demo.enabled' => true]);
+        config(['demo.enabled' => true, 'demo.password' => self::PASSWORD]);
 
         $page = $this->get(route('login'))->assertOk()->assertSee(__('demo.title'));
 

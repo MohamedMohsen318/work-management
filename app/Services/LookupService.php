@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Models\Category;
 use App\Models\Sprint;
 use App\Models\Team;
 use App\Models\User;
@@ -17,12 +16,6 @@ class LookupService
     public function teams(): Collection
     {
         return Team::query()->orderBy('name')->get();
-    }
-
-    /** @return Collection<int, Category> */
-    public function categories(): Collection
-    {
-        return Category::query()->orderBy('name')->get();
     }
 
     /** @return Collection<int, User> */

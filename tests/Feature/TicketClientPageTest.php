@@ -6,9 +6,9 @@ namespace Tests\Feature;
 
 use App\Enums\ActivityEvent;
 use App\Enums\Priority;
+use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
 use App\Models\ActivityLog;
-use App\Models\Category;
 use App\Models\Comment;
 use App\Models\Team;
 use App\Models\Ticket;
@@ -62,7 +62,7 @@ class TicketClientPageTest extends TestCase
         $this->ticket = Ticket::factory()->create([
             'team_id' => $team->id,
             'created_by' => $creator->id,
-            'category_id' => Category::factory()->create(['name' => 'Hardware faults'])->id,
+            'category' => TicketCategory::DataQuality,
             'title' => 'Printer firmware fault',
             'description' => 'The printer stops after the firmware update.',
             'priority' => Priority::Critical,
@@ -105,7 +105,7 @@ class TicketClientPageTest extends TestCase
             ->assertSee('The printer stops after the firmware update.')
             ->assertSee(TicketStatus::InProgress->label())
             ->assertSee(Priority::Critical->label())
-            ->assertSee('Hardware faults')
+            ->assertSee(TicketCategory::DataQuality->label())
             ->assertSee($this->ticket->due_date->translatedFormat('M j, Y'));
 
         // not allowed: the comment body, the file name, the link, the people, the customer, the context, the activity
@@ -137,7 +137,7 @@ class TicketClientPageTest extends TestCase
             ->assertSee(route('tickets.follow', $this->ticket), false) // this member does not follow it yet
             ->assertSee(route('tickets.comments.store', $this->ticket), false)
             ->assertSee('Printer firmware fault')
-            ->assertSee('Hardware faults');
+            ->assertSee(TicketCategory::DataQuality->label());
     }
 
     public function test_a_project_manager_sees_them_too(): void

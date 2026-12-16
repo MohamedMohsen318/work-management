@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Models\Category;
+use App\Enums\TicketCategory;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
@@ -22,7 +22,7 @@ class TicketContextTest extends TestCase
             'title' => 'Checkout fails on mobile',
             'description' => 'Customers cannot pay from the phone.',
             'team_id' => auth()->user()?->team_id ?? Team::factory()->create()->id, // a member works in their own team
-            'category_id' => Category::factory()->create()->id,
+            'category' => TicketCategory::Bug->value,
             'priority' => 'high',
             'due_date' => now()->addDays(2)->toDateString(),
             'needs_tech' => '1',

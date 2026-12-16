@@ -17,6 +17,14 @@ use Illuminate\Auth\Access\Response;
  */
 class TicketPolicy
 {
+    /**
+     * Lookups already answered by THIS instance. Gate builds a new policy for every check, so nothing goes stale
+     * there; TicketPermissions keeps one instance for one page, which keeps its query count flat.
+     *
+     * @var array<string, bool>
+     */
+    private array $memo = [];
+
     public function viewAny(User $user): bool
     {
         return true;
@@ -80,7 +88,7 @@ class TicketPolicy
     /** Also the check behind deleting a link: a ticket out of scope answers 404 there too (A-2). */
     public function attach(User $user, Ticket $ticket): Response|bool
     {
-        if (! $ticket->canBeSeenBy($user)) {
+        if (! $this->inScope($user, $ticket)) {
             return Response::denyAsNotFound();
         }
 
@@ -99,7 +107,7 @@ class TicketPolicy
             return false;
         }
 
-        return $user->canManageProjects() || ($user->role->canWork() && $ticket->assignees()->whereKey($user->id)->exists());
+        return $user->canManageProjects() || ($user->role->canWork() && $this->isAssigned($user, $ticket));
     }
 
     public function publish(User $user, Ticket $ticket): bool
@@ -120,7 +128,7 @@ class TicketPolicy
     /** Inside the person's scope (Ticket::canBeSeenBy), except a draft: only its creator and the project managers open it. */
     private function canSee(User $user, Ticket $ticket): bool
     {
-        if (! $ticket->canBeSeenBy($user)) {
+        if (! $this->inScope($user, $ticket)) {
             return false;
         }
 
@@ -133,6 +141,16 @@ class TicketPolicy
             return false;
         }
 
-        return $ticket->created_by === $user->id || $ticket->assignees()->whereKey($user->id)->exists();
+        return $ticket->created_by === $user->id || $this->isAssigned($user, $ticket);
+    }
+
+    private function inScope(User $user, Ticket $ticket): bool
+    {
+        return $this->memo['scope:'.spl_object_id($ticket).':'.$user->id] ??= $ticket->canBeSeenBy($user);
+    }
+
+    private function isAssigned(User $user, Ticket $ticket): bool
+    {
+        return $this->memo['assigned:'.spl_object_id($ticket).':'.$user->id] ??= $ticket->assignees()->whereKey($user->id)->exists();
     }
 }

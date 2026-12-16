@@ -106,7 +106,7 @@ class TicketInsightService
             ->whereNull('users.deleted_at')
             ->when($viewer, fn ($q, User $v) => $q->whereIn('ticket_assignee.ticket_id', Ticket::query()->visibleTo($v)->select('tickets.id')))
             ->where('users.is_active', true)
-            ->whereNotIn('tickets.status', $this->notOpen())
+            ->whereNotIn('tickets.status', TicketStatus::notOpenValues())
             ->groupBy('users.id', 'users.name')
             ->selectRaw(
                 'users.id as user_id, users.name as name, count(*) as open_tickets,
@@ -145,9 +145,8 @@ class TicketInsightService
         }
 
         $now ??= now();
-        $dateOnly = $due->format('H:i:s') === '00:00:00';
 
-        if ($dateOnly ? $due->lt($now->copy()->startOfDay()) : $due->lt($now)) {
+        if (Ticket::deadlineOf($due)->lt($now)) {
             return 'overdue';
         }
 
@@ -216,11 +215,5 @@ class TicketInsightService
             TicketStatus::WaitingForCustomerResponse->value,
             TicketStatus::OnHold->value,
         ];
-    }
-
-    /** @return list<string> */
-    private function notOpen(): array
-    {
-        return [TicketStatus::Resolved->value, TicketStatus::Archived->value, TicketStatus::Draft->value];
     }
 }

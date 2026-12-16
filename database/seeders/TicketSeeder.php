@@ -6,8 +6,8 @@ namespace Database\Seeders;
 
 use App\Enums\Priority;
 use App\Enums\ResolutionResult;
+use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
-use App\Models\Category;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\TicketStatusHistory;
@@ -57,7 +57,7 @@ class TicketSeeder extends Seeder
                 'Scope' => 'Appears to affect all partners integrated with Jahez, not a single store',
             ],
             'team_id' => Team::query()->where('name', 'Integrations')->value('id'),
-            'category_id' => Category::query()->where('name', 'Integration')->value('id'),
+            'category' => TicketCategory::Integration,
             'priority' => Priority::High->value,
             'needs_tech' => true,
             'due_date' => $t0->copy()->addDays(2)->setTime(18, 0),
@@ -88,13 +88,13 @@ class TicketSeeder extends Seeder
     private function activeTickets(TicketService $tickets, CommentService $comments, ReminderService $reminders, \Closure $user, $users): void
     {
         $platform = Team::query()->where('name', 'Platform Engineering')->value('id');
-        $incident = Category::query()->where('name', 'Incident')->value('id');
+        $incident = TicketCategory::Incident;
 
         Carbon::setTestNow(now()->subDays(2));
         $payment = $tickets->create([
             'title' => 'Payment gateway error in production',
             'description' => 'Customers see HTTP 502 during checkout for roughly 5% of payments since the last deploy. Follow up on the pending fix.',
-            'team_id' => $platform, 'category_id' => $incident, 'priority' => Priority::High->value, 'needs_tech' => true,
+            'team_id' => $platform, 'category' => $incident, 'priority' => Priority::High->value, 'needs_tech' => true,
             'due_date' => now()->addDays(2)->setTime(17, 0),
             'assignee_ids' => [$users['john.smith'], $users['alex.carter'], $users['emma.reyes']],
             'follower_ids' => [$users['david.lee'], $users['priya.sharma']],
@@ -108,18 +108,18 @@ class TicketSeeder extends Seeder
         $reminders->create($payment, [$users['emma.reyes']], now()->addDay(), 'Follow up on the pending fix for the payment gateway error.', $user('admin'));
 
         $rows = [
-            ['Production login errors for EU users', 'Platform Engineering', 'Access & Permissions', Priority::High, 'john.smith', -1],
-            ['API rate limit spikes in reporting service', 'Integrations', 'Incident', Priority::High, 'emma.reyes', -3],
-            ['Intermittent delays in notification delivery', 'Platform Engineering', 'Bug', Priority::Medium, 'maria.chen', 1],
-            ['Report export timeout in dashboard', 'Analytics', 'Reporting', Priority::High, 'sophia.reed', -4],
-            ['Integration sync delay with CRM', 'Integrations', 'Integration', Priority::Medium, 'ahmed.alharbi', 2],
+            ['Production login errors for EU users', 'Platform Engineering', TicketCategory::AccessPermissions, Priority::High, 'john.smith', -1],
+            ['API rate limit spikes in reporting service', 'Integrations', TicketCategory::Incident, Priority::High, 'emma.reyes', -3],
+            ['Intermittent delays in notification delivery', 'Platform Engineering', TicketCategory::Bug, Priority::Medium, 'maria.chen', 1],
+            ['Report export timeout in dashboard', 'Analytics', TicketCategory::Reporting, Priority::High, 'sophia.reed', -4],
+            ['Integration sync delay with CRM', 'Integrations', TicketCategory::Integration, Priority::Medium, 'ahmed.alharbi', 2],
         ];
 
         foreach ($rows as $i => [$title, $team, $category, $priority, $assignee, $dueOffset]) {
             Carbon::setTestNow(now()->subDays(10 - $i));
             $ticket = $tickets->create([
                 'title' => $title, 'description' => $title.'. Reported by multiple users; needs triage and a fix.',
-                'team_id' => Team::query()->where('name', $team)->value('id'), 'category_id' => Category::query()->where('name', $category)->value('id'),
+                'team_id' => Team::query()->where('name', $team)->value('id'), 'category' => $category,
                 'priority' => $priority->value, 'needs_tech' => $i % 2 === 0, 'due_date' => now()->addDays(10 - $i + $dueOffset),
                 'assignee_ids' => [$users[$assignee]], 'follower_ids' => [$users['priya.sharma']],
             ], $user('noura.ali'));
@@ -138,7 +138,7 @@ class TicketSeeder extends Seeder
     {
         mt_srand(42); // deterministic demo data
         $teams = Team::query()->pluck('id');
-        $categories = Category::query()->pluck('id');
+        $categories = TicketCategory::cases();
         $ids = $users->values();
         $creator = User::query()->where('email', 'noura@workmangment.test')->value('id');
 
@@ -160,7 +160,7 @@ class TicketSeeder extends Seeder
                 'title' => ['Login failures', 'Sync delay', 'Export returns empty file', 'Permissions not applied', 'Dashboard shows stale data', 'Webhook not delivered', 'Wrong totals in report'][mt_rand(0, 6)].' #'.$i,
                 'description' => 'Historic ticket generated for demo reports.',
                 'team_id' => $teams[mt_rand(0, $teams->count() - 1)],
-                'category_id' => $categories[mt_rand(0, $categories->count() - 1)],
+                'category' => $categories[mt_rand(0, count($categories) - 1)],
                 'priority' => [Priority::Critical, Priority::High, Priority::Medium, Priority::Low][mt_rand(0, 3)],
                 'status' => $status,
                 'needs_tech' => mt_rand(0, 1) === 1,

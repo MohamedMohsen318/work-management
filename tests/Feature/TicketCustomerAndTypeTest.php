@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
-use App\Models\Category;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Services\TicketShareService;
@@ -24,7 +24,7 @@ class TicketCustomerAndTypeTest extends TestCase
             'title' => 'Orders not syncing',
             'description' => '<p>Orders are missing.</p>',
             'team_id' => auth()->user()?->team_id ?? Team::factory()->create()->id, // a member works in their own team
-            'category_id' => Category::factory()->create()->id,
+            'category' => TicketCategory::Bug->value,
             'priority' => 'high',
             'due_date' => now()->addDays(2)->toDateString(),
             'assignee_ids' => [$this->makeUser(null, auth()->user()?->team)->id],

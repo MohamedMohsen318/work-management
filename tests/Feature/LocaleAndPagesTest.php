@@ -9,6 +9,7 @@ use App\Models\Task;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\UserNotification;
+use App\Support\DemoGuest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -24,6 +25,18 @@ class LocaleAndPagesTest extends TestCase
         $user = $this->signIn();
         $this->post(route('locale.update', 'ar'));
         $this->assertSame('ar', $user->fresh()->locale);
+    }
+
+    public function test_the_demo_visitor_switches_language_through_the_same_path_and_stays_read_only(): void
+    {
+        $guest = $this->makeUser('stakeholder', attributes: ['email' => DemoGuest::email(), 'locale' => 'en']);
+
+        $this->actingAs($guest)->from(route('overview'))->post(route('locale.update', 'ar'))
+            ->assertRedirect(route('overview'))
+            ->assertSessionHas('locale', 'ar');
+
+        $this->assertSame('en', $guest->fresh()->locale);
+        $this->patch(route('profile.update'), ['name' => 'Changed', 'locale' => 'ar'])->assertForbidden();
     }
 
     public function test_an_unknown_locale_is_a_404(): void

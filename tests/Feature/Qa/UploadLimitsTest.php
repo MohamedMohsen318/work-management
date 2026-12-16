@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Qa;
 
-use App\Models\Category;
+use App\Enums\TicketCategory;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\Ticket;
@@ -57,7 +57,7 @@ class UploadLimitsTest extends TestCase
             'title' => 'Printer offline',
             'description' => 'The printer on floor 2 does not answer.',
             'team_id' => auth()->user()->team_id,
-            'category_id' => Category::factory()->create()->id,
+            'category' => TicketCategory::Bug->value,
             'priority' => 'low',
             'due_date' => now()->addDays(2)->toDateString(),
             'assignee_ids' => [User::factory()->create(['team_id' => auth()->user()->team_id])->id],

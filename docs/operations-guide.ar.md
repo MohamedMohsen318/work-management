@@ -152,7 +152,7 @@ composer check       # lint ثم analyse ثم test
 
 ## 7. البيانات التجريبية
 
-الأمر `php artisan db:seed` يشغّل `TeamSeeder` و`CategorySeeder` و`UserSeeder` و`SprintSeeder` و`TaskSeeder` و`TicketSeeder` و`NotificationSeeder`.
+الأمر `php artisan db:seed` يشغّل `TeamSeeder` و`UserSeeder` و`SprintSeeder` و`TaskSeeder` و`TicketSeeder` و`NotificationSeeder`.
 
 - ينشئ 16 مستخدماً تجريبياً. **كلمة مرور الجميع `password`** (`database/seeders/UserSeeder.php`).
 - أمثلة للدخول: `admin@workmangment.test` (مدير نظام) و`pm@workmangment.test` (مدير مشروع) و`maria@workmangment.test` (عضو فريق) و`lama@workmangment.test` (جهة معنية). صفحة الدخول تعرض تلميح حساب المدير التجريبي.

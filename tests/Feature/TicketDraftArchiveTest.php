@@ -6,11 +6,11 @@ namespace Tests\Feature;
 
 use App\Enums\ActivityEvent;
 use App\Enums\ResolutionResult;
+use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
 use App\Events\UserAssigned;
 use App\Events\WorkItemStatusChanged;
 use App\Exceptions\InvalidStatusTransitionException;
-use App\Models\Category;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
@@ -31,7 +31,7 @@ class TicketDraftArchiveTest extends TestCase
         return $overrides + [
             'title' => 'Half written ticket',
             'team_id' => auth()->user()?->team_id ?? Team::factory()->create()->id, // a member works in their own team
-            'category_id' => Category::factory()->create()->id,
+            'category' => TicketCategory::Bug->value,
             'priority' => 'high',
             'draft' => '1',
         ];

@@ -1,4 +1,4 @@
-@if (config('demo.enabled') && filled(config('demo_guest.password')))
+@if (config('demo.guest_enabled') && filled(config('demo_guest.password')))
     <aside class="mt-4 rounded border border-amber-300 bg-amber-50 p-3 text-xs" aria-label="{{ __('demo_guest.title') }}">
         <p class="font-semibold text-amber-900">{{ __('demo_guest.title') }}</p>
         <p class="text-amber-800">{{ __('demo_guest.note') }}</p>

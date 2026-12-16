@@ -23,12 +23,12 @@ class DemoGuestSeederTest extends TestCase
 
     private function enableDemo(?string $password = self::PASSWORD): void
     {
-        config(['demo.enabled' => true, 'demo_guest.password' => $password]);
+        config(['demo.guest_enabled' => true, 'demo_guest.password' => $password]);
     }
 
     public function test_it_refuses_to_run_when_the_demo_is_not_enabled(): void
     {
-        config(['demo.enabled' => false, 'demo_guest.password' => self::PASSWORD]);
+        config(['demo.guest_enabled' => false, 'demo_guest.password' => self::PASSWORD]);
 
         $this->expectException(RuntimeException::class);
 
@@ -108,7 +108,7 @@ class DemoGuestSeederTest extends TestCase
             ->assertSee(DemoGuest::email())
             ->assertSee(self::PASSWORD);
 
-        config(['demo.enabled' => false]);
+        config(['demo.guest_enabled' => false]);
         $this->get(route('login'))->assertOk()->assertDontSee(__('demo_guest.title'));
 
         $this->enableDemo(null);

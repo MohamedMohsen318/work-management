@@ -132,11 +132,19 @@ class SprintService
             }
 
             // A draft is not work yet: it is neither carried over nor counted as unfinished, it stays where it is.
-            $unfinished = $locked->tasks()->unfinished()->where('status', '!=', TaskStatus::Draft->value)->lockForUpdate()->get();
+            $unfinishedTasks = fn () => $locked->tasks()->unfinished()->where('status', '!=', TaskStatus::Draft->value);
             $destination = null;
 
-            if ($mode === CompleteSprintMode::NextSprint && $unfinished->isNotEmpty()) {
+            // The destination sprint is locked before any task row (lock order, see lockAcceptingSprint()). Nothing can
+            // enter $locked while we hold it, so this plain check can only go from "some" to "none", never the other way.
+            if ($mode === CompleteSprintMode::NextSprint && $unfinishedTasks()->exists()) {
                 $destination = $this->resolveDestination($locked, $destinationId);
+            }
+
+            $unfinished = $unfinishedTasks()->lockForUpdate()->get();
+
+            if ($mode === CompleteSprintMode::NextSprint && $destination === null && $unfinished->isNotEmpty()) {
+                throw SprintStateException::destinationRequired(); // a task was reopened between the check and the lock: retry
             }
 
             foreach ($unfinished as $task) {
@@ -319,6 +327,32 @@ class SprintService
     public function recentActivity(Sprint $sprint, int $limit = 8): Collection
     {
         return $sprint->activities()->with('causer')->limit($limit)->get();
+    }
+
+    /**
+     * Locks the sprint row and proves, on the locked row, that it can receive a task of $teamId.
+     *
+     * LOCK ORDER (every write path follows it): sprint row first, task rows second. Never the other way round.
+     * A sprint can only change status (complete, cancel, activate) while holding its row lock, and a task can only be
+     * written into a sprint while holding the same lock, so the two are serialised: a task that arrives while the
+     * sprint is being closed waits, then sees "completed"/"cancelled" on the locked row and is refused, instead of
+     * being stranded inside a closed sprint. Task-then-sprint would deadlock against complete()/cancel(), which hold
+     * the sprint and then lock its tasks. When a path needs two sprints (complete() and its destination) it locks the
+     * sprint being closed first, then the destination, and only then the tasks. Moving a task OUT of a sprint takes no
+     * sprint lock: it cannot put anything into a closed sprint.
+     *
+     * Call it inside the transaction that writes the task.
+     *
+     * @throws SprintStateException the sprint does not exist, or is completed or cancelled
+     * @throws TeamMismatchException the sprint belongs to another team than $teamId
+     */
+    public function lockAcceptingSprint(int $sprintId, int $teamId, string $reference = ''): Sprint
+    {
+        $sprint = Sprint::query()->lockForUpdate()->find($sprintId) ?? throw SprintStateException::invalidDestination();
+
+        $this->assertAcceptsTask($sprint, $teamId, $reference);
+
+        return $sprint;
     }
 
     /** Throws unless $sprint can receive a task that belongs to $teamId. */

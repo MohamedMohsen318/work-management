@@ -156,7 +156,7 @@ class ReportService
         return Ticket::query()
             ->where('status', '!=', TicketStatus::Draft->value)
             ->when($f->teamId !== null, fn (Builder $q) => $q->where('team_id', $f->teamId))
-            ->when($f->categoryId, fn (Builder $q, int $v) => $q->where('category_id', $v))
+            ->when($f->category, fn (Builder $q, string $v) => $q->where('category', $v))
             ->when($f->priority, fn (Builder $q, string $v) => $q->where('priority', $v))
             ->when($f->assigneeId, fn (Builder $q, int $v) => $q->whereHas('assignees', fn (Builder $a) => $a->where('users.id', $v)));
     }
@@ -295,7 +295,7 @@ class ReportService
     {
         return $this->base($f)->open()
             ->when($f->status, fn (Builder $q, string $v) => $q->where('status', $v))
-            ->with(['assignees', 'team', 'category'])
+            ->with(['assignees', 'team'])
             ->where(fn (Builder $q) => $q->where('due_date', '<', now())->orWhereIn('priority', ['critical', 'high'])->orWhere('updated_at', '<', now()->subDays(7)))
             ->orderBy('created_at')->limit(8)->get();
     }

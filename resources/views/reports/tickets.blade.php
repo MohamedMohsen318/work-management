@@ -58,7 +58,7 @@
         <thead><tr><th>{{ __('ui.reports.ticket_id') }}</th><th>{{ __('ui.common.title') }}</th><th>{{ __('ui.common.category') }}</th><th>{{ __('ui.common.priority') }}</th><th>{{ __('ui.common.status') }}</th><th>{{ __('ui.common.assignee') }}</th><th>{{ __('ui.common.team') }}</th><th>{{ __('ui.reports.aging_col') }}</th><th>{{ __('ui.common.updated') }}</th><th></th></tr></thead>
         <tbody>
         @forelse ($report['attention'] as $t)
-            <tr><td><a class="link" href="{{ route('tickets.show', $t) }}">{{ $t->reference }}</a></td><td class="wrap-cell">{{ $t->title }}</td><td>{{ $t->category->name }}</td><td><x-badge :value="$t->priority" icon /></td><td><x-badge :value="$t->status" /></td>
+            <tr><td><a class="link" href="{{ route('tickets.show', $t) }}">{{ $t->reference }}</a></td><td class="wrap-cell">{{ $t->title }}</td><td>{{ $t->category->label() }}</td><td><x-badge :value="$t->priority" icon /></td><td><x-badge :value="$t->status" /></td>
                 <td>{{ $t->assignees->first()?->name ?? '—' }}</td><td>{{ $t->team->name }}</td><td class="text-red-600 font-medium">{{ $t->created_at->diffInDays(now()) }}{{ __('ui.common.d') }} {{ $t->created_at->diff(now())->h }}{{ __('ui.common.h') }}</td>
                 <td class="text-xs">{{ $t->updated_at->translatedFormat('M j, H:i') }}</td><td><a href="{{ route('tickets.show', $t) }}" class="btn-primary py-1 px-3 text-xs">{{ __('ui.common.view') }}</a></td></tr>
         @empty<x-empty-state :colspan="10" :text="__('ui.overview.all_clear')" />@endforelse

@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Qa;
 
+use App\Enums\CompleteSprintMode;
 use App\Enums\SprintStatus;
+use App\Enums\TaskStatus;
 use App\Enums\TicketStatus;
 use App\Exceptions\ActiveSprintExistsException;
+use App\Exceptions\SprintStateException;
 use App\Models\Sprint;
+use App\Models\Task;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\BacklogService;
 use App\Services\SprintService;
+use App\Services\TaskService;
 use App\Services\TicketService;
 use App\Services\TicketShareService;
 use Illuminate\Database\QueryException;
@@ -248,5 +254,121 @@ class ConcurrencyTest extends TestCase
         } catch (\App\Exceptions\SprintStateException) {
             $this->assertSame(SprintStatus::Active, Sprint::query()->find($sprint->id)->status);
         }
+    }
+
+    // ---------------------------------------------------------------- tasks entering a sprint that is closing
+
+    /** Unfinished work (drafts excluded: they stay where they are) that sits inside a completed or cancelled sprint. */
+    private function strandedInClosedSprints(): int
+    {
+        $closed = Sprint::query()->whereIn('status', [SprintStatus::Completed->value, SprintStatus::Cancelled->value])->select('id');
+
+        return Task::query()->unfinished()->where('status', '!=', TaskStatus::Draft->value)->whereIn('sprint_id', $closed)->count();
+    }
+
+    public function test_a_backlog_move_waits_for_a_request_that_is_completing_the_sprint_and_is_then_refused(): void
+    {
+        $manager = User::factory()->projectManager()->create();
+        $team = Team::factory()->create();
+        $sprint = Sprint::factory()->active()->create(['team_id' => $team->id]);
+        Task::factory()->status(TaskStatus::InProgress)->create(['team_id' => $team->id, 'sprint_id' => $sprint->id]);
+        $incoming = Task::factory()->create(['team_id' => $team->id]); // in the backlog
+        $this->secondWaitsOneSecondAtMost();
+
+        // Request A: complete() has done all its work but has not committed, so it still holds the sprint row.
+        DB::connection($this->first)->beginTransaction();
+        app(SprintService::class)->complete($sprint, CompleteSprintMode::Backlog, null, $manager);
+
+        // Request B arrives at the same moment and has to wait for that row, not slip a task into the closing sprint.
+        $this->expectLockWait(fn () => $this->onSecondConnection(fn () => app(BacklogService::class)->moveToSprint([$incoming->id], $sprint->id, $manager)));
+
+        DB::connection($this->first)->commit();
+
+        try {
+            $this->onSecondConnection(fn () => app(BacklogService::class)->moveToSprint([$incoming->id], $sprint->id, $manager));
+            $this->fail('Once the sprint is completed the move must be refused.');
+        } catch (SprintStateException) {
+            // expected
+        }
+
+        $this->assertSame(SprintStatus::Completed, Sprint::query()->find($sprint->id)->status);
+        $this->assertNull(Task::query()->find($incoming->id)->sprint_id, 'The task stays in the backlog.');
+        $this->assertSame(0, $this->strandedInClosedSprints());
+    }
+
+    public function test_completing_a_sprint_waits_for_a_request_that_is_moving_a_task_into_it_and_hands_that_task_on(): void
+    {
+        $manager = User::factory()->projectManager()->create();
+        $team = Team::factory()->create();
+        $sprint = Sprint::factory()->active()->create(['team_id' => $team->id]);
+        $incoming = Task::factory()->create(['team_id' => $team->id]); // in the backlog
+        $this->secondWaitsOneSecondAtMost();
+
+        // Request A: the move is done but not committed, so it holds the sprint row (taken before the task row).
+        DB::connection($this->first)->beginTransaction();
+        app(BacklogService::class)->moveToSprint([$incoming->id], $sprint->id, $manager);
+
+        // Request B: completing must wait, otherwise it would close the sprint without seeing the task A is adding.
+        $this->expectLockWait(fn () => $this->onSecondConnection(fn () => app(SprintService::class)->complete($sprint, CompleteSprintMode::Backlog, null, $manager)));
+        $this->assertSame(SprintStatus::Active, Sprint::query()->find($sprint->id)->status);
+
+        DB::connection($this->first)->commit();
+
+        $this->onSecondConnection(fn () => app(SprintService::class)->complete($sprint, CompleteSprintMode::Backlog, null, $manager));
+
+        $this->assertSame(SprintStatus::Completed, Sprint::query()->find($sprint->id)->status);
+        $this->assertNull(Task::query()->find($incoming->id)->sprint_id, 'The task that arrived first is handed back to the backlog by the completion.');
+        $this->assertSame(0, $this->strandedInClosedSprints());
+    }
+
+    public function test_a_task_update_into_a_sprint_that_is_being_cancelled_waits_and_is_then_refused(): void
+    {
+        $manager = User::factory()->projectManager()->create();
+        $team = Team::factory()->create();
+        $sprint = Sprint::factory()->active()->create(['team_id' => $team->id]);
+        $incoming = Task::factory()->create(['team_id' => $team->id]);
+        $this->secondWaitsOneSecondAtMost();
+
+        DB::connection($this->first)->beginTransaction();
+        app(SprintService::class)->cancel($sprint, $manager);
+
+        $this->expectLockWait(fn () => $this->onSecondConnection(fn () => app(TaskService::class)->update($incoming, ['sprint_id' => $sprint->id], $manager)));
+
+        DB::connection($this->first)->commit();
+
+        try {
+            $this->onSecondConnection(fn () => app(TaskService::class)->update($incoming, ['sprint_id' => $sprint->id], $manager));
+            $this->fail('Once the sprint is cancelled the update must be refused.');
+        } catch (SprintStateException) {
+            // expected
+        }
+
+        $this->assertSame(SprintStatus::Cancelled, Sprint::query()->find($sprint->id)->status);
+        $this->assertNull(Task::query()->find($incoming->id)->sprint_id);
+        $this->assertSame(0, $this->strandedInClosedSprints());
+    }
+
+    public function test_completing_into_a_next_sprint_locks_both_sprints_before_any_task_row(): void
+    {
+        $manager = User::factory()->projectManager()->create();
+        $team = Team::factory()->create();
+        $current = Sprint::factory()->active()->create(['team_id' => $team->id]);
+        $next = Sprint::factory()->create(['team_id' => $team->id]);
+        $open = Task::factory()->status(TaskStatus::InProgress)->create(['team_id' => $team->id, 'sprint_id' => $current->id]);
+
+        // A backlog move or a task update locks its sprint and then its task. complete() may only line up behind them
+        // if it also reaches the destination sprint before it touches a task row, otherwise the two deadlock.
+        $locks = [];
+        DB::connection($this->second)->listen(function ($query) use (&$locks): void {
+            if (str_contains($query->sql, ' for update')) {
+                $locks[] = preg_match('/from `(sprints|tasks)`/', $query->sql, $m) === 1 ? $m[1] : 'other';
+            }
+        });
+
+        $this->onSecondConnection(fn () => app(SprintService::class)->complete($current, CompleteSprintMode::NextSprint, $next->id, $manager));
+
+        $this->assertSame(['sprints', 'sprints', 'tasks'], array_slice($locks, 0, 3), 'Expected: the closing sprint, the destination sprint, then the task rows.');
+        $this->assertSame($next->id, Task::query()->find($open->id)->sprint_id);
+        $this->assertSame(0, $this->strandedInClosedSprints());
     }
 }

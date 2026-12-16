@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\BacklogController;
 use App\Http\Controllers\ChecklistController;
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\EmployeeWorkController;
 use App\Http\Controllers\LinkController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\NotificationController;
@@ -118,6 +120,10 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/tasks', [ReportController::class, 'tasks'])->name('tasks');
         Route::get('/sprints', [ReportController::class, 'sprints'])->name('sprints');
     });
+
+    // Employee work and activity log
+    Route::get('/employees/{user}/work', [EmployeeWorkController::class, 'show'])->name('employees.work');
+    Route::get('/activity', [ActivityLogController::class, 'index'])->name('activity.index');
 
     // Notifications
     Route::prefix('notifications')->name('notifications.')->group(function (): void {

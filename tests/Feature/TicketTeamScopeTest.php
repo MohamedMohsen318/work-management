@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Models\Category;
+use App\Enums\TicketCategory;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
@@ -36,7 +36,7 @@ class TicketTeamScopeTest extends TestCase
             'title' => 'Scoped ticket',
             'description' => 'Something is not working.',
             'team_id' => $team->id,
-            'category_id' => Category::factory()->create()->id,
+            'category' => TicketCategory::Bug->value,
             'priority' => 'high',
             'due_date' => now()->addDays(2)->toDateString(),
             'assignee_ids' => $assignees,

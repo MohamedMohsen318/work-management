@@ -6,8 +6,8 @@ namespace Database\Factories;
 
 use App\Enums\Priority;
 use App\Enums\ResolutionResult;
+use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
-use App\Models\Category;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
@@ -28,7 +28,7 @@ class TicketFactory extends Factory
             // A ticket made while somebody is signed in belongs to that person's team, which is what the visibility
             // rule (Ticket::visibleTo) expects from a test that signs in and then looks at "its" tickets.
             'team_id' => fn () => auth()->user()?->team_id ?? Team::factory(),
-            'category_id' => Category::factory(),
+            'category' => fake()->randomElement(TicketCategory::cases()),
             'priority' => fake()->randomElement(Priority::cases()),
             'status' => TicketStatus::Open,
             'needs_tech' => fake()->boolean(40),

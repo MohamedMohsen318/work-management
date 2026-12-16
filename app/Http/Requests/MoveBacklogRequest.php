@@ -20,7 +20,7 @@ class MoveBacklogRequest extends FormRequest
         return [
             'task_ids' => ['required', 'array', 'min:1', 'max:200'],
             'task_ids.*' => ['integer', 'exists:tasks,id'],
-            'destination' => ['required', Rule::in(['sprint', 'backlog'])],
+            'destination' => ['required', Rule::in(['sprint'])],
             'sprint_id' => ['required_if:destination,sprint', 'nullable', 'integer', 'exists:sprints,id'],
         ];
     }

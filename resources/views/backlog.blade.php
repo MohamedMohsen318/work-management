@@ -20,7 +20,7 @@
 </form>
 
 @can('manage-backlog')
-<form id="move-form" method="POST" action="{{ route('backlog.move') }}" x-data="{ ids: [], get count() { return this.ids.length }, destination: 'sprint' }" class="space-y-3">
+<form id="move-form" method="POST" action="{{ route('backlog.move') }}" x-data="{ ids: [], get count() { return this.ids.length } }" class="space-y-3">
     @csrf
     <div class="flex flex-wrap items-center gap-3">
         <span class="text-sm"><b x-text="count"></b> {{ __('ui.backlog.selected') }}</span>
@@ -53,16 +53,15 @@
     <x-modal name="move" :title="__('ui.backlog.move_title')" :open="$errors->has('sprint_id') || $errors->has('task_ids')">
         <div class="space-y-3">
             <p class="text-sm text-gray-500">{{ __('ui.backlog.move_text') }}</p>
-            <label class="block border rounded-xl p-3 cursor-pointer" :class="destination === 'sprint' && 'border-green-700'">
-                <span class="flex items-start gap-2"><input type="radio" name="destination" value="sprint" x-model="destination" class="mt-1 accent-green-700"><span><b>{{ __('ui.backlog.to_sprint') }}</b><span class="block text-xs text-gray-500">{{ __('ui.backlog.to_sprint_hint') }}</span></span></span>
-                <div x-show="destination === 'sprint'" class="mt-3">
+            <label class="block border rounded-xl p-3 cursor-pointer border-green-700">
+                <span class="flex items-start gap-2"><input type="radio" name="destination" value="sprint" checked class="mt-1 accent-green-700"><span><b>{{ __('ui.backlog.to_sprint') }}</b><span class="block text-xs text-gray-500">{{ __('ui.backlog.to_sprint_hint') }}</span></span></span>
+                <div class="mt-3">
                     <select name="sprint_id" class="input @error('sprint_id') input-error @enderror">@foreach ($sprints as $s)<option value="{{ $s->id }}">{{ $s->name }} — {{ $s->team->name }} ({{ $s->start_date->translatedFormat('M j') }} – {{ $s->end_date->translatedFormat('M j') }})</option>@endforeach</select>
                     @error('sprint_id')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror @error('task_ids')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
                     <p class="text-xs text-green-800 mt-2 rounded-lg bg-lime-soft p-2">{{ __('ui.backlog.same_team') }}</p>
                 </div>
             </label>
-            <label class="block border rounded-xl p-3 cursor-pointer"><span class="flex items-start gap-2"><input type="radio" name="destination" value="backlog" x-model="destination" class="mt-1 accent-green-700"><span><b>{{ __('ui.backlog.keep') }}</b><span class="block text-xs text-gray-500">{{ __('ui.backlog.keep_hint') }}</span></span></span></label>
-            <div class="flex justify-end gap-2"><button type="button" class="btn-outline" @click="show = false">{{ __('ui.common.cancel') }}</button><button class="btn-primary" x-text="destination === 'sprint' ? @js(__('ui.backlog.to_sprint')) : @js(__('ui.backlog.keep'))"></button></div>
+            <div class="flex justify-end gap-2"><button type="button" class="btn-outline" @click="show = false">{{ __('ui.common.cancel') }}</button><button class="btn-primary">{{ __('ui.backlog.to_sprint') }}</button></div>
         </div>
     </x-modal>
 </form>

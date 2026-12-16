@@ -11,11 +11,10 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Support\DemoGuest;
 use Illuminate\Database\Seeder;
-use RuntimeException;
 
 /**
  * The read-only visitor of the public demo: php artisan db:seed --class=DemoGuestSeeder
- * Runs only on a demo site (DEMO_ACCOUNTS=true) and only with a password taken from DEMO_GUEST_PASSWORD.
+ * Runs only on a demo site (DEMO_GUEST_ENABLED=true) and only with a password taken from DEMO_GUEST_PASSWORD.
  */
 class DemoGuestSeeder extends Seeder
 {
@@ -25,14 +24,14 @@ class DemoGuestSeeder extends Seeder
 
     public function run(): void
     {
-        if (! config('demo.enabled')) {
-            throw new RuntimeException('DemoGuestSeeder: the visitor account exists on a demo site only. Set DEMO_ACCOUNTS=true first.');
+        if (! config('demo.guest_enabled')) {
+            throw new \RuntimeException('DemoGuestSeeder: the visitor account exists on a demo site only. Set DEMO_GUEST_ENABLED=true first.');
         }
 
         $password = config('demo_guest.password');
 
         if (! is_string($password) || mb_strlen($password) < self::MIN_PASSWORD_LENGTH) {
-            throw new RuntimeException('DemoGuestSeeder: set DEMO_GUEST_PASSWORD in the environment (at least '.self::MIN_PASSWORD_LENGTH.' characters).');
+            throw new \RuntimeException('DemoGuestSeeder: set DEMO_GUEST_PASSWORD in the environment (at least '.self::MIN_PASSWORD_LENGTH.' characters).');
         }
 
         $guest = User::query()->updateOrCreate(['email' => DemoGuest::email()], [

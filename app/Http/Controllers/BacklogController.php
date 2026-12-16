@@ -6,7 +6,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\BacklogFilterRequest;
 use App\Http\Requests\MoveBacklogRequest;
-use App\Models\Sprint;
 use App\Models\Task;
 use App\Services\BacklogService;
 use App\Services\LookupService;
@@ -43,11 +42,8 @@ class BacklogController extends Controller
 
     public function move(MoveBacklogRequest $request): RedirectResponse
     {
-        if ($request->validated('destination') === 'backlog') {
-            return back()->with('success', __('ui.flash.kept_in_backlog'));
-        }
-
-        $count = $this->backlog->moveToSprint($request->validated('task_ids'), Sprint::query()->findOrFail($request->validated('sprint_id')), $request->user());
+        // Only the id goes to the service: it locks the sprint row itself, before the tasks (SprintService::lockAcceptingSprint()).
+        $count = $this->backlog->moveToSprint($request->validated('task_ids'), (int) $request->validated('sprint_id'), $request->user());
 
         return back()->with('success', trans_choice('ui.flash.moved_to_sprint', $count, ['count' => $count]));
     }

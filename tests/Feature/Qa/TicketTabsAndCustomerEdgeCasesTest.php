@@ -206,12 +206,11 @@ class TicketTabsAndCustomerEdgeCasesTest extends TestCase
     public function test_the_suggestion_list_stops_at_its_cap(): void
     {
         $team = \App\Models\Team::factory()->create();
-        $category = \App\Models\Category::factory()->create();
         $author = $this->makeUser();
 
         Ticket::factory()->count(TicketListService::CUSTOMER_SUGGESTIONS + 1)
             ->sequence(fn ($sequence): array => ['customer' => sprintf('Customer %03d', $sequence->index)])
-            ->create(['team_id' => $team->id, 'category_id' => $category->id, 'created_by' => $author->id]);
+            ->create(['team_id' => $team->id, 'category' => \App\Enums\TicketCategory::Bug, 'created_by' => $author->id]);
 
         $customers = app(TicketListService::class)->customers();
 

@@ -55,7 +55,7 @@ class EnumTest extends TestCase
     {
         $this->assertTrue(TicketStatus::Open->canTransitionTo(TicketStatus::InProgress));
         $this->assertTrue(TicketStatus::WaitingForCustomerResponse->canTransitionTo(TicketStatus::WaitingForOperations));
-        $this->assertTrue(TicketStatus::InProgress->canTransitionTo(TicketStatus::Resolved));
+        $this->assertTrue(TicketStatus::InProgress->canBeResolved());
         $this->assertSame([TicketStatus::Reopened, TicketStatus::Archived], TicketStatus::Resolved->allowedTransitions());
         $this->assertFalse(TicketStatus::Open->canTransitionTo(TicketStatus::Reopened));
         $this->assertFalse(TicketStatus::InProgress->canTransitionTo(TicketStatus::InProgress), 'a status never lists itself');

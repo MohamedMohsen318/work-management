@@ -36,7 +36,7 @@ final class TicketExporter
      */
     public function query(ReportFilters $f): Builder
     {
-        return $this->reports->ticketsCreated($f)->with(['team', 'category', 'assignees'])->orderBy('id');
+        return $this->reports->ticketsCreated($f)->with(['team', 'assignees'])->orderBy('id');
     }
 
     /** @param Builder<Ticket> $query */
@@ -128,7 +128,7 @@ final class TicketExporter
             'number' => $t->reference,
             'title' => $t->title,
             'team' => $t->team->name,
-            'category' => $t->category->name,
+            'category' => $t->category->label(),
             'priority' => $t->priority->label(),
             'status' => $t->status->label(),
             'assignees' => $t->assignees->pluck('name')->implode('; '),

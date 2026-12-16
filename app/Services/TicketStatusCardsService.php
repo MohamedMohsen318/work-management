@@ -21,9 +21,10 @@ class TicketStatusCardsService
         $counts = Ticket::query()
             ->visibleTo($user)
             ->selectRaw('status, count(*) as total')
-            ->where(fn ($query) => $query
-                ->where(fn ($drafts) => $drafts->where('status', TicketStatus::Draft->value)->where('created_by', $user->getKey()))
-                ->orWhere('status', TicketStatus::Archived->value))
+            ->whereIn('status', TicketStatus::notOpenValues())
+            ->where(fn ($query) => $query // a draft counts for its creator only
+                ->where('status', '!=', TicketStatus::Draft->value)
+                ->orWhere('created_by', $user->getKey()))
             ->groupBy('status')
             ->pluck('total', 'status');
 

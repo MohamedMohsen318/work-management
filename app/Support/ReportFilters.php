@@ -14,7 +14,7 @@ final class ReportFilters
         public readonly CarbonImmutable $to,
         public readonly ?int $teamId = null,
         public readonly ?int $assigneeId = null,
-        public readonly ?int $categoryId = null,
+        public readonly ?string $category = null,
         public readonly ?string $priority = null,
         public readonly ?string $status = null,
         public readonly ?int $sprintId = null,
@@ -30,13 +30,13 @@ final class ReportFilters
         $int = static fn (string $key): ?int => isset($input[$key]) && $input[$key] !== '' ? (int) $input[$key] : null;
         $str = static fn (string $key): ?string => isset($input[$key]) && $input[$key] !== '' ? (string) $input[$key] : null;
 
-        return new self($from, $to, $int('team_id'), $int('assignee_id'), $int('category_id'), $str('priority'), $str('status'), $int('sprint_id'), $int('compare_sprint_id'));
+        return new self($from, $to, $int('team_id'), $int('assignee_id'), $str('category'), $str('priority'), $str('status'), $int('sprint_id'), $int('compare_sprint_id'));
     }
 
     /** The same filters held to one team (a team that does not exist, such as 0, matches nothing). */
     public function forTeam(int $teamId): self
     {
-        return new self($this->from, $this->to, $teamId, $this->assigneeId, $this->categoryId, $this->priority, $this->status, $this->sprintId, $this->compareSprintId);
+        return new self($this->from, $this->to, $teamId, $this->assigneeId, $this->category, $this->priority, $this->status, $this->sprintId, $this->compareSprintId);
     }
 
     public function days(): int
@@ -50,6 +50,6 @@ final class ReportFilters
         $days = $this->days();
         $to = $this->from->subSecond();
 
-        return new self($to->subDays($days - 1)->startOfDay(), $to, $this->teamId, $this->assigneeId, $this->categoryId, $this->priority, $this->status, $this->sprintId, $this->compareSprintId);
+        return new self($to->subDays($days - 1)->startOfDay(), $to, $this->teamId, $this->assigneeId, $this->category, $this->priority, $this->status, $this->sprintId, $this->compareSprintId);
     }
 }

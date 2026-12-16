@@ -27,7 +27,7 @@ class TicketTimeServiceTest extends TestCase
         }
 
         if ($resolvedAfterMinutes !== null) {
-            $ticket->update(['resolved_at' => $start->copy()->addMinutes($resolvedAfterMinutes)]);
+            $ticket->forceFill(['resolved_at' => $start->copy()->addMinutes($resolvedAfterMinutes)])->save();
         }
 
         return $ticket->load('statusHistories');

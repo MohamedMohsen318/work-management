@@ -8,8 +8,14 @@ use App\Enums\UserRole;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
-/** Demo accounts – every password is "password". */
+/**
+ * Demo data accounts. No password is written in code:
+ * - the accounts published in config/demo.php get DEMO_ACCOUNTS_PASSWORD while the demo accounts are on;
+ * - every other account, the administrator included, gets SEED_PASSWORD (never the published one);
+ * - without either, a random password (use "forgot password" to set one).
+ */
 class UserSeeder extends Seeder
 {
     /** @var list<array{0:string,1:string,2:string,3:UserRole,4:string,5:string}> name, username, email, role, team, locale */
@@ -40,12 +46,25 @@ class UserSeeder extends Seeder
             User::query()->updateOrCreate(['email' => $email], [
                 'name' => $name,
                 'username' => $username,
-                'password' => 'password',
+                'password' => $this->passwordFor($email),
                 'role' => $role,
                 'team_id' => $teams[$team],
                 'locale' => $locale,
                 'email_verified_at' => now(),
             ]);
         }
+    }
+
+    private function passwordFor(string $email): string
+    {
+        $published = config('demo.enabled') ? (string) config('demo.password') : '';
+
+        if ($published !== '' && in_array($email, array_column(config('demo.accounts'), 'email'), true)) {
+            return $published;
+        }
+
+        $private = (string) config('demo.seed_password');
+
+        return $private !== '' && $private !== $published ? $private : Str::random(40);
     }
 }

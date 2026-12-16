@@ -40,7 +40,7 @@
 <form method="GET" action="{{ route('tickets.index') }}" class="flex flex-wrap items-center gap-2">
     <div class="relative flex-1 min-w-[220px]"><i data-lucide="search" class="w-4 h-4 absolute start-3 top-2.5 text-gray-400"></i><input name="q" value="{{ $filters['q'] ?? '' }}" class="input ps-9" placeholder="{{ __('ui.tickets.search') }}"></div>
     <x-filter-select name="team_id" :label="__('ui.common.team')" :options="$teams->pluck('name', 'id')" :value="$filters['team_id'] ?? null" />
-    <x-filter-select name="category_id" :label="__('ui.common.category')" :options="$categories->pluck('name', 'id')" :value="$filters['category_id'] ?? null" />
+    <x-filter-select name="category" :label="__('ui.common.category')" :options="\App\Enums\TicketCategory::options()" :value="$filters['category'] ?? null" />
     <x-filter-select name="priority" :label="__('ui.common.priority')" :options="\App\Enums\Priority::options()" :value="$filters['priority'] ?? null" />
     <x-filter-select name="status" :label="__('ui.common.status')" :options="\App\Enums\TicketStatus::options()" :value="$filters['status'] ?? null" />
     <x-filter-select name="assignee_id" :label="__('ui.common.assignee')" :options="$users->pluck('name', 'id')" :value="$filters['assignee_id'] ?? null" />
@@ -58,15 +58,15 @@
         <tr>
             <td class="wrap-cell"><a class="link" href="{{ route('tickets.show', $ticket) }}">{{ $ticket->reference }}</a><div class="text-xs text-gray-600">{{ $ticket->title }}</div>@if ($ticket->customer)<div class="text-xs text-gray-500" data-customer>{{ $ticket->customer }}</div>@endif</td>
             <td>{{ $ticket->team->name }}</td>
-            <td>{{ $ticket->category->name }}</td>
+            <td>{{ $ticket->category->label() }}</td>
             <td><x-badge :value="$ticket->priority" icon /></td>
             <td>
                 @can('changeStatus', $ticket)
-                    @if (collect($ticket->status->allowedTransitions())->reject(fn ($next) => $next === \App\Enums\TicketStatus::Resolved)->isNotEmpty())
+                    @if ($ticket->status->allowedTransitions() !== [])
                     <form method="POST" action="{{ route('tickets.status', $ticket) }}">@csrf @method('PATCH')
                         <select name="status" onchange="this.form.submit()" class="rounded-lg border px-2 py-1 text-xs font-medium bg-white" aria-label="{{ __('ui.common.status') }}">
                             <option value="{{ $ticket->status->value }}" selected>{{ $ticket->status->label() }}</option>
-                            @foreach ($ticket->status->allowedTransitions() as $next)@continue($next === \App\Enums\TicketStatus::Resolved)<option value="{{ $next->value }}">{{ $next->label() }}</option>@endforeach
+                            @foreach ($ticket->status->allowedTransitions() as $next)<option value="{{ $next->value }}">{{ $next->label() }}</option>@endforeach
                         </select>
                     </form>
                     @else<x-badge :value="$ticket->status" />@endif
@@ -74,7 +74,8 @@
             </td>
             <td><x-avatars :users="$ticket->assignees" /></td>
             <td><span class="inline-flex items-center gap-1.5"><i data-lucide="users" class="w-4 h-4 text-gray-500"></i>{{ $ticket->followers_count }}</span></td>
-            <td class="{{ $ticket->isOverdue() ? 'text-red-600' : '' }}"><x-tickets.countdown :ticket="$ticket" class="block text-xs font-medium" />{{ $ticket->due_date?->translatedFormat('M d, Y') ?? '—' }}</td>
+            @php($deadline = $ticket->status->isOpen() ? \App\Services\TicketInsightService::classify($ticket->due_date) : null)
+            <td class="{{ $deadline === 'overdue' ? 'text-red-600' : '' }}"><x-tickets.countdown :ticket="$ticket" class="block text-xs font-medium" />{{ $ticket->due_date?->translatedFormat('M d, Y') ?? '—' }}</td>
             <td class="text-xs">{{ $ticket->updated_at->translatedFormat('M j, Y, H:i') }}</td>
         </tr>
     @empty

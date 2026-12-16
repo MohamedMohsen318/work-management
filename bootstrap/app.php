@@ -14,27 +14,25 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
-        then: function () {
-            \Illuminate\Support\Facades\Route::middleware('web')
-                ->group(base_path('routes/reports-export.php'));
-
-            \Illuminate\Support\Facades\Route::middleware('web')
-                ->group(base_path('routes/tasks.php'));
-
-            \Illuminate\Support\Facades\Route::middleware('web')
-                ->group(base_path('routes/components.php'));
-
-            \Illuminate\Support\Facades\Route::middleware('web')
-                ->group(base_path('routes/client-accounts.php'));
+        // The one place that registers route files next to web.php; the order is the registration order.
+        then: function (): void {
+            Route::middleware('web')->group(function (): void {
+                require base_path('routes/reports-export.php');
+                require base_path('routes/tasks.php');
+                require base_path('routes/tickets.php');
+                require base_path('routes/components.php');
+                require base_path('routes/client-accounts.php');
+            });
         },
     )
-    // Listeners are registered explicitly in AppServiceProvider; auto-discovery would register them twice.
+    // Listeners are registered explicitly in App\Providers\NotificationEventServiceProvider; auto-discovery would register them twice.
     ->withEvents(discover: false)
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias(['role' => EnsureRole::class]);

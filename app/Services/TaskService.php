@@ -69,7 +69,9 @@ class TaskService
                     $this->guard()->assertCanPlanSprint($actor);
                 }
 
-                $sprint = $this->sprintFor($data['sprint_id'] ?? null, (int) $data['team_id'], (string) $data['title']);
+                $sprint = filled($data['sprint_id'] ?? null)
+                    ? $this->sprints->lockAcceptingSprint((int) $data['sprint_id'], (int) $data['team_id'], (string) $data['title'])
+                    : null;
 
                 $task = Task::query()->create([
                     'reference' => 'TMP-'.Str::random(12),
@@ -116,6 +118,17 @@ class TaskService
     public function update(Task $task, array $data, User $actor): Task
     {
         return DB::transaction(function () use ($task, $data, $actor): Task {
+            // Lock order: sprint, then task. See SprintService::lockAcceptingSprint().
+            $sprint = null;
+
+            if (filled($data['sprint_id'] ?? null)) {
+                $teamId = array_key_exists('team_id', $data)
+                    ? (int) $data['team_id']
+                    : (int) (Task::query()->whereKey($task->getKey())->value('team_id') ?? $task->team_id);
+
+                $sprint = $this->sprints->lockAcceptingSprint((int) $data['sprint_id'], $teamId, $task->reference);
+            }
+
             $locked = Task::query()->lockForUpdate()->findOrFail($task->getKey());
             $oldPriority = $locked->priority;
             $oldSprintId = $locked->sprint_id;
@@ -131,7 +144,11 @@ class TaskService
             $locked->fill(Arr::only($data, ['title', 'description', 'priority', 'due_date', 'team_id', 'points']));
 
             if (array_key_exists('sprint_id', $data)) {
-                $sprint = $this->sprintFor($data['sprint_id'], (int) $locked->team_id, $locked->reference);
+                // The team was read before the task was locked: check it again on the locked task (the sprint is still locked by us).
+                if ($sprint !== null) {
+                    $this->sprints->assertAcceptsTask($sprint, (int) $locked->team_id, $locked->reference);
+                }
+
                 $locked->sprint_id = $sprint?->id;
             } elseif ($locked->isDirty('team_id') && $locked->sprint_id !== null) {
                 throw new TeamMismatchException($locked->reference); // moving a sprint task to another team is not allowed
@@ -185,6 +202,12 @@ class TaskService
     public function moveStalled(Task $task, ?Sprint $destination, User $actor): Task
     {
         return DB::transaction(function () use ($task, $destination, $actor): Task {
+            // Lock order: sprint, then task. See SprintService::lockAcceptingSprint().
+            if ($destination !== null) {
+                $teamId = (int) (Task::query()->whereKey($task->getKey())->value('team_id') ?? $task->team_id);
+                $this->sprints->lockAcceptingSprint($destination->id, $teamId, $task->reference);
+            }
+
             $locked = Task::query()->lockForUpdate()->findOrFail($task->getKey());
 
             if ($locked->status !== TaskStatus::Blocked || $locked->sprint_id === null) {
@@ -300,18 +323,6 @@ class TaskService
 
         return ['assignees' => $task->assignees()->orderBy('users.id')->get(['users.id', 'users.name'])
             ->map(static fn (User $u): array => ['id' => (int) $u->id, 'name' => (string) $u->name])->values()->all()];
-    }
-
-    protected function sprintFor(mixed $sprintId, int $teamId, string $reference): ?Sprint
-    {
-        if ($sprintId === null || $sprintId === '') {
-            return null;
-        }
-
-        $sprint = Sprint::query()->find($sprintId) ?? throw SprintStateException::invalidDestination();
-        $this->sprints->assertAcceptsTask($sprint, $teamId, $reference);
-
-        return $sprint;
     }
 
     /** @param list<int|string> $ids */
