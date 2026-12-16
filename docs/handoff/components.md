@@ -1,62 +1,54 @@
 # Handoff – كريمة (Components)
 
-آخر تحديث: 11 ديسمبر 2026.
+آخر تحديث: 16 ديسمبر 2026 (الأساس: commit `6f49706`).
 
 ## 1) الحالة في سطرين
-- معرض المكوّنات اتبنى: صفحة `/components` للأدمن بس، فيها الـ16 component، وكل واحد بتلات بلوكات: كود الاستخدام، الحالة الفاضية، وحالات فيها بيانات (88 demo كلها بتتولّد من نفس الكود اللي ظاهر جنبها).
-- **ما اتشغّلش أي اختبار عندي** (مفيش Laravel ولا composer في بيئتي). الاختبارات الجديدة مكتوبة ومحتاجة `php vendor\bin\phpunit --filter=ComponentsGallery` عندكم. الأساس 527.
+- معرض المكوّنات (`/components`، أدمن بس) بقى بيغطي **الـ21 component**: الـ16 اللي في `resources/views/components/` + الـ5 اللي في الـsubfolders (`tasks/backlog-card`، `tasks/health-card`، `tickets/countdown`، `tickets/health-card`، `tickets/open-card`). كل component ليه 3 بلوكات: كود الاستخدام، الحالة الفاضية، وحالات فيها بيانات (104 demo كلها بتتولّد من نفس الكود اللي ظاهر جنبها).
+- جنب المعرض في `tests/Feature/Components/` اختبار سلوك لكل component موجود (113 اختبار في 21 ملف + `ComponentTestCase`).
 
-سطر `docs/status.md`: بيتحدّث بـ`apply-components-gallery-status.ps1`.
+سطر `docs/status.md`: بيتحدّث بـ`apply-karima-status.ps1`.
 
-## 2) اللي لازم يتعمل عندكم (أنا مالمستش bootstrap/app.php)
-في `bootstrap/app.php` غيّروا سطر الـweb في `withRouting` من:
-`web: __DIR__.'/../routes/web.php',` إلى:
-`web: [__DIR__.'/../routes/web.php', __DIR__.'/../routes/components.php'],`
-(بيتطبّق عليه مجموعة `web` تلقائي، والملف نفسه بيضيف `auth` و`role:admin` بس). اسم الراوت `components.index` والمسار `/components`. مفيش رابط في القايمة الجانبية لأني ما لمستش الـlayouts.
-لحد ما تسجّلوه، الاختبارات بتسجّل الملف بنفسها لو الراوت مش موجود.
+## 2) إزاي المعرض متقسّم
+- `SectionRegistry`: القايمة الوحيدة، خريطة صريحة `key => كلاس القسم`، وترتيبها هو ترتيب الصفحة. الـkey هو اسم التاج من غير `x-` (يعني `tasks.health-card` للي في subfolder).
+- `Sections/*Section.php`: كلاس لكل component، كلهم `SectionDefinition` (`key()` و`usage()` و`empty()` و`data(GalleryContext)`) وبيورّثوا `AbstractSection` اللي فيه `demo()` و`tokens()` مرة واحدة.
+- `CounterCardSection` و`HealthCardSection`: أب مشترك للكروت الأربعة اللي بتتبنى بنفس الشكل.
+- `Demo` و`Section` و`GalleryContext`: كائنات قيمة `final readonly`. مفيش حاجة منهم بتتمرّر كـarray.
+- `Gallery`: الرندر بس. بياخد `Demo` ويرجّع `Demo` جديد فيه `html`، والأصلي بيفضل زي ما هو. `DemoSession` بيبدّل الـflash والـerrors مؤقتًا ويرجّعهم.
+- `Samples`: مستخدمين وسجلات وبيانات الكروت الخمسة في الذاكرة (من غير حفظ ولا DB).
 
-## 3) الملفات الجديدة، وهل المشروع ممكن يكون عنده حاجة شبهها؟
+## 3) إزاي تضيف component جديد للمعرض
+1. اعمل كلاس في `app/Support/ComponentsGallery/Sections/` بيمدّ `AbstractSection` (أو أحد الأبوين المشتركين).
+2. سجّله في `SectionRegistry::SECTIONS` بالـkey (اسم التاج من غير `x-`).
+3. ضيف في `lang/{ar,en}/components_gallery.php`: `sections.<key>` (title وsummary وprops) و`demos.<key>.*` لكل demo.
+اختبار التغطية بيفشل لو في ملف component من غير section، أو section من غير تسجيل، أو كلاس في `Sections/` مش مسجّل.
+
+## 4) الكروت اللي ليها class (تحذير)
+`tasks/backlog-card` و`tasks/health-card` و`tickets/health-card` و`tickets/open-card` بيندهوا service بـ`auth()->user()`، فلو اتعمل لهم render كتاج جوه المعرض هيشغّلوا queries. عشان كده كود الاستخدام بيعرض التاج، والـdemos بتعمل `@include` للـview الأساسي بأرقام من `Samples` (نفس شكل اللي بترجّعه `backlogCard()` و`openCard()` و`health()`). `tickets/countdown` anonymous وبيترندر من تذكرة عينة (`forceFill` من غير حفظ).
+على صفحة المعرض نص الـcountdown هو قراءة وقت تحميل الصفحة، لأن سكريبت التحديث (اللي بيتحط في stack الـscripts) مش بيوصل لصفحة المعرض: قستها ولقيت السكريبت مش موجود في الـHTML. اللون والحالة صح.
+
+## 5) الملفات وهل المشروع ممكن يكون عنده حاجة شبهها؟
 | الملف | وظيفته | شبيه موجود؟ |
 |---|---|---|
-| `routes/components.php` | راوت واحد `GET /components` بحماية `auth` + `role:admin` | لا. ده الملف اللي طلبتوه منفصل |
-| `app/Http/Controllers/ComponentsGalleryController.php` | invokable رفيع، بيبعت الأقسام للـview | لا |
-| `app/Support/ComponentsGallery/Catalog.php` | تعريف كل قسم: كود الاستخدام والـdemos (نص Blade + متغيراته) | لا. مفيش كتالوج مكونات |
-| `app/Support/ComponentsGallery/Samples.php` | مستخدمين وسجلات نشاط في الذاكرة (`forceFill`، من غير حفظ) | قريب من `UserFactory` لكن الـFactories محتاجة Faker وهو require-dev بس، فمنفعش نستخدمها |
-| `app/Support/ComponentsGallery/Gallery.php` | بيرندر الـdemos بـ`Blade::render` وبيحقن الجلسة والأخطاء مؤقتًا وبيرجعهم زي ما كانوا | لا |
-| `resources/views/components-gallery/{index,demo,code}.blade.php` | الصفحة وبلوك الـdemo وبلوك الكود | لا |
-| `lang/ar/components_gallery.php` و`lang/en/components_gallery.php` | كل نصوص الميزة (230 مفتاح، متطابقين) | لا. ملف جديد بدل `ui.php` |
-| `tests/Feature/ComponentsGallery/ComponentsGalleryPageTest.php` | الصلاحيات، اللغتين، الأقسام، التنقية، الـflash الحقيقي، الـquery string | لا |
-| `tests/Feature/ComponentsGallery/ComponentsGalleryConventionsTest.php` | تغطية الـ16 ملف، تطابق lang، ممنوع `{!!`، ممنوع تعليقات، الكود بيترجم، صفر queries | لا |
+| `app/Support/ComponentsGallery/SectionRegistry.php` | قايمة الأقسام وترتيبها وبناء `Section` | لا. حلّ محل `Catalog` اللي اتشال |
+| `app/Support/ComponentsGallery/SectionDefinition.php` | واجهة القسم الواحد | لا |
+| `app/Support/ComponentsGallery/AbstractSection.php` | `demo()` و`tokens()` للكل | لا |
+| `app/Support/ComponentsGallery/CounterCardSection.php`، `HealthCardSection.php` | أب مشترك لكروت العدّاد والصحة | لا |
+| `app/Support/ComponentsGallery/Sections/*.php` (21) | قسم لكل component | لا |
+| `app/Support/ComponentsGallery/{Demo,Section,GalleryContext}.php` | كائنات القيمة | لا |
+| `app/Support/ComponentsGallery/DemoSession.php` | تبديل الـflash والـerrors وقت الرندر | لا |
+| `tests/Feature/Components/*` (22 ملف) | اختبار سلوك لكل component + `ComponentTestCase` | فيه تداخل جزئي، انظر الفقرة 7 |
 
-الملفات الموجودة اللي اتغيّرت: `docs/status.md` فقط (سطري)، بسكربت.
+الملفات الموجودة اللي اتغيّرت: `Gallery.php` و`Samples.php` و`ComponentsGalleryController.php` و`resources/views/components-gallery/{index,demo}.blade.php` و`lang/{ar,en}/components_gallery.php` واختباري المعرض، وهذا الملف. اتشال: `Catalog.php`.
 
-## 4) قايمة المطابقة: اللي اتشال وليه
-المسودة القديمة (مكتبة `kc` من `karima-components-draft.zip`) اتطابقت على المشروع الحقيقي واتشالت كلها، ومفيش حاجة منها في الزيب ده:
-| الملف | السبب |
-|---|---|
-| `kc/ui/badge` | مكرر جزئي لـ`<x-badge>` (موجود ومستخدم في 17 view)، وما فيش حد بيستخدمه |
-| `kc/ui/alert` | مكرر جزئي لـ`<x-flash>` اللي في الـlayouts |
-| `kc/dashboard/stat-grid` | الصفحات بتستخدم grid مباشر مع `<x-stat-card>` |
-| `kc/dashboard/panel` | `.card` مستخدم مباشر في كل مكان |
-| `kc/dashboard/activity-list` | مكرر لـ`<x-activity-feed>` |
-| `kc/auth/login-form` | مكرر لـ`auth/login.blade.php` الموجود (وفيه رابط التسجيل ونسيت كلمة السر). الراوتين `login` و`password.request` موجودين فعلا |
-| `kc/auth/password-field` | مفيش مستهلك، ومحدش طلبه |
-| `kc/todo/*` | مفيش ميزة todo في المشروع |
-| `App\Support\Kc\Value` و`TodoDue` | بيخدموا المكونات اللي اتشالت بس |
-| `lang/*/kc.php` واختبارات `Kc` | راحوا مع المكتبة |
-المسودة القديمة كانت فيها تعليقات Blade فيها أسماء components، وده ضد القاعدة، وده سبب إضافي إني ما رجّعتهاش.
+## 6) اللي اتأكدت منه واللي لأ
+اتشغّل عندي (PHP 8.3، **على SQLite مش MySQL**، لأن `mohsen_test` على MySQL مش متاح في بيئتي): الـsuite كامل = 1950 اختبار، 13435 assertion، فشل واحد، 11 skipped. الفشل الوحيد `SprintFormExamplesTest` (data set رقم 58، overlap) وبيفشل كمان على الكود الأصلي من غير أي تعديل مني، وسببه فرق SQLite، مش المعرض.
+**ما اتأكدتش منه:** تشغيل على MySQL، `npm run build`، الشكل في المتصفح (RTL محتاج عين عندكم: زر الاتجاه فوق الصفحة)، ومراجعة لغوية للعربي.
 
-## 5) اللي اتأكدت منه واللي لأ
-اتأكدت (بأدوات بسيطة عندي): `php -l` على كل ملفات PHP، تطابق مفاتيح en/ar (230 = 230)، وإن كل demo وكل token له نص في اللغتين، ولا يوجد `{!!` ولا `RichText::render(` ولا أي تعليق في ملفات الميزة، وإن الـCatalog بيتحمّل ويبني كل الأقسام (بمحاكاة بسيطة).
-**ما اتأكدتش منه:** تشغيل الاختبارات الجديدة، ولا الـBlade الحقيقي، ولا Tailwind build، ولا الشكل في المتصفح (RTL محتاج عين عندكم: فيه زر تبديل اتجاه فوق الصفحة يعرض كل الـdemos RTL أو LTR). الاعتماد في الاختبارات على أسماء states في `UserFactory` (`admin`, `projectManager`, `stakeholder`) زي ما `tests/TestCase.php` بيوثّق.
+## 7) تداخل مع اختبارات موجودة (الاتنين مبقيينهم)
+- `TasksBacklogCardTest` و`TasksHealthCardTest` ↔ `tests/Feature/TaskWidgetsTest.php` (الكارتين).
+- `TicketsOpenCardTest` و`TicketsHealthCardTest` ↔ `tests/Feature/TicketInsightWidgetsTest.php`.
+- `TicketsCountdownTest` ↔ `tests/Feature/TicketCountdownTest.php`.
 
-## 6) ملاحظات للي بيراجع
-- `progress` بيطبع الرقم الخام (150% و-10%) والشريط محصور. السلوك ده عند صاحب الـcomponent وعرضته زي ما هو مع ملاحظة، ما عدّلتوش.
-- `badge` لقيمة فاضية بيطبع حبة رمادية فاضية، و`wont_fix` و`duplicate` ملهمش لون خاص. معروضين كما هم.
-- لو اتضاف component جديد، اختبار التغطية هيفشل لحد ما يتضاف في `Catalog::KEYS`.
-- الـdemos مفيهاش قراءة ولا كتابة DB (الاختبار بيتأكد إن عدد الـqueries صفر).
-- الـ`dir` للـdemos بيتبدّل بـAlpine، فلو الـJS مش شغال الـdemos بتتبع اتجاه الصفحة.
-
-## 12 ديسمبر 2026 (سلمى، توثيق بس)
-- الأرقام الحالية (commit d0591b9): 1349 اختبار، صفر failures، 41 incomplete، **صفر risky** (أرقام الفريق). يعني الـrisky المعروف عند المعرض اتقفل (انظر المانع رقم 3 في `docs/qa/qa-signoff.md`). ما اتشغّلش أي اختبار عندي.
-- `/components` متسجل في `bootstrap/app.php` (متأكد من الكود).
+## 8) مؤجّل (محتاج تعديل ملفات blade الخاصة بالمكوّنات)
+اختبارات سلوك اتكتبت لتعديلات على الـcomponents نفسها (badge بقيمة مجهولة، delta رقمي في stat-card، label الـprogress، id الـfield، `@js` في الـmodal، avatar وempty-state.row وhealth-card المشتركة...). دي ما دخلتش الـzip لأن الجولة دي ممنوع فيها لمس ملفات blade للمكوّنات: 35 دالة في 17 ملف + 3 ملفات كاملة (`AvatarTest` و`EmptyStateRowTest` و`HealthCardTest`) في `karima-components-pending-tests.zip`، ما تتحطش في المشروع قبل التعديلات المقابلة.
+ملاحظة: `rich-styles.blade.php` اتغيّر بين `2d63f72` و`6f49706`، فأي تعديل عليه لازم يتأسس على النسخة الجديدة.

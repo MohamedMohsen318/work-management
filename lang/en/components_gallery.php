@@ -169,6 +169,55 @@ return [
                 'no props: prints its style block once per page',
             ],
         ],
+        'tasks' => [
+            'backlog-card' => [
+                'title' => 'tasks.backlog-card',
+                'summary' => 'Counter card for the task backlog: the unfinished backlog tasks as the big number, with drafts, critical, unassigned and overdue in the hint. The whole card links to the backlog. The card fills its own numbers from the viewer scope, so the demos below render its view with sample numbers.',
+                'props' => [
+                    'no props: the numbers come from the signed-in viewer scope',
+                    'built on stat-card and wrapped in a link to the backlog page',
+                    'the tag needs a signed-in user, so the demos include its view with a stats array',
+                ],
+            ],
+            'health-card' => [
+                'title' => 'tasks.health-card',
+                'summary' => 'Deadline health of the open tasks: four bars (on time, due soon, overdue, no deadline), the level pill and the rule that decides it. The card fills its own numbers from the viewer scope, so the demos below render its view with sample numbers.',
+                'props' => [
+                    'no props: the numbers come from the signed-in viewer scope',
+                    'the view reads health, soonDays, riskPercent and stalledDays',
+                    'the level turns at risk when the overdue share of dated tasks reaches the threshold',
+                ],
+            ],
+        ],
+        'tickets' => [
+            'countdown' => [
+                'title' => 'tickets.countdown',
+                'summary' => 'The time left to a ticket deadline, coloured by state. A deadline with a time counts down to that moment; a date-only deadline counts down to the end of that day. Closed tickets, drafts and tickets without a deadline print nothing.',
+                'props' => [
+                    'ticket: a Ticket with status and due_date (required)',
+                    'extra classes and attributes are merged',
+                    'the state (on time, soon, overdue) follows the same rule as the health card',
+                ],
+            ],
+            'health-card' => [
+                'title' => 'tickets.health-card',
+                'summary' => 'Deadline health of the open tickets: four bars (on time, due soon, overdue, no deadline), the level pill and the rule that decides it. The card fills its own numbers from the viewer scope, so the demos below render its view with sample numbers.',
+                'props' => [
+                    'no props: the numbers come from the signed-in viewer scope',
+                    'the view reads health, soonDays, riskPercent and stalledDays',
+                    'the level turns at risk when the overdue share of dated tickets reaches the threshold',
+                ],
+            ],
+            'open-card' => [
+                'title' => 'tickets.open-card',
+                'summary' => 'Counter card for the open tickets: the open count as the big number, with drafts, critical, unassigned and overdue in the hint. The whole card links to the tickets list. The card fills its own numbers from the viewer scope, so the demos below render its view with sample numbers.',
+                'props' => [
+                    'no props: the numbers come from the signed-in viewer scope',
+                    'built on stat-card and wrapped in a link to the tickets list',
+                    'the tag needs a signed-in user, so the demos include its view with a stats array',
+                ],
+            ],
+        ],
     ],
     'demos' => [
         'rich-styles' => [
@@ -302,6 +351,44 @@ return [
             'badge_meta' => 'Badge and meta slots',
             'long' => 'Long title in a narrow container',
         ],
+        'tasks' => [
+            'backlog-card' => [
+                'empty' => 'Nothing to count',
+                'empty_note' => 'Every number is zero.',
+                'counts' => 'A typical backlog',
+                'large_numbers' => 'Four-digit numbers',
+            ],
+            'health-card' => [
+                'empty' => 'No tasks yet',
+                'empty_note' => 'The total is zero: every bar is empty and the level is healthy.',
+                'healthy' => 'Healthy',
+                'at_risk' => 'At risk with stalled tasks',
+            ],
+        ],
+        'tickets' => [
+            'countdown' => [
+                'nothing' => 'Resolved and draft tickets',
+                'nothing_note' => 'Closed tickets and drafts have no countdown, so nothing is printed.',
+                'states' => 'Overdue, due soon and on time',
+                'states_note' => 'Colour and state come from the deadline rule. Here the text is the reading at page load; on a real page a small script keeps it ticking every 30 seconds.',
+                'date_only' => 'A deadline without a time',
+                'date_only_note' => 'It counts down to the end of that day.',
+                'closed_and_draft' => 'Closed and draft rows',
+                'closed_and_draft_note' => 'The countdown cell stays empty.',
+            ],
+            'health-card' => [
+                'empty' => 'No tickets yet',
+                'empty_note' => 'The total is zero: every bar is empty and the level is healthy.',
+                'healthy' => 'Healthy',
+                'at_risk' => 'At risk with stalled tickets',
+            ],
+            'open-card' => [
+                'empty' => 'Nothing to count',
+                'empty_note' => 'Every number is zero.',
+                'counts' => 'A typical queue',
+                'large_numbers' => 'Four-digit numbers',
+            ],
+        ],
     ],
     'sample' => [
         'name_1' => 'Mona Adel',
@@ -361,6 +448,12 @@ return [
         'ph_subtitle' => 'Everything reported by customers and teams.',
         'ph_meta' => 'Updated 5 minutes ago',
         'ph_long_title' => 'Quarterly customer onboarding and integration review for every region',
+        'cd_overdue' => 'Overdue ticket',
+        'cd_soon' => 'Due tomorrow',
+        'cd_on_time' => 'Due in three weeks',
+        'cd_date_only' => 'Deadline without a time',
+        'cd_resolved' => 'Resolved ticket',
+        'cd_draft' => 'Draft ticket',
     ],
     'data' => [
         'comment_excerpt' => 'I checked the logs and the sync fails after midnight.',

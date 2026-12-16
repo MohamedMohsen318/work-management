@@ -41,7 +41,7 @@
 | المهام (آية) | مفردات `TaskStatus` موحّدة، وقاعدة الملكية في `TaskVisibility`، و`TaskInsightService` يشترط مستخدمًا للقراءة (`62581fb`). | فحص المتصفح |
 | السبرنتات (سهير) | السبرنت الوجهة يُقفل قبل المهام عند النقل (`2fd4251`)، وسبرنت نشط واحد لكل فريق. | K-3 |
 | التقارير (منة) | `TicketReport` و`TaskReport` و`SprintReport`، وطبقة تصدير مستقلة و`ReportFilters` ككائن قيمة (`6b1bab8`). | K-4 |
-| Components (كريمة) | معرض المكوّنات `/components` (أدمن) | لا شيء |
+| Components (كريمة) | معرض المكوّنات `/components` (أدمن): 21 قسم، `SectionRegistry` وكلاس لكل component، وكائنات `Demo` و`Section` و`GalleryContext`، و113 اختبار سلوك في `tests/Feature/Components` (`6f49706`). | تعديلات ملفات blade للمكوّنات والاختبارات المؤجّلة (`docs/handoff/components.md` فقرة 8) |
 | الاختبارات والأمان (نور) | حسب `docs/qa/*` (تاريخي)؛ المفتوح الفعلي في جدول Known issues فوق | K-2 |
 | الدوكيومنتيشن (سلمى) | README بالإنجليزي والعربي، `architecture.md` و`database.md` و`repo-cleanup.md`، `CONTRIBUTING.md` و`AGENTS.md` وقوالب GitHub، وتحديث `status` و`backlog` وملفات handoff للتذاكر والسبرنتات. لقطات الشاشة ناقصة | تنفيذ قايمة `docs/repo-cleanup.md`، لقطات الشاشة |
 | التوصيلات والترقية (بسمة) | Laravel 12.77.0، الملفات الخمسة المحمّلة في `bootstrap/app.php` | لا شيء |

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\ComponentsGallery;
 
-use App\Support\ComponentsGallery\Catalog;
+use App\Support\ComponentsGallery\SectionRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
@@ -53,16 +53,26 @@ class ComponentsGalleryPageTest extends TestCase
             $html = $response->getContent();
             app()->setLocale($locale);
 
-            foreach (Catalog::KEYS as $key) {
+            foreach (SectionRegistry::keys() as $key) {
                 $this->assertStringContainsString('id="c-'.$key.'"', $html, "[$locale] section $key");
                 $this->assertStringContainsString('&lt;x-'.$key, $html, "[$locale] usage code of $key is shown escaped");
             }
 
-            $this->assertSame(count(Catalog::KEYS), substr_count($html, '1. '.__('components_gallery.page.usage')), "[$locale] usage blocks");
-            $this->assertSame(count(Catalog::KEYS), substr_count($html, '2. '.__('components_gallery.page.empty')), "[$locale] empty blocks");
-            $this->assertSame(count(Catalog::KEYS), substr_count($html, '3. '.__('components_gallery.page.data')), "[$locale] data blocks");
+            $this->assertSame(count(SectionRegistry::keys()), substr_count($html, '1. '.__('components_gallery.page.usage')), "[$locale] usage blocks");
+            $this->assertSame(count(SectionRegistry::keys()), substr_count($html, '2. '.__('components_gallery.page.empty')), "[$locale] empty blocks");
+            $this->assertSame(count(SectionRegistry::keys()), substr_count($html, '3. '.__('components_gallery.page.data')), "[$locale] data blocks");
             $this->assertStringNotContainsString('components_gallery.', $html, "[$locale] a translation key leaked");
         }
+    }
+
+    public function test_the_page_counts_all_twenty_one_components_including_the_subfolder_ones(): void
+    {
+        $this->actingAs($this->makeUser('admin'));
+
+        $this->get(route('components.index'))->assertOk()
+            ->assertSee(__('components_gallery.page.count', ['count' => 21]))
+            ->assertSee('id="c-tasks.health-card"', false)
+            ->assertSee('id="c-tickets.countdown"', false);
     }
 
     public function test_demo_wrappers_follow_the_direction_switch(): void
