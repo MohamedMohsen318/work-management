@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models\Traits;
 
+use App\Enums\UserRole;
 use App\Models\Sprint;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,21 +31,16 @@ trait SprintVisibility
     }
 
     /**
-     * The visibility rule of sprints (docs/qa/permission-target.md, T-01/T-02), used by every list, counter and lookup:
-     * admins and project managers see everything; a member sees the sprints of their team plus the ones they
-     * created (sprints have no assignees or followers); a client (stakeholder) sees no sprint at all.
+     * The scope rule of paper 3.2.1: the owner sees everything; every other role sees the sprints of their own team
+     * and the ones they created (sprints have no assignees or followers).
      *
      * @param  Builder<Sprint>  $query
      * @return Builder<Sprint>
      */
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
-        if ($user->canManageProjects()) {
+        if ($user->role === UserRole::Owner) {
             return $query;
-        }
-
-        if (! $user->role->canWork()) {
-            return $query->whereRaw('1 = 0');
         }
 
         return $query->where(function (Builder $q) use ($user): void {
@@ -59,14 +55,11 @@ trait SprintVisibility
     /** Same rule as scopeVisibleTo for one loaded sprint (SprintPolicy::view). */
     public function canBeSeenBy(User $user): bool
     {
-        if ($user->canManageProjects()) {
+        if ($user->role === UserRole::Owner) {
             return true;
         }
 
-        if (! $user->role->canWork()) {
-            return false;
-        }
-
-        return ($user->team_id !== null && (int) $this->team_id === (int) $user->team_id) || (int) $this->created_by === (int) $user->id;
+        return ($user->team_id !== null && (int) $this->team_id === (int) $user->team_id)
+            || (int) $this->created_by === (int) $user->id;
     }
 }

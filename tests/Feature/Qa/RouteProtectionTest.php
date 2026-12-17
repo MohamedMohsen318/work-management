@@ -119,6 +119,12 @@ class RouteProtectionTest extends TestCase
                 continue;
             }
 
+            // Opening a ticket is intake, and intake is the owner's and both operations roles' (paper 3.3). An
+            // operations member of another team is allowed to file one, so this route is not a scope question.
+            if ($route->getName() === 'tickets.store') {
+                continue;
+            }
+
             $uri = Routes::urlFor($route, $world);
 
             if ($uri === null) {
@@ -128,7 +134,7 @@ class RouteProtectionTest extends TestCase
             }
 
             foreach (Routes::writes($route) as $method) {
-                $this->actingAs($world->actor('client'));
+                $this->actingAs($world->actor('outsider'));
                 $status = $this->call($method, $uri)->getStatusCode();
 
                 if (! in_array($status, [403, 404], true)) {
@@ -162,7 +168,7 @@ class RouteProtectionTest extends TestCase
     public function test_a_deactivated_demo_guest_is_logged_out_not_refused(): void
     {
         $world = $this->qaWorld();
-        $guest = $this->makeUser(['stakeholder', 'inactive'], $world->team, ['email' => DemoGuest::email()]);
+        $guest = $this->makeUser(['outsider', 'inactive'], $world->team, ['email' => DemoGuest::email()]);
 
         // A write: if the demo check ran first this would be a bare 403 and the session would stay open.
         $this->actingAs($guest)->post(route('tickets.store'), [])->assertRedirect(route('login'));

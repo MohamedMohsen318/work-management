@@ -39,13 +39,13 @@ class TicketWithoutCompanyTest extends TestCase
             'category' => TicketCategory::Incident->value,
             'priority' => 'critical',
             'due_date' => now()->addDays(2)->toDateString(),
-            'assignee_ids' => [$this->makeUser(null, auth()->user()?->team)->id],
+            'assignee_ids' => [$this->makeUser('operationsMember', auth()->user()?->team)->id],
         ];
     }
 
     public function test_a_ticket_without_a_company_is_created_as_a_general_ticket(): void
     {
-        $this->signIn();
+        $this->signInIntake();
 
         $this->post(route('tickets.store'), $this->payload(['reporter_name' => '  Nour  ']))->assertSessionHasNoErrors();
 

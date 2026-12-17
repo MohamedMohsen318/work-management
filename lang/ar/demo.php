@@ -11,9 +11,10 @@ return [
     'password' => 'كلمة المرور',
 
     'roles' => [
-        'admin' => 'مدير',
-        'project_manager' => 'مدير مشروع',
-        'team_member' => 'عضو فريق',
-        'stakeholder' => 'صاحب مصلحة',
+        'owner' => 'صاحب المشروع',
+        'technical_team_manager' => 'مدير الفريق التقني',
+        'operations_team_manager' => 'مدير فريق العمليات',
+        'technical_team_member' => 'فريق تيك',
+        'operations_team_member' => 'فريق أوبرشين',
     ],
 ];

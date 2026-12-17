@@ -31,7 +31,10 @@ class TicketResolveSnapshotTest extends TestCase
 
     private function resolve(Ticket $ticket): void
     {
-        $this->actingAs($this->w->pm)
+        // Paper 4.2 lets the operations manager resolve but only on a ticket their own team holds, and lets the
+        // technical manager only move a ticket it holds back to operations; the owner is the one actor that resolves a
+        // ticket sitting in a technical team. The subject here is the snapshot, not the transition table.
+        $this->actingAs($this->w->admin)
             ->post(route('tickets.resolve', $ticket), ['result' => 'fixed', 'summary' => 'The orders sync was repaired.'])
             ->assertSessionHasNoErrors();
     }
@@ -89,8 +92,12 @@ class TicketResolveSnapshotTest extends TestCase
         $ticket = $this->w->ticket;
         $this->resolve($ticket);
 
-        $this->actingAs($this->w->pm)->patch(route('tickets.status', $ticket), ['status' => 'reopened'])->assertSessionHasNoErrors();
+        // a reopen carries the reason it was reopened (paper 4.2)
+        // reopening and reassigning: the owner, for the same reason resolve() above uses it
+        $this->actingAs($this->w->admin)->patch(route('tickets.status', $ticket), ['status' => 'reopened', 'note' => 'The sync failed again the next morning.'])->assertSessionHasNoErrors();
         $this->put(route('tickets.update', $ticket), ['assignee_ids' => [$this->w->teammate->id]])->assertSessionHasNoErrors();
+        // a reopened ticket goes back into progress before it can be resolved again (paper 4.2, reopened -> in_progress)
+        $this->patch(route('tickets.status', $ticket), ['status' => 'in_progress'])->assertSessionHasNoErrors();
         $this->resolve($ticket);
 
         $rows = $this->resolvedRows($ticket);

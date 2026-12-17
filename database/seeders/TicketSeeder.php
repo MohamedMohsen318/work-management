@@ -64,7 +64,7 @@ class TicketSeeder extends Seeder
             'company_id' => Company::query()->where('name', 'Jahez')->value('id'),
             'due_date' => $t0->copy()->addDays(2)->setTime(18, 0),
             'assignee_ids' => [$users['ahmed.alharbi'], $users['sara.khalid'], $users['yousef.nasser']],
-            'follower_ids' => [$users['lama.fahad'], $users['omar.saad']],
+            'follower_ids' => [$users['sara.khalid']],
             'links' => ['https://docs.workmangment.test/integrations/jahez', 'https://docs.workmangment.test/runbooks/integration-service'],
         ], $user('noura.ali'), [File::create('jahez_error_log.png', 421), File::create('integration_log_excerpt.txt', 18)]);
 

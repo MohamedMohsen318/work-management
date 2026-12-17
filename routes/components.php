@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Route;
  | (see docs/handoff/components.md for the one-line change). This file adds only the guards:
  | a signed-in user whose role is admin; anyone else gets a redirect to login or a 403.
  */
-Route::middleware(['auth', 'role:admin'])
+Route::middleware(['auth', 'role:owner'])
     ->prefix('components')
     ->name('components.')
     ->group(function (): void {

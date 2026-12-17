@@ -28,7 +28,6 @@ return Application::configure(basePath: dirname(__DIR__))
                 require base_path('routes/tasks.php');
                 require base_path('routes/tickets.php');
                 require base_path('routes/components.php');
-                require base_path('routes/client-accounts.php');
             });
         },
     )

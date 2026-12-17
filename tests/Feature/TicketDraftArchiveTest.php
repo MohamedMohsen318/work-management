@@ -51,8 +51,8 @@ class TicketDraftArchiveTest extends TestCase
 
     public function test_a_draft_needs_only_title_team_category_and_priority_and_notifies_nobody(): void
     {
-        $actor = $this->signIn();
-        $assignee = $this->makeUser(null, $actor->team);
+        $actor = $this->signInIntake();
+        $assignee = $this->makeUser('operationsMember', $actor->team);
         Event::fake([UserAssigned::class]);
 
         $this->post(route('tickets.store'), $this->draftPayload(['assignee_ids' => [$assignee->id]]))->assertSessionHasNoErrors();
@@ -68,7 +68,7 @@ class TicketDraftArchiveTest extends TestCase
 
     public function test_a_normal_ticket_still_requires_description_due_date_and_assignee(): void
     {
-        $this->signIn();
+        $this->signInIntake();
 
         $this->post(route('tickets.store'), $this->draftPayload(['draft' => '0']))
             ->assertSessionHasErrors(['description', 'due_date', 'assignee_ids']);
@@ -78,21 +78,23 @@ class TicketDraftArchiveTest extends TestCase
 
     public function test_a_draft_still_needs_a_title(): void
     {
-        $this->signIn();
+        $this->signInIntake();
 
         $this->post(route('tickets.store'), $this->draftPayload(['title' => '']))->assertSessionHasErrors('title');
     }
 
-    public function test_a_draft_is_private_to_its_creator_and_the_project_managers(): void
+    public function test_a_draft_is_private_to_its_creator_and_the_owner(): void
     {
-        $owner = $this->makeUser();
-        $draft = $this->draft($owner);
+        $creator = $this->makeUser();
+        $draft = $this->draft($creator);
 
         // Same team: the draft is inside the stranger's scope and the draft rule answers 403. Another team never sees it exist: 404.
         $this->actingAs($this->makeUser(null, $draft->team))->get(route('tickets.show', $draft))->assertForbidden();
         $this->actingAs($this->makeUser())->get(route('tickets.show', $draft))->assertNotFound();
-        $this->actingAs($owner)->get(route('tickets.show', $draft))->assertOk();
-        $this->actingAs($this->makeUser('projectManager'))->get(route('tickets.show', $draft))->assertOk();
+        $this->actingAs($creator)->get(route('tickets.show', $draft))->assertOk();
+        // Phase 2: a draft belongs to its creator and the owner. The project manager who is not the creator does not.
+        $this->actingAs($this->makeUser('admin'))->get(route('tickets.show', $draft))->assertOk();
+        $this->actingAs($this->makeUser('projectManager', $draft->team))->get(route('tickets.show', $draft))->assertForbidden();
     }
 
     public function test_drafts_stay_out_of_the_default_list_and_each_person_only_lists_their_own(): void
@@ -122,7 +124,7 @@ class TicketDraftArchiveTest extends TestCase
 
     public function test_publishing_an_incomplete_draft_is_refused_and_nothing_changes(): void
     {
-        $user = $this->signIn();
+        $user = $this->signInIntake();
         $draft = $this->draft($user, ['description' => '', 'due_date' => null]);
 
         $this->from(route('tickets.show', $draft))->patch(route('tickets.status', $draft), ['status' => 'open'])
@@ -134,8 +136,8 @@ class TicketDraftArchiveTest extends TestCase
 
     public function test_publishing_a_complete_draft_opens_it_and_tells_the_assignees(): void
     {
-        $user = $this->signIn();
-        $assignee = $this->makeUser();
+        $user = $this->signInIntake();
+        $assignee = $this->makeUser('operationsMember', $user->team);
         $draft = $this->draft($user);
         $draft->assignees()->attach($assignee->id);
         Event::fake([UserAssigned::class, WorkItemStatusChanged::class]);
@@ -171,7 +173,7 @@ class TicketDraftArchiveTest extends TestCase
     public function test_archiving_a_resolved_ticket_keeps_its_resolution_and_is_not_a_reopen(): void
     {
         $user = $this->signIn('projectManager');
-        $ticket = Ticket::factory()->resolved()->create(['title' => 'Old resolved ticket']);
+        $ticket = Ticket::factory()->resolved()->create(['title' => 'Old resolved ticket', 'team_id' => $user->team_id]);
 
         $this->patch(route('tickets.status', $ticket), ['status' => 'archived'])->assertSessionHasNoErrors();
 
@@ -195,10 +197,13 @@ class TicketDraftArchiveTest extends TestCase
 
     public function test_restoring_an_archived_ticket_opens_it_again_without_the_old_resolution(): void
     {
-        $this->signIn('projectManager');
-        $ticket = $this->archived();
+        $pm = $this->signIn('projectManager');
+        $ticket = $this->archived(['team_id' => $pm->team_id]);
+        $operations = Team::factory()->operations()->create();
 
-        $this->patch(route('tickets.status', $ticket), ['status' => 'open'])->assertSessionHasNoErrors();
+        // Restoring opens the ticket, and Open is held by an operations team, so the move names the team that receives
+        // it (workflow.team_kind_required).
+        $this->patch(route('tickets.status', $ticket), ['status' => 'open', 'handoff_team_id' => $operations->id])->assertSessionHasNoErrors();
 
         $ticket->refresh();
         $this->assertSame(TicketStatus::Open, $ticket->status);
@@ -209,9 +214,9 @@ class TicketDraftArchiveTest extends TestCase
 
     public function test_only_a_resolved_ticket_can_be_archived_and_an_archived_one_only_restored_to_open(): void
     {
-        $this->signIn('projectManager');
-        $open = Ticket::factory()->create();
-        $archived = $this->archived();
+        $pm = $this->signIn('projectManager');
+        $open = Ticket::factory()->create(['team_id' => $pm->team_id]);
+        $archived = $this->archived(['team_id' => $pm->team_id]);
 
         $this->from(route('tickets.show', $open))->patch(route('tickets.status', $open), ['status' => 'archived'])->assertSessionHas('error');
         $this->from(route('tickets.show', $archived))->patch(route('tickets.status', $archived), ['status' => 'reopened'])->assertSessionHas('error');
@@ -239,15 +244,21 @@ class TicketDraftArchiveTest extends TestCase
         $resolved = Ticket::factory()->resolved()->create(['created_by' => $member->id, 'team_id' => $team->id]);
         $archived = $this->archived(['created_by' => $member->id, 'team_id' => $team->id]);
 
+        $manager = $this->makeUser('projectManager', $team);
+
         $this->assertTrue($member->can('publish', $draft));
         $this->assertFalse($member->can('publish', $resolved));
         $this->assertFalse($member->can('share', $draft), 'a draft has no client page');
         $this->assertFalse($member->can('resolve', $draft));
         $this->assertFalse($member->can('resolve', $archived));
-        $this->assertTrue($member->can('resolve', $resolved));
-        $this->assertTrue($member->can('archive', $resolved));
+        // Phase 2: resolving, archiving and restoring follow the holding team's manager, not every member of the team.
+        $this->assertFalse($member->can('resolve', $resolved));
+        $this->assertTrue($manager->can('resolve', $resolved));
+        $this->assertFalse($member->can('archive', $resolved));
+        $this->assertTrue($manager->can('archive', $resolved));
         $this->assertFalse($member->can('archive', $draft));
-        $this->assertTrue($member->can('unarchive', $archived));
+        $this->assertFalse($member->can('unarchive', $archived));
+        $this->assertTrue($manager->can('unarchive', $archived));
         $this->assertFalse($member->can('unarchive', $resolved));
 
         $this->assertFalse($stranger->can('view', $draft));

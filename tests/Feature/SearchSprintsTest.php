@@ -18,10 +18,11 @@ class SearchSprintsTest extends TestCase
 
     public function test_it_finds_sprints_by_name_or_team_name_and_counts_them(): void
     {
-        $this->signIn('projectManager');
-        $team = Team::factory()->create(['name' => 'Zephyr squad']);
-        Sprint::factory()->create(['name' => 'Release train']);
-        Sprint::factory()->create(['name' => 'Hardening', 'team_id' => $team->id]);
+        $pm = $this->signIn('projectManager');
+        // search follows the scope rule, so both sprints have to be inside the searcher's own team
+        Sprint::factory()->create(['name' => 'Release train', 'team_id' => $pm->team_id]);
+        Sprint::factory()->create(['name' => 'Hardening', 'team_id' => $pm->team_id]);
+        Team::query()->whereKey($pm->team_id)->update(['name' => 'Zephyr squad']);
 
         $this->get(route('search', ['q' => 'Release train']))->assertOk()
             ->assertSee('data-group="sprints"', false)
@@ -42,7 +43,8 @@ class SearchSprintsTest extends TestCase
 
     public function test_the_group_is_capped_and_links_to_the_sprint_list(): void
     {
-        $this->signIn('projectManager');
+        // one sprint per team: a team holds one sprint of a given name, and only the owner sees every team's
+        $this->signIn('admin');
         Sprint::factory()->count(SearchService::PER_GROUP + 2)->create(['name' => 'Capprobe']);
 
         $this->get(route('search', ['q' => 'Capprobe']))->assertOk()

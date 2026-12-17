@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\TeamKind;
 use App\Enums\UserRole;
 use App\Models\Company;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Support\TeamKinds;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -35,46 +37,73 @@ class TicketLookupService
     /** Teams the viewer may pick for a ticket (create form, edit form). @return Collection<int, Team> */
     public function teams(User $viewer, ?Ticket $ticket = null): Collection
     {
-        if ($viewer->canManageProjects()) {
+        if ($viewer->role === UserRole::Owner) {
             return Team::query()->orderBy('name')->get();
-        }
-
-        if (! $viewer->role->canWork()) {
-            return new Collection;
         }
 
         return Team::query()->whereIn('id', $this->teamIds($viewer, $ticket))->orderBy('name')->get();
     }
 
-    /** People who can be assigned. A manager sees every working account; a member the team of the ticket. @return Collection<int, User> */
-    public function assignees(User $viewer, ?Ticket $ticket = null): Collection
+    /**
+     * Every team, for the handoff form: the receiving team may be a team the actor does not belong to, and the kind
+     * rule is re-validated by the workflow service (paper 4.6, answer 4).
+     *
+     * @return Collection<int, Team>
+     */
+    public function allTeams(): Collection
     {
-        if (! $viewer->role->canWork()) {
+        return Team::query()->orderBy('kind')->orderBy('name')->get();
+    }
+
+    /**
+     * The teams that may receive a ticket in a status held by $kind: the handoff form offers only teams of that kind,
+     * and the service re-validates it (paper 4.6, answer 4).
+     *
+     * @return Collection<int, Team>
+     */
+    public function teamsOfKind(?TeamKind $kind): Collection
+    {
+        if ($kind === null) {
             return new Collection;
         }
 
-        $workers = fn (): Builder => User::query()->where('role', '!=', UserRole::Stakeholder->value);
+        return Team::query()->where('kind', $kind->value)->orderBy('name')->get();
+    }
 
-        if ($viewer->canManageProjects()) {
-            return $workers()->active()->orderBy('name')->get();
-        }
-
+    /**
+     * People who can be assigned. Only the team that holds the ticket, plus whoever already holds it, and the owner
+     * (paper 4.6, answer 2). A manager is not offered the other team's people, and an operations manager is not
+     * offered a technical member.
+     *
+     * @return Collection<int, User>
+     */
+    public function assignees(User $viewer, ?Ticket $ticket = null): Collection
+    {
         $teamIds = $ticket !== null ? [(int) $ticket->team_id] : $this->teamIds($viewer, null);
         $current = $ticket?->assignees()->pluck('users.id')->all() ?? [];
 
-        return $workers()
-            ->where(fn (Builder $q) => $q->where(fn (Builder $a) => $a->where('is_active', true)->whereIn('team_id', $teamIds))->orWhereIn('id', $current))
-            ->orderBy('name')->get();
-    }
+        $query = User::query()
+            ->where(fn (Builder $q) => $q
+                ->where(fn (Builder $a) => $a->where('is_active', true)->whereIn('team_id', $teamIds))
+                ->orWhereIn('id', $current)
+                ->orWhere('role', UserRole::Owner->value));
 
-    /** People (staff and clients) who can be added as followers or reminded. @return Collection<int, User> */
-    public function followers(User $viewer, ?Ticket $ticket = null): Collection
-    {
-        if (! $viewer->role->canWork()) {
-            return new Collection;
+        $kind = $ticket !== null ? TeamKinds::ofTicket($ticket) : null;
+
+        if ($kind !== null) {
+            $query->where(fn (Builder $q) => $q
+                ->whereIn('role', $this->rolesOfKind($kind))
+                ->orWhereIn('id', $current)
+                ->orWhere('role', UserRole::Owner->value));
         }
 
-        if ($viewer->canManageProjects()) {
+        return $query->orderBy('name')->get();
+    }
+
+    /** People who can be added as followers or reminded. @return Collection<int, User> */
+    public function followers(User $viewer, ?Ticket $ticket = null): Collection
+    {
+        if ($viewer->role === UserRole::Owner) {
             return User::query()->active()->orderBy('name')->get();
         }
 
@@ -88,19 +117,19 @@ class TicketLookupService
     /** Teams for the list filter: own team plus the teams of the tickets the viewer may see. @return Collection<int, Team> */
     public function filterTeams(User $viewer): Collection
     {
-        if ($viewer->canManageProjects()) {
+        if ($viewer->role === UserRole::Owner) {
             return Team::query()->orderBy('name')->get();
         }
 
         $ids = Ticket::query()->visibleTo($viewer)->distinct()->pluck('tickets.team_id')->all();
 
-        return Team::query()->whereIn('id', array_filter([...$ids, $viewer->role->canWork() ? $viewer->team_id : null]))->orderBy('name')->get();
+        return Team::query()->whereIn('id', array_filter([...$ids, $viewer->team_id]))->orderBy('name')->get();
     }
 
     /** People for the assignee filter: the viewer's own team plus the assignees of the tickets the viewer may see. @return Collection<int, User> */
     public function filterUsers(User $viewer): Collection
     {
-        if ($viewer->canManageProjects()) {
+        if ($viewer->role === UserRole::Owner) {
             return User::query()->active()->orderBy('name')->get();
         }
 
@@ -112,11 +141,19 @@ class TicketLookupService
             ->where(function (Builder $q) use ($viewer, $onVisible): void {
                 $q->whereIn('id', $onVisible);
 
-                if ($viewer->role->canWork() && $viewer->team_id !== null) {
+                if ($viewer->team_id !== null) {
                     $q->orWhere('team_id', $viewer->team_id);
                 }
             })
             ->orderBy('name')->get();
+    }
+
+    /** @return list<string> the two roles that belong to one kind of team */
+    private function rolesOfKind(TeamKind $kind): array
+    {
+        return $kind === TeamKind::Technical
+            ? [UserRole::TechnicalTeamManager->value, UserRole::TechnicalTeamMember->value]
+            : [UserRole::OperationsTeamManager->value, UserRole::OperationsTeamMember->value];
     }
 
     /** @return list<int> */

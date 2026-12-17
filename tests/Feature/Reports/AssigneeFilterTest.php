@@ -66,7 +66,7 @@ class AssigneeFilterTest extends TestCase
         $target = $this->makeUser();
         $url = route('reports.sprints', ['assignee_id' => $target->id]);
 
-        $this->signIn('stakeholder');
+        $this->signIn('outsider');
         $this->get($url)->assertForbidden();
 
         foreach ([null, 'projectManager'] as $state) {

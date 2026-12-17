@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\Enums\NotificationType;
+use App\Enums\TeamKind;
 use App\Enums\TicketCategory;
 use App\Enums\UserRole;
 use App\Models\Attachment;
@@ -19,21 +20,25 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Models\UserNotification;
 use App\Services\AttachmentService;
+use App\Support\TeamKinds;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * One small, fully wired scenario used by the permission tests: every kind of person and every kind of item,
- * so a test only has to choose "who" and "what". Built with the existing factories only.
+ * One small, fully wired scenario used by the permission tests: every kind of person and every kind of item, so a
+ * test only has to choose "who" and "what". Built with explicit roles, never with a factory state, so the five-role
+ * world of paper 3.1 is what the tests exercise.
  *
- *  - creator   : team member who created the ticket, the task, the comment, the attachment
- *  - assignee  : team member assigned to the ticket and the task
- *  - teammate  : team member of the SAME team, not involved
- *  - outsider  : team member of ANOTHER team, not involved
- *  - pm, admin : project manager, administrator
- *  - follower  : team member of ANOTHER team who follows the ticket (target rule Q-3: following grants scope)
- *  - stakeholder : the client (read-only role), not following anything ("client" in the permission table)
- *  - clientFollower : a client who follows the ticket (the admin or staff added them, T-04)
+ *  - team       : a technical team;  otherTeam : an operations team
+ *  - admin      : the owner (team-less, paper 2.8 and Q-4)
+ *  - pm         : the technical manager of $team
+ *  - creator    : technical member of $team who created the ticket, the task, the comment, the attachment
+ *  - assignee   : technical member of $team assigned to the ticket and the task
+ *  - teammate   : technical member of $team, not involved
+ *  - follower   : operations member of $otherTeam who follows the ticket (following grants scope, Q-3)
+ *  - outsider   : operations member of $otherTeam, not involved and out of scope
+ *
+ * The four-role names this class used before Phase 2 (client, client_follower, stakeholder) are gone with the role.
  *
  * Every fixture is LAZY and MEMOISED: it is created the first time a test reads it ($world->ticket) and never again
  * for that world, together with only what it needs (the ticket needs its team, creator, assignee and followers; a
@@ -47,13 +52,12 @@ use Illuminate\Support\Facades\Storage;
  * @property-read Team $otherTeam
  * @property-read User $admin
  * @property-read User $pm
+ * @property-read User $opsPm
  * @property-read User $creator
  * @property-read User $assignee
  * @property-read User $teammate
  * @property-read User $outsider
- * @property-read User $stakeholder
  * @property-read User $follower
- * @property-read User $clientFollower
  * @property-read Ticket $ticket
  * @property-read Task $task
  * @property-read ChecklistItem $item
@@ -67,7 +71,7 @@ use Illuminate\Support\Facades\Storage;
 final class QaWorld
 {
     /** @var list<string> the people of the permission table, in the order the table is written */
-    public const ROLES = ['admin', 'pm', 'creator', 'assignee', 'teammate', 'follower', 'outsider', 'client', 'client_follower'];
+    public const ROLES = ['admin', 'pm', 'ops_pm', 'creator', 'assignee', 'teammate', 'follower', 'outsider'];
 
     /**
      * Who each person of the table really is. The role-coverage test reads this: every UserRole must appear here,
@@ -76,21 +80,20 @@ final class QaWorld
      * @var array<string, UserRole>
      */
     public const PERSONAS = [
-        'admin' => UserRole::Admin,
-        'pm' => UserRole::ProjectManager,
-        'creator' => UserRole::TeamMember,
-        'assignee' => UserRole::TeamMember,
-        'teammate' => UserRole::TeamMember,
-        'follower' => UserRole::TeamMember,
-        'outsider' => UserRole::TeamMember,
-        'client' => UserRole::Stakeholder,
-        'client_follower' => UserRole::Stakeholder,
+        'admin' => UserRole::Owner,
+        'pm' => UserRole::TechnicalTeamManager,
+        'ops_pm' => UserRole::OperationsTeamManager,
+        'creator' => UserRole::TechnicalTeamMember,
+        'assignee' => UserRole::TechnicalTeamMember,
+        'teammate' => UserRole::TechnicalTeamMember,
+        'follower' => UserRole::OperationsTeamMember,
+        'outsider' => UserRole::OperationsTeamMember,
     ];
 
     /** The fixtures build() creates, in the order it always created them (so ids stay what they were). */
     private const EAGER = [
-        'team', 'otherTeam', 'admin', 'pm', 'creator', 'assignee', 'teammate', 'outsider', 'stakeholder', 'follower',
-        'clientFollower', 'ticket', 'task', 'item', 'sprint', 'comment', 'attachment', 'link',
+        'team', 'otherTeam', 'admin', 'pm', 'opsPm', 'creator', 'assignee', 'teammate', 'outsider', 'follower',
+        'ticket', 'task', 'item', 'sprint', 'comment', 'attachment', 'link',
     ];
 
     /** @var array<string, object> */
@@ -137,31 +140,33 @@ final class QaWorld
             'guest' => null,
             'admin' => $this->admin,
             'pm' => $this->pm,
+            'ops_pm' => $this->opsPm,
             'creator' => $this->creator,
             'assignee' => $this->assignee,
             'teammate' => $this->teammate,
             'outsider' => $this->outsider,
             'follower' => $this->follower,
-            'client', 'stakeholder' => $this->stakeholder,
-            'client_follower' => $this->clientFollower,
             default => throw new \InvalidArgumentException("Unknown role [{$role}]"),
         };
     }
 
     private function fixture(string $name): object
     {
+        $name = $name === 'ops_pm' ? 'opsPm' : $name;
+
         return $this->made[$name] ??= $this->quietly(fn (): object => $this->create($name));
     }
 
     private function create(string $name): object
     {
         return match ($name) {
-            'team', 'otherTeam' => Team::factory()->create(),
-            'admin' => User::factory()->admin()->create(['team_id' => $this->team->id]),
-            'pm' => User::factory()->projectManager()->create(['team_id' => $this->team->id]),
+            'team' => Team::factory()->create(['kind' => 'technical']),
+            'otherTeam' => Team::factory()->create(['kind' => 'operations']),
+            'admin' => User::factory()->create(['role' => UserRole::Owner, 'team_id' => null]),
+            'pm' => User::factory()->create(['role' => UserRole::TechnicalTeamManager, 'team_id' => $this->team->id]),
+            'opsPm' => User::factory()->create(['role' => UserRole::OperationsTeamManager, 'team_id' => $this->otherTeam->id]),
             'creator', 'assignee', 'teammate' => $this->memberOf($this->team),
             'outsider', 'follower' => $this->memberOf($this->otherTeam),
-            'stakeholder', 'clientFollower' => User::factory()->stakeholder()->create(['team_id' => $this->team->id]),
             'ticket' => $this->newTicket(),
             'company' => Company::factory()->create(),
             'task' => $this->newTask(),
@@ -188,17 +193,21 @@ final class QaWorld
 
     // ------------------------------------------------------------- named states
 
-    /** A plain team member of the given team. */
+    /** A member of the given team, in the role that matches the team's kind. */
     private function memberOf(Team $team): User
     {
-        return User::factory()->create(['team_id' => $team->id]);
+        $role = ($team->kind === TeamKind::Operations)
+            ? UserRole::OperationsTeamMember
+            : UserRole::TechnicalTeamMember;
+
+        return User::factory()->create(['team_id' => $team->id, 'role' => $role]);
     }
 
     private function newTicket(): Ticket
     {
         $ticket = Ticket::factory()->create(['team_id' => $this->team->id, 'created_by' => $this->creator->id]);
         $ticket->assignees()->attach($this->assignee->id);
-        $ticket->followers()->attach([$this->follower->id, $this->clientFollower->id]);
+        $ticket->followers()->attach([$this->follower->id]);
 
         return $ticket;
     }
@@ -255,7 +264,11 @@ final class QaWorld
     /** A colleague: a plain member of the same team as the given user. */
     public static function colleagueOf(User $user): User
     {
-        return User::factory()->create(['team_id' => $user->team_id]);
+        // The colleague has to agree with the kind of the team, or the team rules refuse the payload that names them.
+        $kind = TeamKinds::ofTeam($user->team_id === null ? null : Team::query()->find($user->team_id));
+        $role = $kind === TeamKind::Operations ? UserRole::OperationsTeamMember : UserRole::TechnicalTeamMember;
+
+        return User::factory()->create(['team_id' => $user->team_id, 'role' => $role]);
     }
 
     /**

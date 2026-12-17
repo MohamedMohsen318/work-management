@@ -6,7 +6,6 @@ namespace Tests\Feature\Infrastructure;
 
 use App\Enums\UserRole;
 use App\Models\User;
-use App\Support\DemoGuest;
 use Database\Seeders\TeamSeeder;
 use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -30,16 +29,12 @@ class DemoStatesTest extends TestCase
         config(['demo_guest.password' => Str::random(20)]);
     }
 
-    public function test_guest_only_shows_the_visitor_card_and_no_account(): void
-    {
-        $this->useDemo(['DEMO_GUEST_ENABLED' => 'true']);
-
-        $this->get(route('login'))->assertOk()
-            ->assertSee(__('demo_guest.title'))
-            ->assertSee(DemoGuest::email())
-            ->assertDontSee(__('demo.title'))
-            ->assertDontSee('pm@workmangment.test');
-    }
+    /*
+     * test_guest_only_shows_the_visitor_card_and_no_account lived here: it set DEMO_GUEST_ENABLED and expected the
+     * visitor card. The card is gone by decision (part A delivery note) and config('demo.guest_enabled') is hard false,
+     * so no environment variable can show it. The test below (accounts use the environment password and no visitor
+     * card) is the replacement.
+     */
 
     public function test_accounts_use_the_password_from_the_environment_and_no_visitor_card(): void
     {
@@ -57,11 +52,11 @@ class DemoStatesTest extends TestCase
             $user = User::query()->where('email', $account['email'])->firstOrFail();
 
             $this->assertSame($account['role'], $user->role->value);
-            $this->assertNotSame(UserRole::Admin, $user->role);
+            $this->assertNotSame(UserRole::Owner, $user->role);
             $this->assertTrue(Hash::check($password, $user->password));
         }
 
-        foreach (User::query()->where('role', UserRole::Admin)->get() as $admin) {
+        foreach (User::query()->where('role', UserRole::Owner)->get() as $admin) {
             $this->assertFalse(Hash::check($password, $admin->password));
         }
     }

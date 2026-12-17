@@ -16,6 +16,7 @@ use App\Exceptions\TeamMismatchException;
 use App\Models\ChecklistItem;
 use App\Models\Sprint;
 use App\Models\Task;
+use App\Models\Ticket;
 use App\Models\User;
 use App\Support\RichText;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -62,6 +63,14 @@ class TaskService
             $task = DB::transaction(function () use ($data, $actor, $files, &$storedPaths): Task {
                 $this->guard->assertCanUseTeam($actor, (int) $data['team_id']);
                 $this->guard->assertCanAssign($actor, (int) $data['team_id'], Arr::wrap($data['assignee_ids'] ?? []));
+
+                if (filled($data['ticket_id'] ?? null)) {
+                    $ticket = Ticket::query()->find((int) $data['ticket_id']);
+
+                    if ($ticket instanceof Ticket) {
+                        $this->guard->assertSameTeamAsTicket((int) $data['team_id'], $ticket);
+                    }
+                }
 
                 if (! empty($data['sprint_id'])) {
                     $this->guard->assertCanPlanSprint($actor);

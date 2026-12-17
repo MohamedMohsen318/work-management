@@ -32,10 +32,10 @@ final class LedgerGuardTest extends TestCase
         // One ticket with a customer, migrated: the ledger now holds the only copy of its text.
         $now = now()->toDateTimeString();
         $db = DB::connection($this->connection);
-        $team = (int) $db->table('teams')->insertGetId(['name' => 'Platform', 'slug' => 'platform', 'created_at' => $now, 'updated_at' => $now]);
+        $team = (int) $db->table('teams')->insertGetId(['name' => 'Platform', 'slug' => 'platform', 'kind' => 'technical', 'created_at' => $now, 'updated_at' => $now]);
         $user = (int) $db->table('users')->insertGetId([
             'name' => 'Guard User', 'username' => 'guard.user', 'email' => 'guard@example.test', 'password' => 'x',
-            'role' => 'team_member', 'team_id' => $team, 'locale' => 'en', 'created_at' => $now, 'updated_at' => $now,
+            'role' => 'technical_team_member', 'team_id' => $team, 'locale' => 'en', 'created_at' => $now, 'updated_at' => $now,
         ]);
         $company = (int) $db->table('companies')->insertGetId(['name' => 'Acme Co', 'slug' => 'acme-co', 'status' => 'active', 'created_at' => $now, 'updated_at' => $now]);
 
@@ -84,7 +84,9 @@ final class LedgerGuardTest extends TestCase
 
     public function test_the_right_order_restores_the_column_and_then_drops_the_ledger(): void
     {
-        $down = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 2]);
+        // three migrations now sit on top of the pair: M-3 (five roles and team kinds) arrived with part B, so undoing
+        // the pair means rolling back three, in the same order the guard checks.
+        $down = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 3]);
 
         $this->assertSame(0, $down['code'], $down['output']);
 

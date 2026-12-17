@@ -91,8 +91,8 @@ class SprintFormExamplesTest extends TestCase
 
     public function test_the_edit_form_does_not_show_the_create_form_examples(): void
     {
-        $this->signIn('projectManager');
-        $sprint = Sprint::factory()->create();
+        $pm = $this->signIn('projectManager');
+        $sprint = Sprint::factory()->create(['team_id' => $pm->team_id]); // the manager edits inside their own team
 
         $this->get(route('sprints.edit', $sprint))->assertOk()
             ->assertDontSeeText(trans('sprint_examples.title', [], 'en'));

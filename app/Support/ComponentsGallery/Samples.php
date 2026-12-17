@@ -165,7 +165,7 @@ final class Samples
     private static function user(int $id, string $name): User
     {
         $user = new User;
-        $user->forceFill(['id' => $id, 'name' => $name, 'role' => UserRole::TeamMember]);
+        $user->forceFill(['id' => $id, 'name' => $name, 'role' => UserRole::TechnicalTeamMember]);
 
         return $user;
     }

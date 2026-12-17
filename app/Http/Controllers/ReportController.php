@@ -25,9 +25,10 @@ class ReportController extends Controller
 
     public function tickets(ReportFilterRequest $request): View
     {
-        $f = $this->scopedFilters($request);
+        $this->authorizeReports();
+        $f = $request->toFilters(); // the rows are scoped by ReportService (R-01), never by a query string
 
-        return view('reports.tickets', ['report' => $this->reports->tickets($f)] + $this->common($request, $f));
+        return view('reports.tickets', ['report' => $this->reports->tickets($f, $request->user())] + $this->common($request, $f));
     }
 
     public function tasks(ReportFilterRequest $request): View
@@ -61,8 +62,9 @@ class ReportController extends Controller
     {
         $exports->authorize();
 
-        // The same rows as the PDF and Excel exports and the report page (TicketExporter::query()).
-        $query = $exporter->query($request->toFilters());
+        // The same rows as the PDF and Excel exports and the report page (TicketExporter::query()), scoped by the
+        // report service and not by the controller (R-01).
+        $query = $exporter->query($request->toFilters(), $request->user());
 
         return response()->streamDownload(fn () => $csv->stream($query), 'ticket-performance-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
@@ -71,10 +73,15 @@ class ReportController extends Controller
      * The filters this person may really use (T-05): clients have no reports, and a member is held to their own
      * team. Naming another team or its sprint answers 404; a member without a team gets an empty report.
      */
-    private function scopedFilters(ReportFilterRequest $request): ReportFilters
+    private function authorizeReports(): void
     {
         Gate::authorize('view-reports');
         Gate::authorize('viewReports', User::class);
+    }
+
+    private function scopedFilters(ReportFilterRequest $request): ReportFilters
+    {
+        $this->authorizeReports();
 
         $f = $request->toFilters();
         $viewer = $request->user();

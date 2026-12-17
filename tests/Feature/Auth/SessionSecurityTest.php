@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Auth;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
@@ -146,8 +147,8 @@ class SessionSecurityTest extends TestCase
     public function test_role_middleware_lets_admins_in_and_keeps_everybody_else_out(): void
     {
         $this->actingAs(User::factory()->create())->get(route('users.index'))->assertForbidden();
-        $this->actingAs(User::factory()->stakeholder()->create())->get(route('users.index'))->assertForbidden();
-        $this->actingAs(User::factory()->admin()->create())->get(route('users.index'))->assertOk();
+        $this->actingAs(User::factory()->create())->get(route('users.index'))->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => UserRole::Owner]))->get(route('users.index'))->assertOk();
     }
 
     public function test_a_deactivated_account_is_signed_out_even_with_a_valid_session(): void

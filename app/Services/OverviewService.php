@@ -284,19 +284,19 @@ class OverviewService
     }
 
     /**
-     * Who is listed follows the same scope as the numbers: admins and project managers see every active member, anybody
-     * else sees only themselves and the people of their own team (the people whose work Task::visibleTo may show them).
+     * Who is listed follows the same scope as the numbers: the owner sees every active member, anybody else sees only
+     * themselves and the people of their own team (the people whose work Task::visibleTo may show them).
      *
      * @return Collection<int, User>
      */
     private function workload(?UserRole $scope, User $viewer): Collection
     {
         return User::query()->active()
-            ->when(! $viewer->canManageProjects(), fn ($q) => $q->where(fn ($own) => $own
+            ->when($viewer->role !== UserRole::Owner, fn ($q) => $q->where(fn ($own) => $own
                 ->where('users.id', $viewer->getKey())
                 ->when($viewer->team_id !== null, fn ($t) => $t->orWhere('users.team_id', $viewer->team_id))))
             ->when($scope, fn ($q, UserRole $r) => $q->where('role', $r->value))
-            ->whereIn('role', [UserRole::Admin->value, UserRole::ProjectManager->value, UserRole::TeamMember->value])
+            ->whereIn('role', UserRole::values())
             ->withCount([
                 'assignedTickets as tickets_count' => fn ($q) => $q->visibleTo($viewer)->open(),
                 'assignedTasks as tasks_count' => fn ($q) => $q->visibleTo($viewer)->unfinished()->where('tasks.status', '!=', TaskStatus::Draft->value),

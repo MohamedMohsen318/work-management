@@ -149,7 +149,7 @@ class TicketTabsAndCustomerEdgeCasesTest extends TestCase
     {
         $this->get(route('tickets.index', ['type' => 'technical']))->assertRedirect(route('login'));
 
-        $this->signIn('stakeholder');
+        $this->signIn('outsider');
         $this->get(route('tickets.index', ['type' => 'technical', 'company' => 'Acme']))->assertOk();
     }
 

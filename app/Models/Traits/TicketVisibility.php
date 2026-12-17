@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models\Traits;
 
+use App\Enums\TaskStatus;
+use App\Enums\UserRole;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,22 +32,18 @@ trait TicketVisibility
     }
 
     /**
-     * The visibility rule of tickets (docs/qa/permission-target.md, T-01/T-02), used by EVERY list, counter and lookup:
-     * admins and project managers see everything; a member sees the tickets of their team plus the ones they created,
-     * are assigned to or follow (a follower from another team keeps the access); a client (stakeholder) sees only the
-     * tickets they follow. A draft is a separate rule (TicketPolicy): it stays inside the scope but belongs to its creator.
+     * The one scope rule of paper 3.2.1, used by EVERY list, counter and lookup: the owner sees everything; every
+     * other role sees the tickets of their own team, the ones they are assigned to, the ones they follow, the ones
+     * they created (which is what keeps a draft its creator's), and the tickets their team still holds an open task
+     * on after a handoff (paper 4.7). Visibility never depends on the action being attempted.
      *
      * @param  Builder<Ticket>  $query
      * @return Builder<Ticket>
      */
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
-        if ($user->canManageProjects()) {
+        if ($user->role === UserRole::Owner) {
             return $query;
-        }
-
-        if (! $user->role->canWork()) {
-            return $query->whereHas('followers', fn (Builder $f) => $f->where('users.id', $user->getKey()));
         }
 
         return $query->where(function (Builder $q) use ($user): void {
@@ -54,7 +52,11 @@ trait TicketVisibility
                 ->orWhereHas('followers', fn (Builder $f) => $f->where('users.id', $user->getKey()));
 
             if ($user->team_id !== null) {
-                $q->orWhere('tickets.team_id', $user->team_id);
+                $q->orWhere('tickets.team_id', $user->team_id)
+                    // The stranded window: a team still working a task on a ticket the other team owns reads it.
+                    ->orWhereHas('tasks', fn (Builder $t) => $t
+                        ->where('tasks.team_id', $user->team_id)
+                        ->whereIn('tasks.status', TaskStatus::valuesOf(TaskStatus::countsAsOpen())));
             }
         });
     }
@@ -62,19 +64,35 @@ trait TicketVisibility
     /** Same rule as scopeVisibleTo for one loaded ticket (TicketPolicy::view). */
     public function canBeSeenBy(User $user): bool
     {
-        if ($user->canManageProjects()) {
+        if ($user->role === UserRole::Owner) {
             return true;
         }
 
-        $follows = $this->followers()->whereKey($user->getKey())->exists();
+        $mine = (int) $this->created_by === (int) $user->getKey();
 
-        if (! $user->role->canWork()) {
-            return $follows;
+        if ($mine) {
+            return true;
         }
 
-        return ($user->team_id !== null && (int) $this->team_id === (int) $user->team_id)
-            || (int) $this->created_by === (int) $user->getKey()
-            || $follows
-            || $this->assignees()->whereKey($user->getKey())->exists();
+        if ($this->assignees()->whereKey($user->getKey())->exists()) {
+            return true;
+        }
+
+        if ($this->followers()->whereKey($user->getKey())->exists()) {
+            return true;
+        }
+
+        if ($user->team_id !== null) {
+            if ((int) $this->team_id === (int) $user->team_id) {
+                return true;
+            }
+
+            return $this->tasks()
+                ->where('tasks.team_id', $user->team_id)
+                ->whereIn('tasks.status', TaskStatus::valuesOf(TaskStatus::countsAsOpen()))
+                ->exists();
+        }
+
+        return false;
     }
 }

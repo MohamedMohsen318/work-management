@@ -62,16 +62,18 @@ class SprintScopeTest extends TestCase
         $response->assertSee('Alpha sprint')->assertDontSee('Bravo sprint');
     }
 
-    public function test_managers_still_see_every_sprint(): void
+    public function test_the_owner_sees_every_sprint_and_a_manager_their_own_team(): void
     {
-        foreach (['admin', 'projectManager'] as $state) {
-            $this->actingAs($this->makeUser($state, $this->team));
+        // Phase 2: the scope rule is one rule for everybody but the owner (paper 3.2.1).
+        $this->actingAs($this->makeUser('admin', $this->team));
+        $owner = $this->get(route('sprints.index'))->assertOk();
+        $this->assertSame(2, $owner->viewData('sprints')->total());
+        $this->assertSame(2, $owner->viewData('stats')['active']);
 
-            $response = $this->get(route('sprints.index'))->assertOk();
-
-            $this->assertSame(2, $response->viewData('sprints')->total());
-            $this->assertSame(2, $response->viewData('stats')['active']);
-        }
+        $this->actingAs($this->manager());
+        $manager = $this->get(route('sprints.index'))->assertOk();
+        $this->assertSame(1, $manager->viewData('sprints')->total());
+        $this->assertSame(1, $manager->viewData('stats')['active']);
     }
 
     public function test_filtering_by_another_team_never_widens_the_scope(): void
@@ -97,6 +99,9 @@ class SprintScopeTest extends TestCase
         $this->assertSame([$mineTask->id], $this->get(route('sprints.index'))->viewData('blocked')->pluck('id')->all());
 
         $this->actingAs($this->manager());
+        $this->assertSame([$mineTask->id], $this->get(route('sprints.index'))->viewData('blocked')->pluck('id')->all());
+
+        $this->actingAs($this->makeUser('admin', $this->team));
         $this->assertEqualsCanonicalizing([$mineTask->id, $theirTask->id], $this->get(route('sprints.index'))->viewData('blocked')->pluck('id')->all());
     }
 
@@ -142,30 +147,21 @@ class SprintScopeTest extends TestCase
 
         $this->assertEqualsCanonicalizing(['Own team task', 'Foreign but assigned to me', 'Foreign but made by me'], $titles);
 
+        // the manager's scope is their own team too, so the foreign rows stay out of it; the owner sees all four
         $this->actingAs($this->manager());
+        $this->assertCount(1, $this->get(route('sprints.show', $this->mine))->viewData('overview')['tasks']);
+
+        $this->actingAs($this->makeUser('admin', $this->team));
         $this->assertCount(4, $this->get(route('sprints.show', $this->mine))->viewData('overview')['tasks']);
     }
 
     // ---------------------------------------------------------------- clients
 
-    public function test_a_client_gets_403_on_the_sprint_list_and_the_backlog_and_404_on_a_sprint(): void
-    {
-        foreach ([$this->team, $this->other] as $team) {
-            $this->actingAs($this->makeUser('stakeholder', $team));
-
-            $this->get(route('sprints.index'))->assertForbidden();
-            $this->get(route('backlog.index'))->assertForbidden();
-            $this->get(route('sprints.show', $this->mine))->assertNotFound();
-            $this->get(route('sprints.edit', $this->mine))->assertNotFound();
-        }
-    }
-
-    public function test_search_offers_no_sprints_to_a_client(): void
-    {
-        $this->actingAs($this->makeUser('stakeholder', $this->team));
-
-        $this->get(route('search', ['q' => 'Alpha']))->assertOk()->assertDontSee('data-group="sprints"', false)->assertDontSee('Alpha sprint');
-    }
+    // test_a_client_gets_403_on_the_sprint_list_and_the_backlog_and_404_on_a_sprint and
+    // test_search_offers_no_sprints_to_a_client went with the read-only client role. An operations member is staff and
+    // reads the sprint list and the search like anybody else, inside their own team's scope (asserted above and in
+    // test_a_member_opens_the_sprint_of_their_team_but_not_another_teams_sprint); what they may not do is manage a
+    // sprint, which test_managing_a_sprint_is_403_for_its_team_and_404_for_other_teams asserts for them.
 
     // ---------------------------------------------------------------- the backlog
 
@@ -184,9 +180,14 @@ class SprintScopeTest extends TestCase
         $this->assertSame(3, $response->viewData('stats')['total']);
         $response->assertDontSee('Their backlog task');
 
+        // a manager's backlog is their own team's; the owner's is the whole board
         $this->actingAs($this->manager());
-        $all = $this->get(route('backlog.index'))->assertOk();
+        $manager = $this->get(route('backlog.index'))->assertOk();
+        $this->assertSame(1, $manager->viewData('tasks')->total());
+        $this->assertSame(1, $manager->viewData('stats')['total']);
 
+        $this->actingAs($this->makeUser('admin', $this->team));
+        $all = $this->get(route('backlog.index'))->assertOk();
         $this->assertSame(4, $all->viewData('tasks')->total());
         $this->assertSame(4, $all->viewData('stats')['total']);
     }
@@ -196,8 +197,9 @@ class SprintScopeTest extends TestCase
         $this->actingAs($this->member());
         $this->assertCount(0, $this->get(route('backlog.index'))->viewData('sprints'));
 
+        // the sprints a manager may move a task into are the ones of their own team
         $this->actingAs($this->manager());
-        $this->assertCount(2, $this->get(route('backlog.index'))->viewData('sprints'));
+        $this->assertCount(1, $this->get(route('backlog.index'))->viewData('sprints'));
     }
 
     // ---------------------------------------------------------------- managing sprints
@@ -221,17 +223,22 @@ class SprintScopeTest extends TestCase
             $this->actingAs($this->member($this->other));
             $this->call($method, $url, $payload)->assertNotFound();
 
-            $this->actingAs($this->makeUser('stakeholder', $this->team));
-            $this->call($method, $url, $payload)->assertNotFound();
+            // an operations member of the sprint's team is inside the scope, so the answer is 403 and not 404
+            $this->actingAs($this->makeUser('outsider', $this->team));
+            $this->call($method, $url, $payload)->assertForbidden();
         }
 
         $this->assertSame('planned', $planned->fresh()->status->value);
     }
 
-    public function test_managers_manage_the_sprints_of_any_team(): void
+    public function test_a_manager_manages_their_own_teams_sprints_and_the_owner_any(): void
     {
+        // Phase 2: sprint planning is technical work inside the technical manager's own team; the owner keeps every power.
         $this->actingAs($this->manager());
+        $this->get(route('sprints.edit', $this->mine))->assertOk();
+        $this->get(route('sprints.show', $this->theirs))->assertNotFound();
 
+        $this->actingAs($this->makeUser('admin', $this->team));
         $this->get(route('sprints.edit', $this->theirs))->assertOk();
         $this->get(route('sprints.show', $this->theirs))->assertOk();
     }

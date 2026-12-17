@@ -42,14 +42,20 @@ class ProductionConfigurationTest extends TestCase
 
     public function test_the_demo_switches_are_off_unless_somebody_turns_them_on(): void
     {
-        $this->assertStringContainsString("(bool) env('DEMO_ACCOUNTS', false)", $this->source('config/demo.php'));
+        $config = $this->source('config/demo.php');
+
+        $this->assertStringContainsString("(bool) env('DEMO_ACCOUNTS', false)", $config);
+
+        // The visitor card is gone by decision, and its flag is hard false rather than env-read: nothing in the
+        // environment can turn it back on (config/demo.php says why).
+        $this->assertStringContainsString("'guest_enabled' => false", $config);
+        $this->assertStringNotContainsString("env('DEMO_GUEST_ENABLED'", $config);
 
         $example = $this->source('.env.example');
 
-        $this->assertStringContainsString("(bool) env('DEMO_GUEST_ENABLED', false)", $this->source('config/demo.php'));
-
         $this->assertMatchesRegularExpression('/^DEMO_ACCOUNTS=false$/m', $example);
         $this->assertMatchesRegularExpression('/^DEMO_ACCOUNTS_PASSWORD=$/m', $example);
+        // the visitor's two lines stay in the example, off and empty, even though nothing reads them any more
         $this->assertMatchesRegularExpression('/^DEMO_GUEST_ENABLED=false$/m', $example);
         $this->assertMatchesRegularExpression('/^DEMO_GUEST_PASSWORD=$/m', $example);
     }

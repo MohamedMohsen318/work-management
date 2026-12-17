@@ -29,7 +29,7 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => self::$password ??= Hash::make('password'),
-            'role' => UserRole::TeamMember,
+            'role' => UserRole::TechnicalTeamMember,
             'team_id' => Team::factory(),
             'locale' => 'en',
             'notify_by_email' => true,
@@ -43,19 +43,16 @@ class UserFactory extends Factory
         return $this->state(fn (): array => ['role' => $role]);
     }
 
+    /** The owner: the one account that belongs to no team, so it is created without one. */
     public function admin(): static
     {
-        return $this->role(UserRole::Admin);
+        return $this->state(fn (): array => ['role' => UserRole::Owner, 'team_id' => null]);
     }
 
+    /** The technical team manager. Operations managers are role(UserRole::OperationsTeamManager). */
     public function projectManager(): static
     {
-        return $this->role(UserRole::ProjectManager);
-    }
-
-    public function stakeholder(): static
-    {
-        return $this->role(UserRole::Stakeholder);
+        return $this->role(UserRole::TechnicalTeamManager);
     }
 
     public function inactive(): static
@@ -66,5 +63,17 @@ class UserFactory extends Factory
     public function quiet(): static
     {
         return $this->state(fn (): array => ['notify_by_email' => false]);
+    }
+
+    /** The operations team manager: the second manager role of the five, a team of the operations kind. */
+    public function operationsManager(): static
+    {
+        return $this->role(UserRole::OperationsTeamManager);
+    }
+
+    /** An operations team member: intake, customer contact and the follow-ups of the team. */
+    public function operationsMember(): static
+    {
+        return $this->role(UserRole::OperationsTeamMember);
     }
 }

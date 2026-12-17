@@ -93,7 +93,7 @@ class EmployeeWorkTest extends TestCase
         $this->signIn('admin');
         $this->get(route('employees.work', $employee))->assertOk()->assertSee('Employee ticket');
 
-        foreach (['projectManager', 'stakeholder', null] as $state) {
+        foreach (['projectManager', 'outsider', null] as $state) {
             $this->signIn($state);
             $this->get(route('employees.work', $employee))->assertForbidden();
         }

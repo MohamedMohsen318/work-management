@@ -52,7 +52,7 @@ class DashboardTest extends TestCase
         $this->member = $this->makeUser(null, $this->a);
         $this->teammate = $this->makeUser(null, $this->a);
         $this->manager = $this->makeUser('projectManager', $this->a);
-        $this->client = $this->makeUser('stakeholder', $this->a);
+        $this->client = $this->makeUser('outsider', $this->a);
     }
 
     /** Explicit values: the factories pick random priorities and due dates. */
@@ -226,7 +226,8 @@ class DashboardTest extends TestCase
         $foreignTask = $this->task([], null, $this->b);
         $foreignDraft = $this->ticket(['status' => TicketStatus::Draft, 'created_by' => $this->teammate->id]);
 
-        $subjects = $this->subjects($this->personal($this->manager)['activity']);
+        // Phase 2: the dashboard follows the same scope rule as everything else, and only the owner is outside it.
+        $subjects = $this->subjects($this->personal($this->makeUser('admin', $this->a))['activity']);
 
         $this->assertContains('ticket:'.$foreignTicket->id, $subjects);
         $this->assertContains('task:'.$foreignTask->id, $subjects);
@@ -261,38 +262,13 @@ class DashboardTest extends TestCase
         $this->assertCount(2, $personal['deadlines']);
     }
 
-    #[Group('dashboard-scopes')]
-    public function test_a_client_follower_gets_no_internal_counters_or_lists(): void
-    {
-        $followed = $this->ticket(['due_date' => now()->addDays(2)]);
-        $followed->followers()->attach($this->client->id);
-        $followed->assignees()->attach($this->client->id);
-        $this->task(['due_date' => now()->addDays(2)->toDateString()], $this->client);
+    // test_a_follower_of_the_other_team_sees_no_internal_counters went with the read-only client role: a follower who
+    // is staff sees the dashboard of their own team like anybody else, and the counters follow the scope rule that
+    // DashboardRoleScopeTest asserts for every role.
 
-        $personal = $this->personal($this->client);
-
-        $this->assertFalse($personal['internal']);
-        $this->assertSame(['open_tickets' => 0, 'open_tasks' => 0, 'overdue' => 0, 'due_soon' => 0], $personal['counters']);
-        $this->assertCount(0, $personal['tickets']);
-        $this->assertCount(0, $personal['tasks']);
-        $this->assertCount(0, $personal['deadlines']);
-        $this->assertCount(0, $personal['activity']);
-    }
-
-    #[Group('dashboard-rendering')]
-    public function test_the_page_hides_the_my_work_block_from_a_client_but_keeps_the_status_cards(): void
-    {
-        $followed = $this->ticket(['status' => TicketStatus::Archived]);
-        $followed->followers()->attach($this->client->id);
-
-        $response = $this->actingAs($this->client)->get(route('overview'))->assertOk();
-
-        $response->assertDontSee('data-dash="mine"', false)
-            ->assertDontSee('data-dash-list=', false)
-            ->assertSee('data-dash-card="archived"', false);
-        $this->assertSame(['draft' => 0, 'archived' => 1], $response->viewData('statusCards'));
-        $this->assertFalse($response->viewData('mine')['internal']);
-    }
+    // test_the_page_hides_the_my_work_block_from_a_client_but_keeps_the_status_cards went with the client role: there
+    // is no read-only dashboard any more. The my-work block and the status cards render for every role, and what each
+    // role sees inside them is DashboardRoleScopeTest's subject.
 
     #[Group('dashboard-rendering')]
     public function test_the_status_cards_use_the_existing_service_numbers(): void

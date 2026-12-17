@@ -10,13 +10,15 @@
         'on_hold' => 'bg-amber-100 text-amber-700', 'medium' => 'bg-amber-100 text-amber-700', 'waiting_for_operations' => 'bg-amber-100 text-amber-700',
         'waiting_for_customer_response' => 'bg-purple-100 text-purple-700', 'active' => 'bg-lime-soft text-brand-900', 'planned' => 'bg-sky-100 text-sky-700',
         'ready_for_review' => 'bg-lime-soft text-brand-900',
-        'admin' => 'bg-purple-100 text-purple-700', 'project_manager' => 'bg-blue-100 text-blue-700', 'team_member' => 'bg-gray-100 text-gray-700', 'stakeholder' => 'bg-amber-100 text-amber-700',
+        'owner' => 'bg-purple-100 text-purple-700', 'technical_team_manager' => 'bg-blue-100 text-blue-700',
+        'operations_team_manager' => 'bg-sky-100 text-sky-700', 'technical_team_member' => 'bg-gray-100 text-gray-700',
+        'operations_team_member' => 'bg-gray-100 text-gray-700', 'waiting_for_technical' => 'bg-indigo-100 text-indigo-700',
     ];
     $tones = [
         'danger' => ['blocked', 'high', 'critical'],
-        'warn' => ['on_hold', 'medium', 'waiting_for_operations', 'stakeholder'],
+        'warn' => ['on_hold', 'medium', 'waiting_for_operations'],
         'success' => ['resolved', 'completed', 'low', 'fixed', 'active', 'ready_for_review'],
-        'info' => ['in_progress', 'reopened', 'planned', 'waiting_for_customer_response', 'admin', 'project_manager'],
+        'info' => ['in_progress', 'reopened', 'planned', 'waiting_for_customer_response', 'waiting_for_technical', 'owner', 'technical_team_manager', 'operations_team_manager'],
     ];
     $forced = ['neutral' => 'bg-gray-100 text-gray-700', 'danger' => 'bg-red-100 text-red-700', 'warn' => 'bg-amber-100 text-amber-700', 'success' => 'bg-green-100 text-green-700', 'info' => 'bg-blue-100 text-blue-700'];
     if ($tone === null) {

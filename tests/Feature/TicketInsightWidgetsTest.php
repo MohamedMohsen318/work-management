@@ -168,7 +168,7 @@ class TicketInsightWidgetsTest extends TestCase
     {
         $this->get('/ticket-workload')->assertRedirect(route('login'));
 
-        foreach (['stakeholder', 'admin'] as $role) {
+        foreach (['outsider', 'admin'] as $role) {
             $this->actingAs($this->makeUser($role))->get(route('tickets.workload'))->assertOk();
         }
     }
@@ -177,7 +177,7 @@ class TicketInsightWidgetsTest extends TestCase
     {
         $anna = $this->makeUser(null, null, ['name' => 'Anna Alpha']);
         $this->assigned($anna, $this->ticket('2026-12-01'));
-        $this->signIn('projectManager'); // a plain member would not see a ticket of another team (T-01)
+        $this->signIn('admin'); // the owner is the one viewer whose scope holds every team (T-01, paper 3.2.1)
 
         $this->get(route('tickets.workload'))->assertOk()
             ->assertSee('data-health-level="at_risk"', false)

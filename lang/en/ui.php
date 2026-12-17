@@ -45,6 +45,7 @@ return [
         'due_date' => 'Due date',
         'edit' => 'Edit',
         'no' => 'No',
+        'move' => 'Move',
         'no_results' => 'Nothing to show here yet.',
         'open' => 'Open',
         'priority' => 'Priority',

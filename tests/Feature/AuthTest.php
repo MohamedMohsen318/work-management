@@ -33,7 +33,7 @@ class AuthTest extends TestCase
 
     public function test_signing_in_as_the_demo_visitor_does_not_stamp_the_account(): void
     {
-        $guest = User::factory()->stakeholder()->create(['email' => DemoGuest::email()]);
+        $guest = User::factory()->create(['email' => DemoGuest::email()]);
         $updatedAt = $guest->fresh()->updated_at;
 
         $this->travel(1)->minutes();

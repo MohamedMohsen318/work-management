@@ -102,8 +102,8 @@ class ExportLimitsTest extends TestCase
 
     public function test_the_pdf_route_refuses_501_tickets_with_the_message(): void
     {
-        $this->signIn('projectManager');
         $team = Team::factory()->create();
+        $this->signIn('projectManager', $team);
         Ticket::factory()->count(501)->create(['team_id' => $team->id, 'created_by' => $this->makeUser()->id]);
 
         $this->from(route('reports.tickets'))

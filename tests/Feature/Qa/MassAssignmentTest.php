@@ -54,7 +54,7 @@ class MassAssignmentTest extends TestCase
     public function test_a_new_ticket_cannot_choose_its_owner_status_reference_or_link(): void
     {
         Storage::fake(AttachmentService::DISK);
-        $actor = $this->signIn();
+        $actor = $this->signInIntake();
         $someoneElse = QaWorld::colleagueOf($actor);
 
         $this->post(route('tickets.store'), QaWorld::ticketPayload($actor, [
@@ -136,14 +136,14 @@ class MassAssignmentTest extends TestCase
 
     public function test_the_profile_form_cannot_change_role_status_team_or_login(): void
     {
-        $user = $this->signIn();
+        $user = $this->signInIntake();
         $before = $user->fresh()->only(['role', 'is_active', 'team_id', 'email', 'username']);
 
         $this->patch(route('profile.update'), [
             'name' => 'Renamed Person',
             'locale' => 'en',
             'notify_by_email' => '1',
-            'role' => UserRole::Admin->value,
+            'role' => UserRole::Owner->value,
             'is_active' => '0',
             'team_id' => auth()->user()->team_id,
             'email' => 'taken-over@example.test',
@@ -153,7 +153,7 @@ class MassAssignmentTest extends TestCase
         $after = $user->fresh();
         $this->assertSame('Renamed Person', $after->name);
         $this->assertEquals($before, $after->only(['role', 'is_active', 'team_id', 'email', 'username']));
-        $this->assertSame(UserRole::TeamMember, $after->role);
+        $this->assertSame(UserRole::OperationsTeamMember, $after->role); // signInIntake signs in an operations member
     }
 
     public function test_self_registration_is_closed_and_creates_no_account(): void
@@ -163,7 +163,7 @@ class MassAssignmentTest extends TestCase
         $this->post('/register', [
             'name' => 'Mallory', 'username' => 'mallory', 'email' => 'mallory@example.test',
             'password' => 'password123', 'password_confirmation' => 'password123',
-            'role' => UserRole::Admin->value, 'is_active' => '1', 'email_verified_at' => now()->toDateTimeString(),
+            'role' => UserRole::Owner->value, 'is_active' => '1', 'email_verified_at' => now()->toDateTimeString(),
         ])->assertNotFound();
 
         $this->assertDatabaseMissing('users', ['username' => 'mallory']);
@@ -176,7 +176,7 @@ class MassAssignmentTest extends TestCase
         $passwordBefore = $target->password;
 
         $this->patch(route('users.update', $target), [
-            'role' => UserRole::TeamMember->value,
+            'role' => UserRole::TechnicalTeamMember->value,
             'password' => 'a-brand-new-password',
             'email' => 'changed@example.test',
         ]);

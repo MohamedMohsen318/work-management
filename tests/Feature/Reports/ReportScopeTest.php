@@ -44,7 +44,11 @@ class ReportScopeTest extends TestCase
         $this->assertSame(1, $response->viewData('report')['kpis']['pending']['value']);
         $this->assertSame([$this->mine->id], $response->viewData('teams')->pluck('id')->all());
 
+        // a manager no longer counts every team either (only the owner does), so the wide number belongs to the owner
         $this->signIn('projectManager', $this->mine);
+        $this->assertSame(1, $this->get(route('reports.tickets'))->viewData('report')['kpis']['created']['value']);
+
+        $this->signIn('owner', $this->mine);
         $this->assertSame(4, $this->get(route('reports.tickets'))->viewData('report')['kpis']['created']['value']);
     }
 
@@ -75,7 +79,12 @@ class ReportScopeTest extends TestCase
         $other = Sprint::factory()->active()->create(['team_id' => $this->theirs->id]);
         $this->signIn(null, $this->mine);
 
-        foreach (['reports.tickets', 'reports.tasks', 'reports.sprints'] as $route) {
+        // The ticket report never reads a team from the query string: ReportService scopes its rows to the viewer's own
+        // team (R-01), so naming another team shows the member's own numbers and never the other team's.
+        $tickets = $this->get(route('reports.tickets', ['team_id' => $this->theirs->id]))->assertOk();
+        $this->assertSame([$this->mine->id], $tickets->viewData('teams')->pluck('id')->all());
+
+        foreach (['reports.tasks', 'reports.sprints'] as $route) {
             $this->get(route($route, ['team_id' => $this->theirs->id]))->assertNotFound();
         }
         $this->get(route('reports.tasks', ['sprint_id' => $other->id]))->assertNotFound();
@@ -92,31 +101,45 @@ class ReportScopeTest extends TestCase
         $this->assertSame(0, $this->get(route('reports.tickets'))->assertOk()->viewData('report')['kpis']['created']['value']);
     }
 
-    public function test_clients_get_403_on_reports_and_on_their_own_achievement_export(): void
+    /**
+     * The read-only client role is gone with the customer accounts (part A delivery note), so there is no role left
+     * that reports refuse. What the old client test protected is now the scope: somebody from another team opens the
+     * reports and sees their own team only, and an achievement report stays private to its owner and the owner.
+     */
+    public function test_another_teams_member_sees_only_their_own_team_and_no_one_elses_achievement(): void
     {
-        $client = $this->signIn('stakeholder');
+        // created before anybody signs in: a ticket the viewer created themselves is theirs to see
+        Ticket::factory()->create(['title' => 'Hidden from the other team', 'team_id' => $this->mine->id]);
+        $outsider = $this->signIn('outsider', $this->theirs);
 
         foreach (['reports.tickets', 'reports.tasks', 'reports.sprints'] as $route) {
-            $this->get(route($route))->assertForbidden();
+            $this->get(route($route))->assertOk()->assertDontSee('Hidden from the other team');
         }
-        $this->get(route('reports.achievement.export', [$client, 'pdf']))->assertForbidden();
-        $this->get(route('employees.work', $client))->assertForbidden();
+        $this->get(route('reports.sprints'))->assertOk();
 
-        $ticket = Ticket::factory()->create(['title' => 'Hidden from the client']);
-        $client->assignedTickets()->attach($ticket->id);
-        $this->get(route('profile.edit'))->assertOk()
-            ->assertDontSee('Hidden from the client')
-            ->assertDontSee('/reports/achievement/', false);
+        $stranger = $this->makeUser('operationsMember', $this->mine);
+        $this->get(route('reports.achievement.export', [$stranger, 'pdf']))->assertForbidden();
+        $this->get(route('reports.achievement.export', [$outsider, 'pdf']))->assertOk();
+        $this->get(route('employees.work', $stranger))->assertForbidden();
     }
 
-    public function test_members_cannot_export_and_are_not_offered_the_buttons(): void
+    /**
+     * Export is not its own privilege any more: it mirrors the report's scope (UserPolicy::exportReports), so a member
+     * may download exactly the rows they can already read. The old test asserted three 403s; the replacement asserts
+     * the parity that replaced them.
+     */
+    public function test_a_member_exports_the_same_rows_they_can_read(): void
     {
         $this->signIn(null, $this->mine);
+        Ticket::factory()->create(['title' => 'Mine to export', 'team_id' => $this->mine->id]);
+        Ticket::factory()->create(['title' => 'Not mine to export', 'team_id' => $this->theirs->id]);
 
-        $this->get(route('reports.tickets.export'))->assertForbidden();
-        $this->get(route('reports.tickets.export.file', 'pdf'))->assertForbidden();
-        $this->get(route('reports.tickets.export.file', 'xlsx'))->assertForbidden();
-        $this->get(route('reports.tickets'))->assertOk()->assertDontSee(route('reports.tickets.export'), false);
+        $csv = $this->get(route('reports.tickets.export'))->assertOk()->streamedContent();
+        $this->assertStringContainsString('Mine to export', $csv);
+        $this->assertStringNotContainsString('Not mine to export', $csv);
+        $this->get(route('reports.tickets.export.file', 'pdf'))->assertOk();
+        $this->get(route('reports.tickets.export.file', 'xlsx'))->assertOk();
+        $this->get(route('reports.tickets'))->assertOk()->assertSee(route('reports.tickets.export'), false);
     }
 
     public function test_drafts_are_not_counted_as_created_tickets(): void
@@ -140,6 +163,10 @@ class ReportScopeTest extends TestCase
 
         $this->assertSame(['Probe own'], $result['tasks']['items']->pluck('title')->all());
         $this->assertSame(0, $result['sprints']['total']);
-        $this->assertSame(0, app(SearchService::class)->search('Probe', $this->makeUser('stakeholder', $this->mine))['tasks']['total']);
+        // every remaining role searches their own team's work and nothing else: the other team finds the other task
+        $this->assertSame(1, app(SearchService::class)->search('Probe', $this->makeUser(null, $this->mine))['tasks']['total']);
+        $other = app(SearchService::class)->search('Probe', $this->makeUser(null, $this->theirs));
+        $this->assertSame(['Probe foreign'], $other['tasks']['items']->pluck('title')->all());
+        $this->assertSame(1, $other['sprints']['total'], 'their own team sprint is theirs; the other team one was out of reach above');
     }
 }

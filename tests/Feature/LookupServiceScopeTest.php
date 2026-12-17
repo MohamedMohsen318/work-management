@@ -52,12 +52,14 @@ class LookupServiceScopeTest extends TestCase
         $this->assertSame([], $this->ids($lookups->openSprints($this->makeUser(null, Team::factory()->create()))));
     }
 
-    public function test_managers_get_every_open_sprint_and_clients_none(): void
+    public function test_the_owner_gets_every_open_sprint_and_a_manager_their_own_team(): void
     {
+        // Phase 2: the sprint lookups follow the same scope rule as everything else, and only the owner is outside it.
         $lookups = app(LookupService::class);
 
-        $this->assertSame($this->ids([$this->plannedA, $this->activeA, $this->plannedB]), $this->ids($lookups->openSprints($this->makeUser('projectManager', $this->a))));
-        $this->assertSame([], $this->ids($lookups->openSprints($this->makeUser('stakeholder', $this->a))));
+        $this->assertSame($this->ids([$this->plannedA, $this->activeA, $this->plannedB]), $this->ids($lookups->openSprints($this->makeUser('admin', $this->a))));
+        $this->assertSame($this->ids([$this->plannedA, $this->activeA]), $this->ids($lookups->openSprints($this->makeUser('projectManager', $this->a))));
+        $this->assertSame($this->ids([$this->plannedA, $this->activeA]), $this->ids($lookups->openSprints($this->makeUser('outsider', $this->a))));
     }
 
     public function test_a_sprint_the_member_created_is_offered_even_from_another_team(): void
@@ -74,18 +76,22 @@ class LookupServiceScopeTest extends TestCase
         $expected = $this->ids([$this->plannedA, $this->activeA]);
 
         $this->assertSame($expected, $this->ids($this->get(route('tasks.index'))->assertOk()->viewData('sprints')));
-        $this->assertSame($expected, $this->ids($this->get(route('tasks.create'))->assertOk()->viewData('sprints')));
+        // the create page is a manager's now (a member plans nothing), so the sprint field there is asserted for a
+        // manager in TaskTeamScopeTest::test_the_create_page_lists_everything_for_the_owner_and_their_own_team_for_a_manager
 
         $task = Task::factory()->create(['team_id' => $this->a->id]);
         $this->assertSame($expected, $this->ids($this->get(route('tasks.show', $task))->assertOk()->viewData('sprints')));
     }
 
-    public function test_the_backlog_still_offers_sprints_to_managers_only(): void
+    public function test_the_backlog_offers_sprints_to_managers_inside_their_own_team(): void
     {
         $this->actingAs($this->makeUser(null, $this->a));
         $this->assertCount(0, $this->get(route('backlog.index'))->viewData('sprints'));
 
         $this->actingAs($this->makeUser('projectManager', $this->a));
+        $this->assertSame($this->ids([$this->plannedA, $this->activeA]), $this->ids($this->get(route('backlog.index'))->viewData('sprints')));
+
+        $this->actingAs($this->makeUser('admin', $this->a));
         $this->assertSame($this->ids([$this->plannedA, $this->activeA, $this->plannedB]), $this->ids($this->get(route('backlog.index'))->viewData('sprints')));
     }
 }

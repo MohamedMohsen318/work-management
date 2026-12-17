@@ -125,7 +125,7 @@ class SendWorkItemNotifications implements ShouldQueue
     public function handleSprintCompleted(SprintCompleted $event): void
     {
         $recipients = User::query()->active()
-            ->where(fn ($q) => $q->where('team_id', $event->sprint->team_id)->orWhere('role', UserRole::Admin->value))
+            ->where(fn ($q) => $q->where('team_id', $event->sprint->team_id)->orWhere('role', UserRole::Owner->value))
             ->whereKeyNot($event->actor->getKey())
             ->get();
 

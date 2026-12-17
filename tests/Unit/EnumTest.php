@@ -101,10 +101,11 @@ class EnumTest extends TestCase
     public static function roleCapabilities(): array
     {
         return [
-            'admin' => [UserRole::Admin, true, true, true],
-            'project manager' => [UserRole::ProjectManager, false, true, true],
-            'team member' => [UserRole::TeamMember, false, false, true],
-            'stakeholder' => [UserRole::Stakeholder, false, false, false],
+            'owner' => [UserRole::Owner, true, true, true],
+            'technical manager' => [UserRole::TechnicalTeamManager, false, true, true],
+            'operations manager' => [UserRole::OperationsTeamManager, false, true, true],
+            'technical member' => [UserRole::TechnicalTeamMember, false, false, true],
+            'operations member' => [UserRole::OperationsTeamMember, false, false, true],
         ];
     }
 

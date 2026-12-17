@@ -29,7 +29,7 @@ class LocaleAndPagesTest extends TestCase
 
     public function test_the_demo_visitor_switches_language_through_the_same_path_and_stays_read_only(): void
     {
-        $guest = $this->makeUser('stakeholder', attributes: ['email' => DemoGuest::email(), 'locale' => 'en']);
+        $guest = $this->makeUser('outsider', attributes: ['email' => DemoGuest::email(), 'locale' => 'en']);
 
         $this->actingAs($guest)->from(route('overview'))->post(route('locale.update', 'ar'))
             ->assertRedirect(route('overview'))
@@ -82,7 +82,8 @@ class LocaleAndPagesTest extends TestCase
 
         $this->get('/does-not-exist')->assertNotFound()->assertSeeText('Page not found');
 
-        $this->actingAs($this->makeUser('stakeholder', attributes: ['locale' => 'ar']))->get(route('tickets.create'))->assertForbidden();
+        // intake belongs to the owner and the two operations roles (paper 3.3); a technical member is the refused one
+        $this->actingAs($this->makeUser(null, attributes: ['locale' => 'ar']))->get(route('tickets.create'))->assertForbidden();
         $this->get('/does-not-exist')->assertNotFound()->assertSeeText('الصفحة غير موجودة');
     }
 

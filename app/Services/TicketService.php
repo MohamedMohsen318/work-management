@@ -142,9 +142,9 @@ class TicketService
         return is_string($name) ? $name : null;
     }
 
-    public function changeStatus(Ticket $ticket, TicketStatus $to, User $actor): Ticket
+    public function changeStatus(Ticket $ticket, TicketStatus $to, User $actor, ?int $receivingTeamId = null, ?string $note = null): Ticket
     {
-        return $this->workflow->changeStatus($ticket, $to, $actor);
+        return $this->workflow->changeStatus($ticket, $to, $actor, $receivingTeamId, $note);
     }
 
     public function resolve(Ticket $ticket, ResolutionResult $result, string $summary, User $actor): Ticket

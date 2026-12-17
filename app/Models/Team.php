@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\TeamKind;
 use Database\Factories\TeamFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +16,13 @@ class Team extends Model
     use HasFactory;
 
     /** @var list<string> */
-    protected $fillable = ['name', 'slug'];
+    protected $fillable = ['name', 'slug', 'kind', 'description'];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['kind' => TeamKind::class];
+    }
 
     /** @return HasMany<User, $this> */
     public function users(): HasMany

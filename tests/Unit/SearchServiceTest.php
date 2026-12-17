@@ -60,7 +60,7 @@ class SearchServiceTest extends TestCase
 
         $this->assertNull($this->service()->search('Finder', $this->makeUser())['users']);
         $this->assertNull($this->service()->search('Finder', $this->makeUser('projectManager'))['users']);
-        $this->assertNull($this->service()->search('Finder', $this->makeUser('stakeholder'))['users']);
+        $this->assertNull($this->service()->search('Finder', $this->makeUser('outsider'))['users']);
 
         $admin = $this->service()->search('Finder', $this->makeUser('admin'));
 

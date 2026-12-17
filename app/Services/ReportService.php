@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Ticket;
+use App\Models\User;
 use App\Services\Reports\SprintReport;
 use App\Services\Reports\TaskReport;
 use App\Services\Reports\TicketReport;
@@ -25,9 +26,12 @@ class ReportService
     ) {}
 
     /** @return array<string, mixed> */
-    public function tickets(ReportFilters $f): array
+    /**
+     * The ticket report, scoped to what the viewer may see (R-01: the scoping lives here, not in a controller).
+     */
+    public function tickets(ReportFilters $f, ?User $viewer = null): array
     {
-        return $this->tickets->build($f);
+        return $this->tickets->build($f, $viewer);
     }
 
     /** @return array<string, mixed> */
@@ -48,8 +52,8 @@ class ReportService
      *
      * @return Builder<Ticket>
      */
-    public function ticketsCreated(ReportFilters $f): Builder
+    public function ticketsCreated(ReportFilters $f, ?User $viewer = null): Builder
     {
-        return $this->tickets->created($f);
+        return $this->tickets->created($f, $viewer);
     }
 }

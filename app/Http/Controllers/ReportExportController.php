@@ -27,7 +27,7 @@ class ReportExportController extends Controller
         $this->exports->authorize();
 
         $format = ExportFormat::from($format);
-        $subject = new TicketExportSubject($tickets->query($request->toFilters()));
+        $subject = new TicketExportSubject($tickets->query($request->toFilters(), $request->user()));
 
         return $this->send($subject, $format, $request->user(), 'ticket-performance-'.now()->format('Ymd').'.'.$format->value);
     }

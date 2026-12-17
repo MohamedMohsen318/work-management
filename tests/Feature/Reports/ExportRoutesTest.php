@@ -37,7 +37,7 @@ class ExportRoutesTest extends TestCase
     {
         $owner = $this->makeUser();
 
-        foreach (['admin' => 200, 'projectManager' => 403, 'stakeholder' => 403] as $state => $status) {
+        foreach (['admin' => 200, 'projectManager' => 403, 'outsider' => 403] as $state => $status) {
             $this->actingAs($this->makeUser($state))
                 ->get(route('reports.achievement.export', [$owner, 'xlsx']))->assertStatus($status);
         }
@@ -93,10 +93,10 @@ class ExportRoutesTest extends TestCase
 
     public function test_ticket_excel_follows_the_filters_and_exports_the_description_as_text(): void
     {
-        $this->signIn('projectManager');
         $team = Team::factory()->create();
+        $this->signIn('projectManager', $team);
         Ticket::factory()->create(['team_id' => $team->id, 'description' => '<p>Payment <strong>failed</strong></p>']);
-        Ticket::factory()->create(['title' => 'Other team ticket']);
+        Ticket::factory()->create(['title' => 'Other team ticket', 'team_id' => Team::factory()->create()->id]);
 
         $response = $this->get(route('reports.tickets.export.file', ['format' => 'xlsx', 'team_id' => $team->id]));
         $response->assertOk()->assertDownload();

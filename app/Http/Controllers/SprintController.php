@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\CompleteSprintMode;
 use App\Enums\SprintStatus;
+use App\Enums\UserRole;
 use App\Http\Requests\CompleteSprintRequest;
 use App\Http\Requests\SprintFilterRequest;
 use App\Http\Requests\StoreSprintRequest;
@@ -33,7 +34,7 @@ class SprintController extends Controller
             'sprints' => $this->sprints->paginate($user, $request->filters()),
             'stats' => $this->sprints->statusCounts($user),
             'filters' => $request->filters(),
-            'teams' => $user->canManageProjects() ? $this->lookups->teams() : $this->lookups->teams()->where('id', $user->team_id)->values(),
+            'teams' => $user->role === UserRole::Owner ? $this->lookups->teams() : $this->lookups->teams()->where('id', $user->team_id)->values(),
             'statuses' => SprintStatus::cases(),
             'blocked' => $this->sprints->blockedTasks($user),
         ]);

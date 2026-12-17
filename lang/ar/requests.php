@@ -56,6 +56,9 @@ return [
     'status' => [
         'status.required' => 'اختر الحالة الجديدة.',
         'status.enum' => 'الحالة المختارة غير صالحة.',
+        'status.handoff_team_id.integer' => 'الفريق المستلم غير صالح.',
+        'status.handoff_team_id.exists' => 'الفريق المستلم غير موجود.',
+        'status.note.max' => 'الملاحظة طويلة جدًا (2000 حرف كحد أقصى).',
     ],
     'resolve' => [
         'result.required' => 'اختر نتيجة حل التذكرة.',
@@ -154,6 +157,8 @@ return [
         'category' => 'التصنيف',
         'priority' => 'الأولوية',
         'status' => 'الحالة',
+        'handoff_team_id' => 'الفريق المستلم',
+        'note' => 'الملاحظة',
         'due_date' => 'تاريخ الاستحقاق',
         'start_date' => 'تاريخ البداية',
         'end_date' => 'تاريخ النهاية',

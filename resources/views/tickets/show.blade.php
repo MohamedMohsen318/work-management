@@ -324,32 +324,54 @@
 
                         <dd>
 
-                            @if ($permissions->changeStatus)
-                                @if (! $ticket->status->isClosed())
-                                    <form method="POST" action="{{ route('tickets.status', $ticket) }}">
-                                        @csrf
-                                        @method('PATCH')
+                            @if ($permissions->changeStatus && ! $ticket->status->isClosed())
+                                {{-- A move may need the receiving team and a note (paper 4.3, 4.6), so the form submits
+                                     on a button, not on change. The server re-validates the kind of the team. --}}
+                                <form method="POST" action="{{ route('tickets.status', $ticket) }}" class="flex flex-wrap items-center gap-2">
+                                    @csrf
+                                    @method('PATCH')
 
-                                        <select
-                                            name="status"
-                                            onchange="this.form.submit()"
-                                            class="rounded-lg border px-2 py-1 text-xs font-medium bg-white"
-                                        >
-                                            <option value="{{ $ticket->status->value }}" selected>
-                                                {{ $ticket->status->label() }}
+                                    <select
+                                        name="status"
+                                        class="rounded-lg border px-2 py-1 text-xs font-medium bg-white"
+                                    >
+                                        <option value="{{ $ticket->status->value }}" selected>
+                                            {{ $ticket->status->label() }}
+                                        </option>
+
+                                        @foreach ($transitions as $next)
+                                            <option value="{{ $next->value }}">
+                                                {{ $next->label() }}
                                             </option>
+                                        @endforeach
 
-                                            @foreach ($transitions as $next)
-                                                <option value="{{ $next->value }}">
-                                                    {{ $next->label() }}
-                                                </option>
+                                    </select>
+
+                                    @if ($transitions->isNotEmpty())
+                                        <select name="handoff_team_id" class="rounded-lg border px-2 py-1 text-xs bg-white">
+                                            <option value="">{{ __('workflow.receiving_team') }}</option>
+                                            @foreach ($handoffTeams->groupBy(fn ($team) => $team->kind->value) as $kind => $group)
+                                                <optgroup label="{{ __('enums.team_kind.'.$kind) }}">
+                                                    @foreach ($group as $team)
+                                                        <option value="{{ $team->id }}" @selected((int) $ticket->team_id === (int) $team->id)>{{ $team->name }}</option>
+                                                    @endforeach
+                                                </optgroup>
                                             @endforeach
-
                                         </select>
-                                    </form>
-                                @else
-                                    <x-badge :value="$ticket->status" />
-                                @endif
+
+                                        <input
+                                            type="text"
+                                            name="note"
+                                            maxlength="2000"
+                                            placeholder="{{ __('workflow.note') }}"
+                                            class="rounded-lg border px-2 py-1 text-xs w-48"
+                                        >
+
+                                        <button type="submit" class="rounded-lg bg-brand-600 px-2 py-1 text-xs font-semibold text-white">
+                                            {{ __('ui.common.move') }}
+                                        </button>
+                                    @endif
+                                </form>
                             @else
                                 <x-badge :value="$ticket->status" />
                             @endif

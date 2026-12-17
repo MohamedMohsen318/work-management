@@ -11,9 +11,10 @@ return [
     'password' => 'Password',
 
     'roles' => [
-        'admin' => 'Admin',
-        'project_manager' => 'Project manager',
-        'team_member' => 'Team member',
-        'stakeholder' => 'Stakeholder',
+        'owner' => 'Owner',
+        'technical_team_manager' => 'Technical team manager',
+        'operations_team_manager' => 'Operations team manager',
+        'technical_team_member' => 'Technical team member',
+        'operations_team_member' => 'Operations team member',
     ],
 ];

@@ -27,7 +27,7 @@ class SendWeeklyReport implements ShouldQueue
     public function handle(WeeklySummary $weekly): void
     {
         $admins = User::query()
-            ->where('role', UserRole::Admin->value)
+            ->where('role', UserRole::Owner->value)
             ->where('is_active', true)
             ->where('notify_by_email', true)
             ->get();

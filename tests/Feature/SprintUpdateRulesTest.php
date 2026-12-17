@@ -20,7 +20,8 @@ class SprintUpdateRulesTest extends TestCase
     {
         parent::setUp();
 
-        $this->team = Team::factory()->create();
+        // the manager and the sprint have to be in the same team, or the team rule refuses every edit
+        $this->team = $this->defaultTeam();
         $this->signIn('projectManager');
     }
 

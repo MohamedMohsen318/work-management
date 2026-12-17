@@ -14,9 +14,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Team scope of tasks: a member creates, edits and assigns inside their own team only, planning into sprints and
- * moving a task to another team are for admins / project managers (whose powers must not change), and the task
- * screens only list the people and teams the viewer may use.
+ * Team scope of tasks. Phase 2 moved the first line of this: creating and editing a task is a manager's decision
+ * (TaskTeamGuard::canManage), a member completes what is assigned to them, and the owner keeps every power. Every
+ * rule below is the rule TaskTeamGuard and TaskPolicy enforce: a manager works inside their own team, the owner
+ * anywhere, a task's team never changes for anybody, and the screens list only the people and teams the viewer may
+ * use.
  */
 class TaskTeamScopeTest extends TestCase
 {
@@ -42,9 +44,9 @@ class TaskTeamScopeTest extends TestCase
 
     // ------------------------------------------------------------------ creating
 
-    public function test_a_member_creates_a_task_for_their_own_team_with_teammates(): void
+    public function test_a_manager_creates_a_task_for_their_own_team_with_teammates(): void
     {
-        $this->signIn(team: $this->team);
+        $this->signIn('projectManager', team: $this->team);
         $mate = $this->makeUser(team: $this->team);
 
         $this->post(route('tasks.store'), $this->payload($this->team, ['assignee_ids' => [$mate->id]]))->assertSessionHasNoErrors();
@@ -54,9 +56,15 @@ class TaskTeamScopeTest extends TestCase
         $this->assertSame([$mate->id], $task->assignees()->pluck('users.id')->all());
     }
 
-    public function test_a_member_cannot_create_a_task_in_a_team_they_do_not_belong_to(): void
+    public function test_a_member_cannot_create_a_task_at_all_and_a_manager_not_in_another_team(): void
     {
+        // A member plans nothing, so the member is refused before the team is even read; a manager reaches the team
+        // rule and is refused there (TaskTeamGuard::canUseTeam).
         $this->signIn(team: $this->team);
+
+        $this->post(route('tasks.store'), $this->payload($this->team))->assertForbidden();
+
+        $this->signIn('projectManager', team: $this->team);
 
         $this->post(route('tasks.store'), $this->payload($this->other))->assertForbidden();
 
@@ -74,27 +82,29 @@ class TaskTeamScopeTest extends TestCase
 
     public function test_a_missing_team_is_a_validation_error_not_a_403(): void
     {
-        $this->signIn(team: $this->team);
+        $this->signIn('projectManager', team: $this->team);
 
         $this->post(route('tasks.store'), ['title' => 'No team', 'priority' => 'low'])->assertSessionHasErrors('team_id');
     }
 
-    public function test_admins_and_project_managers_still_create_tasks_for_any_team(): void
+    public function test_the_owner_creates_a_task_for_any_team_and_a_manager_for_their_own(): void
     {
-        foreach (['admin', 'projectManager'] as $role) {
-            $this->actingAs($this->makeUser($role, $this->team));
+        $this->actingAs($this->makeUser('admin', $this->team));
 
-            $this->post(route('tasks.store'), $this->payload($this->other, ['title' => "By {$role}"]))->assertSessionHasNoErrors();
+        $this->post(route('tasks.store'), $this->payload($this->other, ['title' => 'By the owner']))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('tasks', ['title' => 'By the owner', 'team_id' => $this->other->id]);
 
-            $this->assertDatabaseHas('tasks', ['title' => "By {$role}", 'team_id' => $this->other->id]);
-        }
+        $this->actingAs($this->makeUser('projectManager', $this->team));
+
+        $this->post(route('tasks.store'), $this->payload($this->team, ['title' => 'By the manager']))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('tasks', ['title' => 'By the manager', 'team_id' => $this->team->id]);
     }
 
     // ------------------------------------------------------------------ assigning
 
-    public function test_a_member_cannot_assign_people_from_another_team(): void
+    public function test_a_manager_cannot_assign_people_from_another_team(): void
     {
-        $this->signIn(team: $this->team);
+        $this->signIn('projectManager', team: $this->team);
         $mate = $this->makeUser(team: $this->team);
         $stranger = $this->makeUser(team: $this->other);
 
@@ -105,27 +115,30 @@ class TaskTeamScopeTest extends TestCase
         $this->assertDatabaseCount('task_assignee', 0);
     }
 
-    public function test_admins_and_project_managers_can_still_assign_people_of_any_team(): void
+    public function test_the_owner_assigns_anybody_and_a_manager_only_their_own_team(): void
     {
         $stranger = $this->makeUser(team: $this->other);
 
-        foreach (['admin', 'projectManager'] as $role) {
-            $this->actingAs($this->makeUser($role, $this->team));
+        $this->actingAs($this->makeUser('admin', $this->team));
 
-            $this->post(route('tasks.store'), $this->payload($this->team, ['title' => "By {$role}", 'assignee_ids' => [$stranger->id]]))
-                ->assertSessionHasNoErrors();
+        $this->post(route('tasks.store'), $this->payload($this->team, ['title' => 'By the owner', 'assignee_ids' => [$stranger->id]]))
+            ->assertSessionHasNoErrors();
+        $this->assertTrue(Task::query()->where('title', 'By the owner')->firstOrFail()->assignees()->whereKey($stranger->id)->exists());
 
-            $this->assertTrue(Task::query()->where('title', "By {$role}")->firstOrFail()->assignees()->whereKey($stranger->id)->exists());
-        }
+        $this->actingAs($this->makeUser('projectManager', $this->team));
+
+        $this->post(route('tasks.store'), $this->payload($this->team, ['title' => 'By the manager', 'assignee_ids' => [$stranger->id]]))
+            ->assertSessionHasErrors('assignee_ids');
+        $this->assertDatabaseMissing('tasks', ['title' => 'By the manager']);
     }
 
-    public function test_a_member_cannot_add_an_outside_assignee_when_editing_but_keeps_the_ones_already_there(): void
+    public function test_a_manager_cannot_add_an_outside_assignee_when_editing_but_keeps_the_ones_already_there(): void
     {
-        $member = $this->signIn(team: $this->team);
+        $manager = $this->signIn('projectManager', team: $this->team);
         $mate = $this->makeUser(team: $this->team);
-        $already = $this->makeUser(team: $this->other); // put there by a manager earlier
+        $already = $this->makeUser(team: $this->other); // put there by the owner earlier
         $newcomer = $this->makeUser(team: $this->other);
-        $task = Task::factory()->create(['team_id' => $this->team->id, 'created_by' => $member->id]);
+        $task = Task::factory()->create(['team_id' => $this->team->id, 'created_by' => $manager->id]);
         $task->assignees()->attach($already->id);
 
         $this->put(route('tasks.update', $task), ['assignee_ids' => [$already->id, $newcomer->id]])->assertSessionHasErrors('assignee_ids');
@@ -147,26 +160,26 @@ class TaskTeamScopeTest extends TestCase
         $this->assertSame($this->team->id, $task->fresh()->team_id);
     }
 
-    public function test_sending_the_team_the_task_already_has_is_fine_for_a_member(): void
+    public function test_sending_the_team_the_task_already_has_is_fine_for_a_manager(): void
     {
-        $member = $this->signIn(team: $this->team);
-        $task = Task::factory()->create(['team_id' => $this->team->id, 'created_by' => $member->id]);
+        $manager = $this->signIn('projectManager', team: $this->team);
+        $task = Task::factory()->create(['team_id' => $this->team->id, 'created_by' => $manager->id]);
 
         $this->put(route('tasks.update', $task), ['title' => 'Renamed', 'team_id' => $this->team->id])->assertSessionHasNoErrors();
 
         $this->assertSame('Renamed', $task->fresh()->title);
     }
 
-    public function test_admins_and_project_managers_can_still_move_a_backlog_task_to_another_team(): void
+    public function test_the_owner_cannot_move_a_backlog_task_to_another_team_either(): void
     {
-        foreach (['admin', 'projectManager'] as $role) {
-            $this->actingAs($this->makeUser($role, $this->team));
-            $task = Task::factory()->create(['team_id' => $this->team->id]);
+        // Phase 2 made a task's team immutable for everybody, the owner included (TaskTeamGuard: a handoff never
+        // cascades to tasks). The old rule let an admin or a project manager move one; the refusal is the rule now.
+        $this->actingAs($this->makeUser('admin', $this->team));
+        $task = Task::factory()->create(['team_id' => $this->team->id]);
 
-            $this->put(route('tasks.update', $task), ['team_id' => $this->other->id])->assertSessionHasNoErrors();
+        $this->put(route('tasks.update', $task), ['team_id' => $this->other->id])->assertSessionHas('error');
 
-            $this->assertSame($this->other->id, $task->fresh()->team_id);
-        }
+        $this->assertSame($this->team->id, $task->fresh()->team_id);
     }
 
     // ------------------------------------------------------------------ sprints
@@ -181,9 +194,9 @@ class TaskTeamScopeTest extends TestCase
         $this->assertDatabaseCount('tasks', 0);
     }
 
-    public function test_a_member_still_creates_in_the_backlog_when_the_sprint_field_is_empty(): void
+    public function test_a_manager_creates_in_the_backlog_when_the_sprint_field_is_empty(): void
     {
-        $this->signIn(team: $this->team);
+        $this->signIn('projectManager', team: $this->team);
 
         $this->post(route('tasks.store'), $this->payload($this->team, ['sprint_id' => '']))->assertSessionHasNoErrors();
 
@@ -235,17 +248,17 @@ class TaskTeamScopeTest extends TestCase
         $this->assertSame(0, $own->assignees()->count());
     }
 
-    public function test_the_service_lets_managers_do_all_of_it(): void
+    public function test_the_service_lets_a_manager_work_inside_their_own_team(): void
     {
         $manager = $this->makeUser('projectManager', $this->team);
-        $stranger = $this->makeUser(team: $this->other);
+        $mate = $this->makeUser(team: $this->team);
         $service = app(TaskService::class);
 
-        $task = $service->create($this->payload($this->other, ['assignee_ids' => [$stranger->id]]), $manager);
-        $moved = $service->update($task, ['team_id' => $this->team->id], $manager);
+        $task = $service->create($this->payload($this->team, ['assignee_ids' => [$mate->id]]), $manager);
+        $renamed = $service->update($task, ['title' => 'Renamed by the manager'], $manager);
 
-        $this->assertSame($this->team->id, $moved->team_id);
-        $this->assertSame([$stranger->id], $moved->assignees()->pluck('users.id')->all());
+        $this->assertSame('Renamed by the manager', $renamed->title);
+        $this->assertSame([$mate->id], $renamed->assignees()->pluck('users.id')->all());
     }
 
     // ------------------------------------------------------------------ lookups
@@ -279,35 +292,49 @@ class TaskTeamScopeTest extends TestCase
         $this->assertEqualsCanonicalizing([$this->team->id, $this->other->id], $lookup->teams($member, $task)->pluck('id')->all());
     }
 
-    public function test_admin_and_project_manager_lookups_are_complete(): void
+    public function test_the_owner_lookup_is_complete_and_a_manager_sees_their_own_team(): void
     {
         $stranger = $this->makeUser(team: $this->other);
         $lookup = app(TaskLookupService::class);
 
-        foreach (['admin', 'projectManager'] as $role) {
-            $manager = $this->makeUser($role, $this->team);
+        $owner = $this->makeUser('admin', $this->team);
+        $this->assertEqualsCanonicalizing(Team::query()->pluck('id')->all(), $lookup->teams($owner)->pluck('id')->all());
+        $this->assertContains($stranger->id, $lookup->users($owner)->pluck('id')->all());
 
-            $this->assertEqualsCanonicalizing(Team::query()->pluck('id')->all(), $lookup->teams($manager)->pluck('id')->all());
-            $this->assertContains($stranger->id, $lookup->users($manager)->pluck('id')->all());
-        }
+        $manager = $this->makeUser('projectManager', $this->team);
+        $this->assertSame([$this->team->id], $lookup->teams($manager)->pluck('id')->all());
+        $this->assertNotContains($stranger->id, $lookup->users($manager)->pluck('id')->all());
     }
 
-    public function test_the_create_page_does_not_list_other_teams_or_their_people_and_hides_the_sprint_picker_from_members(): void
+    public function test_the_create_page_does_not_list_other_teams_or_their_people_and_hides_the_sprint_picker(): void
     {
-        $this->signIn(team: $this->team);
-        $stranger = $this->makeUser(team: $this->other, attributes: ['name' => 'Zed Outsider']);
+        // Sprint planning is technical work: the owner and the technical manager only (TaskTeamGuard::canPlanSprints).
+        // An operations manager plans nothing, and sees only their own team and its people.
+        $ops = Team::factory()->operations()->create();
+        $opsManager = $this->makeUser('operationsManager', $ops);
+        $stranger = $this->makeUser(team: $this->team, attributes: ['name' => 'Zed Outsider']);
 
-        $this->get(route('tasks.create'))
+        $this->actingAs($opsManager)->get(route('tasks.create'))
             ->assertOk()
             ->assertDontSeeText($stranger->name)
-            ->assertDontSeeText($this->other->name)
+            ->assertDontSeeText($this->team->name)
             ->assertDontSee('name="sprint_id"', false);
     }
 
-    public function test_the_create_page_still_lists_everything_for_managers(): void
+    public function test_the_create_page_lists_everything_for_the_owner_and_their_own_team_for_a_manager(): void
     {
-        $this->signIn('projectManager', $this->team);
         $stranger = $this->makeUser(team: $this->other, attributes: ['name' => 'Zed Outsider']);
+        $mate = $this->makeUser(team: $this->team, attributes: ['name' => 'Tamer Teammate']);
+
+        $this->signIn('projectManager', $this->team);
+
+        $this->get(route('tasks.create'))
+            ->assertOk()
+            ->assertSee($mate->name)
+            ->assertDontSee($stranger->name)
+            ->assertSee('name="sprint_id"', false);
+
+        $this->actingAs($this->makeUser('admin', $this->team));
 
         $this->get(route('tasks.create'))
             ->assertOk()
@@ -328,7 +355,7 @@ class TaskTeamScopeTest extends TestCase
 
     public function test_the_error_for_a_refused_assignee_does_not_name_anyone(): void
     {
-        $this->signIn(team: $this->team);
+        $this->signIn('projectManager', team: $this->team);
         $stranger = $this->makeUser(team: $this->other, attributes: ['name' => 'Zed Outsider']);
 
         $response = $this->from(route('tasks.create'))->post(route('tasks.store'), $this->payload($this->team, ['assignee_ids' => [$stranger->id]]));

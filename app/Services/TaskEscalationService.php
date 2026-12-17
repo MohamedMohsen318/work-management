@@ -181,16 +181,13 @@ class TaskEscalationService
     }
 
     /**
-     * Roles that manage projects (UserRole::canManageProjects()), as column values, so the query does the filtering.
+     * The two manager roles, as column values, so the query does the filtering (paper 3.1: a manager, either kind).
      * The role is an enum column, not a relation, so this is a whereIn and not a whereHas.
      *
      * @return list<string>
      */
     private function managerRoles(): array
     {
-        return array_values(array_map(
-            static fn (UserRole $role): string => $role->value,
-            array_filter(UserRole::cases(), static fn (UserRole $role): bool => $role->canManageProjects()),
-        ));
+        return [UserRole::TechnicalTeamManager->value, UserRole::OperationsTeamManager->value];
     }
 }

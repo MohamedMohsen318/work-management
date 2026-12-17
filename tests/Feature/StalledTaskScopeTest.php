@@ -52,25 +52,35 @@ class StalledTaskScopeTest extends TestCase
             ->assertDontSeeText('Other team stalled');
     }
 
-    public function test_a_project_manager_sees_the_stalled_tasks_of_every_team(): void
+    public function test_the_owner_sees_the_stalled_tasks_of_every_team(): void
     {
-        $this->actingAs($this->makeUser('projectManager'));
+        // Phase 2: the list follows the scope rule, and only the owner is outside it.
+        $this->actingAs($this->makeUser('admin', $this->team));
 
         $this->get(route('tasks.stalled.index'))
             ->assertOk()
             ->assertSeeText('Own team stalled one')
             ->assertSeeText('Own team stalled two')
             ->assertSeeText('Other team stalled');
-    }
 
-    public function test_a_client_gets_403_and_no_task_title_reaches_the_response(): void
-    {
-        $this->actingAs($this->makeUser('stakeholder', $this->team));
+        $this->actingAs($this->makeUser('projectManager', $this->team));
 
         $this->get(route('tasks.stalled.index'))
-            ->assertForbidden()
-            ->assertDontSeeText('Own team stalled one')
-            ->assertDontSeeText('Own team stalled two')
+            ->assertOk()
+            ->assertSeeText('Own team stalled one')
+            ->assertSeeText('Own team stalled two')
+            ->assertDontSeeText('Other team stalled');
+    }
+
+    public function test_an_operations_member_reads_the_list_inside_their_own_team_only(): void
+    {
+        // The read-only client role is gone; an operations member of the team reads the list like any staff member and
+        // sees nothing from another team.
+        $this->actingAs($this->makeUser('outsider', $this->team));
+
+        $this->get(route('tasks.stalled.index'))
+            ->assertOk()
+            ->assertSeeText('Own team stalled one')
             ->assertDontSeeText('Other team stalled');
     }
 

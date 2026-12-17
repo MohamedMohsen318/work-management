@@ -16,7 +16,7 @@ class UserManagementTest extends TestCase
 
     public function test_only_admins_can_open_the_users_page(): void
     {
-        foreach ([null, 'projectManager', 'stakeholder'] as $state) {
+        foreach ([null, 'projectManager', 'outsider'] as $state) {
             $this->actingAs($this->makeUser($state))->get(route('users.index'))->assertForbidden();
         }
 
@@ -28,9 +28,9 @@ class UserManagementTest extends TestCase
         $admin = $this->signIn('admin');
         $target = $this->makeUser();
 
-        $this->patch(route('users.update', $target), ['role' => 'project_manager', 'team_id' => $target->team_id, 'is_active' => '1'])->assertSessionHasNoErrors();
+        $this->patch(route('users.update', $target), ['role' => 'technical_team_manager', 'team_id' => $target->team_id, 'is_active' => '1'])->assertSessionHasNoErrors();
 
-        $this->assertSame(UserRole::ProjectManager, $target->fresh()->role);
+        $this->assertSame(UserRole::TechnicalTeamManager, $target->fresh()->role);
         $this->assertDatabaseHas('activity_logs', ['subject_id' => $target->id, 'subject_type' => 'user', 'event' => 'role_changed', 'causer_id' => $admin->id]);
     }
 
@@ -38,8 +38,8 @@ class UserManagementTest extends TestCase
     {
         $admin = $this->signIn('admin');
 
-        $this->patch(route('users.update', $admin), ['role' => 'stakeholder'])->assertForbidden();
-        $this->assertSame(UserRole::Admin, $admin->fresh()->role);
+        $this->patch(route('users.update', $admin), ['role' => 'operations_team_member'])->assertForbidden();
+        $this->assertSame(UserRole::Owner, $admin->fresh()->role);
     }
 
     public function test_the_last_active_admin_can_never_be_demoted_or_deactivated(): void
@@ -47,15 +47,15 @@ class UserManagementTest extends TestCase
         $this->signIn('admin');
         $lastOther = $this->makeUser('admin');
         // make the signed-in admin the only *other* admin: deactivate nobody; now try to demote the only remaining one
-        User::query()->whereKeyNot($lastOther->id)->where('role', 'admin')->update(['is_active' => false]);
+        User::query()->whereKeyNot($lastOther->id)->where('role', 'owner')->update(['is_active' => false]);
 
         $this->actingAs($this->makeUser('admin', attributes: ['is_active' => true]));
-        User::query()->where('role', 'admin')->whereKeyNot($lastOther->id)->update(['is_active' => false]);
+        User::query()->where('role', 'owner')->whereKeyNot($lastOther->id)->update(['is_active' => false]);
 
-        $this->patch(route('users.update', $lastOther), ['role' => 'team_member', 'is_active' => '1'])->assertSessionHas('error');
-        $this->assertSame(UserRole::Admin, $lastOther->fresh()->role);
+        $this->patch(route('users.update', $lastOther), ['role' => 'technical_team_member', 'is_active' => '1'])->assertSessionHas('error');
+        $this->assertSame(UserRole::Owner, $lastOther->fresh()->role);
 
-        $this->patch(route('users.update', $lastOther), ['role' => 'admin', 'is_active' => '0'])->assertSessionHas('error');
+        $this->patch(route('users.update', $lastOther), ['role' => 'owner', 'is_active' => '0'])->assertSessionHas('error');
         $this->assertTrue($lastOther->fresh()->is_active);
     }
 
@@ -64,7 +64,7 @@ class UserManagementTest extends TestCase
         $this->signIn('admin');
         $target = $this->makeUser();
 
-        $this->patch(route('users.update', $target), ['role' => 'team_member', 'is_active' => '0'])->assertSessionHasNoErrors();
+        $this->patch(route('users.update', $target), ['role' => 'technical_team_member', 'is_active' => '0'])->assertSessionHasNoErrors();
 
         $this->actingAs($target->fresh())->get(route('overview'))->assertRedirect(route('login'));
     }

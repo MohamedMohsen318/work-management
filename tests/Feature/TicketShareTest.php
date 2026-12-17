@@ -49,9 +49,12 @@ class TicketShareTest extends TestCase
 
     public function test_an_assignee_can_share_and_stop_sharing(): void
     {
-        $user = $this->signIn();
-        $ticket = Ticket::factory()->create();
+        // sharing is the owner's, the operations manager's, or the assigned operations member's (paper 4.9)
+        $team = Team::factory()->operations()->create();
+        $user = $this->makeUser('operationsMember', $team);
+        $ticket = Ticket::factory()->create(['team_id' => $team->id]);
         $ticket->assignees()->attach($user->id);
+        $this->actingAs($user);
 
         $this->post(route('tickets.share', $ticket))->assertSessionHasNoErrors();
         $this->assertNotNull($ticket->refresh()->share_token);
@@ -67,7 +70,7 @@ class TicketShareTest extends TestCase
         $creator = $this->signIn();
         $ticket->forceFill(['created_by' => $creator->id])->saveQuietly();
 
-        $client = $this->makeUser('stakeholder');
+        $client = $this->makeUser('outsider');
         $ticket->followers()->attach($client->id); // a client reaches only the tickets they follow (T-02)
 
         // The project manager is no longer in this list: T-03 lets them share (TicketVisibilityTest).

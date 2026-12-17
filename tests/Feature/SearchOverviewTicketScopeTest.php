@@ -16,12 +16,10 @@ use ReflectionMethod;
 use Tests\TestCase;
 
 /**
- * Search and the dashboard read tickets through Ticket::visibleTo(viewer):
- * a member does not see another team's tickets, a client sees only the tickets they follow,
- * and a project manager or an admin still sees everything.
+ * Search and the dashboard read tickets through Ticket::visibleTo(viewer): a member does not see another team's
+ * tickets, somebody who follows a ticket sees that one ticket, and the owner sees everything.
  *
- * The client sits in team A on purpose: being in a team must not be what shows a client a ticket.
- * Every ticket is created by the manager, so no factory-made stranger changes the workload card.
+ * Every ticket is created by the owner, so no factory-made stranger changes the workload card.
  */
 class SearchOverviewTicketScopeTest extends TestCase
 {
@@ -33,9 +31,11 @@ class SearchOverviewTicketScopeTest extends TestCase
 
     private User $member;
 
-    private User $manager;
+    private User $owner;
 
-    private User $client;
+    private User $stranger;
+
+    private Team $c;
 
     protected function setUp(): void
     {
@@ -43,15 +43,19 @@ class SearchOverviewTicketScopeTest extends TestCase
 
         $this->a = Team::factory()->create();
         $this->b = Team::factory()->create();
+        $this->c = Team::factory()->create();
         $this->member = $this->makeUser(null, $this->a);
-        $this->manager = $this->makeUser('projectManager', $this->a);
-        $this->client = $this->makeUser('stakeholder', $this->a);
+        // Phase 2: the owner is the one viewer outside the scope rule; a manager sees their own team like everybody
+        // else. The read-only client is gone, so the person who sees nothing is a member of a team with no tickets in
+        // this scenario, and the person who sees one ticket is that outsider following it (decision Q-3).
+        $this->owner = $this->makeUser('admin', $this->a);
+        $this->stranger = $this->makeUser(null, $this->c);
     }
 
     /** @param array<string, mixed> $attributes */
     private function ticket(Team $team, array $attributes = []): Ticket
     {
-        return Ticket::factory()->create($attributes + ['team_id' => $team->id, 'created_by' => $this->manager->id]);
+        return Ticket::factory()->create($attributes + ['team_id' => $team->id, 'created_by' => $this->owner->id]);
     }
 
     /** @return array<string, mixed> */
@@ -97,14 +101,14 @@ class SearchOverviewTicketScopeTest extends TestCase
         $followed = $this->ticket($this->a, ['title' => 'Harborlight followed request']);
         $this->ticket($this->a, ['title' => 'Harborlight same team request']);
         $this->ticket($this->b, ['title' => 'Harborlight other team request']);
-        $followed->followers()->attach($this->client->id);
+        $followed->followers()->attach($this->stranger->id);
 
-        $result = $this->search('Harborlight', $this->client);
+        $result = $this->search('Harborlight', $this->stranger);
 
         $this->assertSame(1, $result['tickets']['total']);
         $this->assertSame([$followed->id], $result['tickets']['items']->pluck('id')->all());
 
-        $this->actingAs($this->client)->get(route('search', ['q' => 'Harborlight']))->assertOk()
+        $this->actingAs($this->stranger)->get(route('search', ['q' => 'Harborlight']))->assertOk()
             ->assertSee('Harborlight followed request')
             ->assertDontSee('Harborlight same team request')
             ->assertDontSee('Harborlight other team request');
@@ -114,7 +118,7 @@ class SearchOverviewTicketScopeTest extends TestCase
     {
         $this->ticket($this->a, ['title' => 'Lanternword in the client team']);
 
-        $this->assertSame(0, $this->search('Lanternword', $this->client)['tickets']['total']);
+        $this->assertSame(0, $this->search('Lanternword', $this->stranger)['tickets']['total']);
     }
 
     public function test_a_project_manager_and_an_admin_still_find_tickets_of_every_team(): void
@@ -123,11 +127,11 @@ class SearchOverviewTicketScopeTest extends TestCase
         $this->ticket($this->b, ['title' => 'Crestword in team b']);
         $admin = $this->makeUser('admin', $this->b);
 
-        foreach ([$this->manager, $admin] as $viewer) {
+        foreach ([$this->owner, $admin] as $viewer) {
             $this->assertSame(2, $this->search('Crestword', $viewer)['tickets']['total']);
         }
 
-        $this->actingAs($this->manager)->get(route('search', ['q' => 'Crestword']))->assertOk()
+        $this->actingAs($this->owner)->get(route('search', ['q' => 'Crestword']))->assertOk()
             ->assertSee('Crestword in team a')->assertSee('Crestword in team b');
     }
 
@@ -150,14 +154,14 @@ class SearchOverviewTicketScopeTest extends TestCase
         $this->assertSame(1, $stats($this->member)['overdue']['value']);
 
         // Project manager: everything (5 open, 2 overdue).
-        $this->assertSame(5, $stats($this->manager)['open_tickets']['value']);
-        $this->assertSame(2, $stats($this->manager)['overdue']['value']);
+        $this->assertSame(5, $stats($this->owner)['open_tickets']['value']);
+        $this->assertSame(2, $stats($this->owner)['overdue']['value']);
 
         // Client: nothing until they follow a ticket, then only that ticket.
-        $this->assertSame(0, $stats($this->client)['open_tickets']['value']);
-        $followed->followers()->attach($this->client->id);
-        $this->assertSame(1, $stats($this->client)['open_tickets']['value']);
-        $this->assertSame(0, $stats($this->client)['overdue']['value']);
+        $this->assertSame(0, $stats($this->stranger)['open_tickets']['value']);
+        $followed->followers()->attach($this->stranger->id);
+        $this->assertSame(1, $stats($this->stranger)['open_tickets']['value']);
+        $this->assertSame(0, $stats($this->stranger)['overdue']['value']);
     }
 
     public function test_the_week_ago_baselines_use_the_same_scope(): void
@@ -168,12 +172,12 @@ class SearchOverviewTicketScopeTest extends TestCase
         $this->ticket($this->b, $old);
 
         $this->assertSame(1, $this->privately('openTicketsAt', $moment, $this->member));
-        $this->assertSame(2, $this->privately('openTicketsAt', $moment, $this->manager));
-        $this->assertSame(0, $this->privately('openTicketsAt', $moment, $this->client));
+        $this->assertSame(2, $this->privately('openTicketsAt', $moment, $this->owner));
+        $this->assertSame(0, $this->privately('openTicketsAt', $moment, $this->stranger));
 
         $this->assertSame(1, $this->privately('overdueAt', $moment, $this->member));
-        $this->assertSame(2, $this->privately('overdueAt', $moment, $this->manager));
-        $this->assertSame(0, $this->privately('overdueAt', $moment, $this->client));
+        $this->assertSame(2, $this->privately('overdueAt', $moment, $this->owner));
+        $this->assertSame(0, $this->privately('overdueAt', $moment, $this->stranger));
     }
 
     public function test_the_needs_attention_ticket_tab_lists_only_visible_tickets(): void
@@ -185,8 +189,8 @@ class SearchOverviewTicketScopeTest extends TestCase
 
         $this->assertSame(1, $tickets($this->member)['total']);
         $this->assertSame(1, $tickets($this->member)['items']->count());
-        $this->assertSame(2, $tickets($this->manager)['total']);
-        $this->assertSame(0, $tickets($this->client)['total']);
+        $this->assertSame(2, $tickets($this->owner)['total']);
+        $this->assertSame(0, $tickets($this->stranger)['total']);
     }
 
     public function test_the_workload_card_counts_only_the_tickets_the_viewer_may_see(): void
@@ -202,7 +206,7 @@ class SearchOverviewTicketScopeTest extends TestCase
         $this->assertNotContains($other->id, $this->summary($this->member)['workload']->pluck('id')->all());
         $this->assertSame(0, $this->summary($this->member)['workload']->firstWhere('id', $this->member->id)?->tickets_count);
 
-        $this->assertSame(1, $row($this->manager)->tickets_count);
-        $this->assertSame(1, $row($this->manager)->followed_count);
+        $this->assertSame(1, $row($this->owner)->tickets_count);
+        $this->assertSame(1, $row($this->owner)->followed_count);
     }
 }

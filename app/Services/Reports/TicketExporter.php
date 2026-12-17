@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports;
 
 use App\Models\Ticket;
+use App\Models\User;
 use App\Support\ReportFilters;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -19,8 +20,8 @@ final class TicketExporter
      *
      * @return Builder<Ticket>
      */
-    public function query(ReportFilters $f): Builder
+    public function query(ReportFilters $f, ?User $viewer = null): Builder
     {
-        return $this->report->created($f)->with(['team', 'assignees', 'company'])->orderBy('id');
+        return $this->report->created($f, $viewer)->with(['team', 'assignees', 'company'])->orderBy('id');
     }
 }

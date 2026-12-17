@@ -6,28 +6,60 @@ namespace App\Services;
 
 use App\Enums\ActivityEvent;
 use App\Enums\ResolutionResult;
+use App\Enums\TaskStatus;
+use App\Enums\TeamKind;
 use App\Enums\TicketStatus;
+use App\Enums\UserRole;
+use App\Enums\WorkflowOwner;
 use App\Events\UserAssigned;
 use App\Events\WorkItemStatusChanged;
+use App\Exceptions\HandoffNoteRequiredException;
+use App\Exceptions\HandoffWithOpenTasksException;
 use App\Exceptions\InvalidStatusTransitionException;
+use App\Exceptions\ReturnWithActiveTasksException;
+use App\Exceptions\TeamKindMismatchException;
+use App\Models\ActivityLog;
+use App\Models\Task;
+use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\TicketStatusHistory;
 use App\Models\User;
+use App\Support\TeamKinds;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
-/** Status moves, resolving and archiving: each in one transaction, on a locked row, with history and audit trail. */
+/**
+ * Status moves, resolving and archiving: each in one transaction, on a locked row, with history and audit trail.
+ *
+ * The whole machine is paper 4.1 to 4.3. This service owns the order of the six refusals in 4.3 and nothing else:
+ * which target a status allows is TicketStatus::allowedTransitions(), which role may make the move is
+ * TicketStatus::transitionsFor(), and who may attempt a status change at all is TicketPolicy::updateStatus().
+ *
+ * Every move also carries the team: a status with a holding team kind is held by a team of that kind (4.1), so the
+ * transition and the team write are one write, and a ticket can never sit in a status whose team kind disagrees.
+ */
 class TicketWorkflowService
 {
     public function __construct(
         private readonly ActivityLogService $activity,
         private readonly TicketPublicationService $publication,
+        private readonly TicketPeopleService $people,
     ) {}
 
-    public function changeStatus(Ticket $ticket, TicketStatus $to, User $actor): Ticket
-    {
-        return DB::transaction(function () use ($ticket, $to, $actor): Ticket {
+    /**
+     * @param  ?int  $receivingTeamId  the team named on the handoff / return form; required when the target status is
+     *                                 held by a team of the other kind, ignored when the ticket keeps its team
+     * @param  ?string  $note  the handoff comment (to technical) or the reason (back to operations)
+     */
+    public function changeStatus(
+        Ticket $ticket,
+        TicketStatus $to,
+        User $actor,
+        ?int $receivingTeamId = null,
+        ?string $note = null,
+    ): Ticket {
+        return DB::transaction(function () use ($ticket, $to, $actor, $receivingTeamId, $note): Ticket {
             $locked = Ticket::query()->lockForUpdate()->findOrFail($ticket->getKey());
             $from = $locked->status;
 
@@ -35,10 +67,19 @@ class TicketWorkflowService
                 return $locked;
             }
 
-            $this->guard($locked, $to);
-            $this->move($locked, $from, $to);
+            $holding = $this->holdingKind($locked);
+            $this->guard($locked, $from, $to, $actor, $holding, $receivingTeamId, $note);
+            $targetTeam = $this->receivingTeam($to, $receivingTeamId, $holding, $locked);
+            $this->assertTaskRules($locked, $from, $to);
+
+            $before = [
+                'owner' => $from->owner(),
+                'team_id' => (int) $locked->team_id,
+            ];
+
+            $this->move($locked, $from, $to, $targetTeam);
             $this->recordHistory($locked, $from, $to, $actor);
-            $this->announce($locked, $from, $to, $actor);
+            $this->announce($locked, $from, $to, $actor, $before, $note);
 
             return $locked;
         });
@@ -49,6 +90,13 @@ class TicketWorkflowService
         return DB::transaction(function () use ($ticket, $result, $summary, $actor): Ticket {
             $locked = Ticket::query()->lockForUpdate()->findOrFail($ticket->getKey());
             $from = $locked->status;
+
+            // Resolving is a row of the same table (paper 4.2), so the role rule is the same one.
+            if (! TicketStatus::canTransition($actor->role, $from, TicketStatus::Resolved, $this->holdingKind($locked))) {
+                throw new InvalidStatusTransitionException($from, TicketStatus::Resolved, __('workflow.transition_forbidden_for_role', [
+                    'from' => $from->label(), 'to' => TicketStatus::Resolved->label(),
+                ]));
+            }
 
             $locked->resolve($result, $summary, $actor);
 
@@ -72,26 +120,151 @@ class TicketWorkflowService
             'ticket_id' => $ticket->getKey(),
             'from_status' => $from,
             'to_status' => $to,
-            'owner' => $to->workflowOwner(),
+            'owner' => $to->owner(),
             'changed_by' => $actor->getKey(),
             'created_at' => now(),
         ]);
     }
 
-    /** Refuses an illegal move, and a draft that is not complete enough to go live. */
-    private function guard(Ticket $ticket, TicketStatus $to): void
-    {
-        if (! $ticket->status->canTransitionTo($to)) {
-            throw new InvalidStatusTransitionException($ticket->status, $to);
+    /**
+     * The six refusals of paper 4.3, in order, each with its own message so no two read alike.
+     */
+    private function guard(
+        Ticket $ticket,
+        TicketStatus $from,
+        TicketStatus $to,
+        User $actor,
+        ?TeamKind $holding,
+        ?int $receivingTeamId,
+        ?string $note,
+    ): void {
+        // 1. The machine refuses it for everyone, the owner included.
+        if (! $from->canTransitionTo($to)) {
+            throw new InvalidStatusTransitionException($from, $to);
         }
 
-        if ($ticket->status->isDraft()) {
+        // A draft belongs to its creator, and that is the whole rule for row 1 of 4.2: the role map cannot express
+        // authorship, so the authorship check replaces it here (4.3, step 6).
+        if ($from->isDraft()) {
+            if ((int) $ticket->created_by !== (int) $actor->getKey()) {
+                throw new InvalidStatusTransitionException($from, $to, __('workflow.draft_not_creator'));
+            }
+
             $this->publication->assertReadyToPublish($ticket, $to);
+
+            return;
+        }
+
+        // 2. The move is legal but this role may not make it.
+        if (! TicketStatus::canTransition($actor->role, $from, $to, $holding)) {
+            throw new InvalidStatusTransitionException($from, $to, __('workflow.transition_forbidden_for_role', [
+                'from' => $from->label(), 'to' => $to->label(),
+            ]));
+        }
+
+        // 3. The target status has a holding kind, and the team that would hold it must have that kind.
+        $required = $to->holdingKind();
+
+        if ($required !== null) {
+            $named = $receivingTeamId === null ? null : Team::query()->find($receivingTeamId);
+
+            if ($receivingTeamId !== null && $named === null) {
+                throw new TeamKindMismatchException($required->value);
+            }
+
+            if ($named !== null && TeamKinds::ofTeam($named) !== $required) {
+                throw new TeamKindMismatchException($required->value, $named->name);
+            }
+
+            if ($named === null && $holding !== $required) {
+                // No team named and the ticket's own team is of the other kind: the form must name the receiving team.
+                throw new TeamKindMismatchException($required->value);
+            }
+        }
+
+        // 3b. Resolving is its own action: it carries the result and the summary, so a plain status change never
+        // lands there (the legacy rule this suite has always asserted, kept after the workflow rewrite).
+        if ($to === TicketStatus::Resolved) {
+            throw new InvalidStatusTransitionException($from, $to, __('workflow.resolve_needs_the_action'));
+        }
+
+        // 4. A handoff needs its comment, a return needs its reason.
+        $direction = $this->noteDirection($from, $to);
+
+        if ($direction !== null && trim((string) $note) === '') {
+            throw new HandoffNoteRequiredException($direction);
+        }
+
+        // 5. The closure guard belongs to phase 6 (paper 4.8.6); this phase leaves the place for it explicit.
+
+    }
+
+    /**
+     * The team the ticket is held by after the move: unchanged for a status with no holding kind and for a move that
+     * stays inside the same kind; the team named on the form when the kind changes.
+     */
+    private function receivingTeam(TicketStatus $to, ?int $receivingTeamId, ?TeamKind $holding, Ticket $ticket): ?int
+    {
+        $required = $to->holdingKind();
+
+        if ($required === null) {
+            return null;
+        }
+
+        if ($receivingTeamId !== null) {
+            return (int) $receivingTeamId;
+        }
+
+        return $holding === $required ? (int) $ticket->team_id : null;
+    }
+
+    /**
+     * Paper 4.7: operations may not hand over with open tasks; technical may return only with blocked tasks.
+     */
+    private function assertTaskRules(Ticket $ticket, TicketStatus $from, TicketStatus $to): void
+    {
+        $fromKind = $from->holdingKind();
+        $toKind = $to->holdingKind();
+
+        if ($toKind === TeamKind::Technical && $fromKind === TeamKind::Operations) {
+            $open = $this->openTasks($ticket, TaskStatus::countsAsOpen());
+
+            if ($open !== []) {
+                throw new HandoffWithOpenTasksException($open);
+            }
+        }
+
+        if ($to === TicketStatus::WaitingForOperations && $fromKind === TeamKind::Technical) {
+            $active = $this->openTasks($ticket, array_values(array_filter(
+                TaskStatus::countsAsOpen(),
+                static fn (TaskStatus $status): bool => $status !== TaskStatus::Blocked,
+            )));
+
+            if ($active !== []) {
+                throw new ReturnWithActiveTasksException($active);
+            }
         }
     }
 
+    /**
+     * The ticket's own tasks that are still open, optionally narrowed to a set of statuses.
+     *
+     * @param  list<TaskStatus>  $statuses
+     * @return list<string>
+     */
+    private function openTasks(Ticket $ticket, array $statuses): array
+    {
+        return Task::query()
+            ->where('ticket_id', $ticket->getKey())
+            ->whereIn('status', TaskStatus::valuesOf($statuses))
+            ->orderBy('id')
+            ->pluck('reference')
+            ->map(static fn ($reference): string => (string) $reference)
+            ->all();
+    }
+
     /** The write itself. Re-opening (and restoring from the archive) wipes the resolution; archiving keeps it. */
-    private function move(Ticket $ticket, TicketStatus $from, TicketStatus $to): void
+    private function move(Ticket $ticket, TicketStatus $from, TicketStatus $to, ?int $teamId): void
     {
         match (true) {
             $from->isDraft() => $ticket->publish(),
@@ -99,12 +272,36 @@ class TicketWorkflowService
             $to->isArchived() => $ticket->archive(),
             default => $ticket->transitionTo($to, clearResolution: $this->reopens($from, $to)),
         };
+
+        if ($teamId !== null && (int) $ticket->team_id !== $teamId) {
+            $ticket->forceFill(['team_id' => $teamId])->save();
+        }
     }
 
-    private function announce(Ticket $ticket, TicketStatus $from, TicketStatus $to, User $actor): void
+    /**
+     * One status_changed row (with both owners, both teams, the note and the pickup when this move is the pickup),
+     * the assignee set and the notification (paper 4.5). The team change rides on the same row: paper 4.5 also asks
+     * for a separate team_changed row, and that event name has no label home until phase 4 rebuilds the activity
+     * inventory, so the two team ids are recorded here instead of inventing an event without a translation.
+     *
+     * @param  array{owner: ?WorkflowOwner, team_id: ?int}  $before
+     */
+    private function announce(Ticket $ticket, TicketStatus $from, TicketStatus $to, User $actor, array $before, ?string $note): void
     {
+        $after = ['owner' => $to->owner(), 'team_id' => (int) $ticket->team_id];
+        $people = $this->movePeople($ticket, $to->holdingKind(), $actor);
+
         $this->activity->log($ticket, $this->reopens($from, $to) ? ActivityEvent::Reopened : ActivityEvent::StatusChanged, [
-            'from' => $from->value, 'to' => $to->value,
+            'from' => $from->value,
+            'to' => $to->value,
+            'from_owner' => $before['owner']?->value,
+            'to_owner' => $after['owner']?->value,
+            'from_team_id' => $before['team_id'],
+            'to_team_id' => $after['team_id'],
+            'picked_up_by' => $to === TicketStatus::InProgress ? (int) $actor->getKey() : null,
+            'note' => $note === null ? null : Str::limit($note, 200),
+            'demoted' => $people['demoted'],
+            'promoted' => $people['promoted'],
         ], causer: $actor);
 
         if ($from->isDraft()) { // publishing is not a status change: the people on the ticket hear they were assigned
@@ -114,9 +311,103 @@ class TicketWorkflowService
         }
     }
 
+    /**
+     * Paper 4.6, answer 2: an assignee belongs to the team that holds the ticket. On a handoff the leaving team's
+     * assignees become followers (they keep read access), and on the return they are promoted back in the same
+     * transaction, from the list this service recorded when it demoted them.
+     *
+     * @return array{demoted: list<int>, promoted: list<int>}
+     */
+    private function movePeople(Ticket $ticket, ?TeamKind $kind, User $actor): array
+    {
+        if ($kind === null) {
+            return ['demoted' => [], 'promoted' => []];
+        }
+
+        $assignees = $ticket->assignees()->get();
+        $followers = $ticket->followers()->get();
+
+        $demote = $assignees
+            ->filter(fn (User $person): bool => $person->role !== UserRole::Owner && TeamKinds::ofUser($person) !== $kind)
+            ->pluck('id')->map(static fn ($id): int => (int) $id)->values()->all();
+
+        $wasDemoted = $this->lastDemoted($ticket);
+
+        $promote = $followers
+            ->filter(fn (User $person): bool => in_array((int) $person->getKey(), $wasDemoted, true)
+                && $person->is_active
+                && TeamKinds::ofUser($person) === $kind)
+            ->pluck('id')->map(static fn ($id): int => (int) $id)->values()->all();
+
+        if ($demote === [] && $promote === []) {
+            return ['demoted' => [], 'promoted' => []];
+        }
+
+        $assigneeIds = $assignees->pluck('id')->map(static fn ($id): int => (int) $id)->values()->all();
+        $newAssignees = array_values(array_unique([...array_diff($assigneeIds, $demote), ...$promote]));
+
+        $followerIds = $followers->pluck('id')->map(static fn ($id): int => (int) $id)->values()->all();
+        $newFollowers = array_values(array_unique([...array_diff($followerIds, $promote), ...$demote]));
+
+        $this->people->syncAssignees($ticket, $newAssignees, $actor);
+        $this->people->syncFollowers($ticket, $newFollowers, $actor, log: false);
+
+        return ['demoted' => $demote, 'promoted' => $promote];
+    }
+
+    /**
+     * The people the handoff demoted, so the return can promote exactly them. The newest row that demoted somebody is
+     * the one that matters: the pickup and every move inside one team write rows with an empty list, and those must
+     * not erase the record of who was set aside.
+     *
+     * @return list<int>
+     */
+    private function lastDemoted(Ticket $ticket): array
+    {
+        $rows = ActivityLog::query()
+            ->where('subject_type', $ticket->getMorphClass())
+            ->where('subject_id', $ticket->getKey())
+            ->where('event', ActivityEvent::StatusChanged->value)
+            ->latest('id')
+            ->limit(50)
+            ->get();
+
+        foreach ($rows as $row) {
+            $demoted = $row->properties['demoted'] ?? [];
+
+            if (is_array($demoted) && $demoted !== []) {
+                return array_values(array_map('intval', $demoted));
+            }
+        }
+
+        return [];
+    }
+
     private function reopens(TicketStatus $from, TicketStatus $to): bool
     {
         return $from === TicketStatus::Resolved && $to !== TicketStatus::Archived;
+    }
+
+    /** Which note a move needs, or null when it needs none. */
+    private function noteDirection(TicketStatus $from, TicketStatus $to): ?string
+    {
+        $fromKind = $from->holdingKind();
+        $toKind = $to->holdingKind();
+
+        if ($toKind === TeamKind::Technical && $fromKind !== TeamKind::Technical) {
+            return 'handoff';
+        }
+
+        if ($toKind === TeamKind::Operations && $fromKind === TeamKind::Technical) {
+            return 'return';
+        }
+
+        return null;
+    }
+
+    private function holdingKind(Ticket $ticket): ?TeamKind
+    {
+        return TeamKinds::ofTicket($ticket);
     }
 
     /**

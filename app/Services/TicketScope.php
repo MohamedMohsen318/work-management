@@ -7,24 +7,23 @@ namespace App\Services;
 use App\Enums\UserRole;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Support\TeamKinds;
 use Illuminate\Support\Collection;
 
 /**
  * The one place that answers "which team, which assignees and which followers may THIS person put on a ticket".
- * Admins and project managers (canManageProjects, the existing permission) are not limited to a team; everyone
- * else works inside their own team, plus the team the ticket already belongs to. Nothing here grants a new power.
+ *
+ * The owner is not limited by a team. A manager and a member both work inside their own team, plus the team the
+ * ticket already belongs to, so editing another field never silently drops somebody. Nothing here grants a power:
+ * TicketPolicy decides whether the person may assign at all, this class decides who may be chosen (paper 3.2, 4.6).
  */
 class TicketScope
 {
     /** May $actor put this ticket in $teamId? Keeping the ticket's current team is always fine. */
     public function mayUseTeam(User $actor, int $teamId, ?Ticket $ticket = null): bool
     {
-        if ($actor->canManageProjects()) {
+        if ($actor->role === UserRole::Owner) {
             return true;
-        }
-
-        if (! $actor->role->canWork()) {
-            return false;
         }
 
         return ($actor->team_id !== null && (int) $actor->team_id === $teamId)
@@ -32,16 +31,28 @@ class TicketScope
     }
 
     /**
-     * An assignee is a working (non client) member of the ticket's team. A person who already holds the ticket keeps
-     * it only while the team does not change, so editing other fields never silently drops them.
+     * An assignee is an active person of the ticket's team, and the team's kind must agree with the ticket's holding
+     * kind (paper 4.6, answer 2). The owner may be put on any ticket. A person who already holds the ticket keeps it
+     * only while the team does not change, so editing other fields never silently drops them.
      */
-    public function mayAssign(User $candidate, int $teamId, ?Ticket $ticket = null): bool
+    public function mayAssign(User $actor, User $candidate, int $teamId, ?Ticket $ticket = null): bool
     {
-        if (! $candidate->role->canWork()) {
+        if ($candidate->role === UserRole::Owner) {
+            return $actor->role === UserRole::Owner;
+        }
+
+        if (! $candidate->is_active) {
             return false;
         }
 
-        if ($candidate->team_id !== null && (int) $candidate->team_id === $teamId && $candidate->is_active) {
+        $fits = (int) $candidate->team_id === $teamId;
+        $kind = $ticket !== null ? TeamKinds::ofTicket($ticket) : null;
+
+        if ($fits && $kind !== null && TeamKinds::ofUser($candidate) !== $kind) {
+            $fits = false;
+        }
+
+        if ($fits) {
             return true;
         }
 
@@ -49,8 +60,8 @@ class TicketScope
     }
 
     /**
-     * A follower is an active account (staff or client) of the actor's team or of the ticket's team. Managers may add
-     * any active account. Someone who already follows the ticket stays, whatever team or state they are in now.
+     * A follower is an active account of the actor's team or of the ticket's team. The owner may add anybody. Someone
+     * who already follows the ticket stays, whatever team or state they are in now.
      */
     public function mayFollow(User $actor, User $candidate, int $teamId, ?Ticket $ticket = null): bool
     {
@@ -58,11 +69,11 @@ class TicketScope
             return true;
         }
 
-        if (! $candidate->is_active || ! $actor->role->canWork()) {
+        if (! $candidate->is_active) {
             return false;
         }
 
-        if ($actor->canManageProjects()) {
+        if ($actor->role === UserRole::Owner) {
             return true;
         }
 
@@ -74,7 +85,7 @@ class TicketScope
     public function misfits(Ticket $ticket, int $teamId): Collection
     {
         return $ticket->assignees()->get()->reject(
-            fn (User $u): bool => $u->role !== UserRole::Stakeholder && (int) $u->team_id === $teamId,
+            fn (User $u): bool => $u->role === UserRole::Owner || (int) $u->team_id === $teamId,
         )->values();
     }
 

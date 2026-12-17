@@ -27,14 +27,15 @@ class ActivityLogPageTest extends TestCase
         return $this->get(route('activity.index', $filters))->assertOk()->viewData('logs')->getCollection()->pluck('id')->all();
     }
 
-    public function test_only_admins_can_open_the_log(): void
+    /**
+     * The log is no longer an owner-only page (UserPolicy::viewActivityLog: every role reads it). It used to assert
+     * that a manager and a member were refused; the replacement is that all five roles open it.
+     */
+    public function test_every_role_can_open_the_log(): void
     {
-        $this->signIn('admin');
-        $this->get(route('activity.index'))->assertOk();
-
-        foreach (['projectManager', 'stakeholder', null] as $state) {
+        foreach (['admin', 'projectManager', 'outsider', null] as $state) {
             $this->signIn($state);
-            $this->get(route('activity.index'))->assertForbidden();
+            $this->get(route('activity.index'))->assertOk();
         }
     }
 

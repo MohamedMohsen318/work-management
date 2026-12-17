@@ -157,7 +157,7 @@ class BacklogTest extends TestCase
         $task = Task::factory()->create();
         $sprint = Sprint::factory()->active()->create(['team_id' => $task->team_id]);
 
-        foreach ([null, 'stakeholder'] as $state) {
+        foreach ([null, 'outsider'] as $state) {
             $this->actingAs($this->makeUser($state))->post(route('backlog.move'), ['task_ids' => [$task->id], 'destination' => 'sprint', 'sprint_id' => $sprint->id])->assertForbidden();
         }
 

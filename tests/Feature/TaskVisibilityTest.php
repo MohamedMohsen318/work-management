@@ -81,13 +81,13 @@ class TaskVisibilityTest extends TestCase
         $this->actingAs($w->follower)->get(route('tasks.show', $w->task))->assertNotFound();
     }
 
-    public function test_admins_and_project_managers_see_every_task(): void
+    public function test_the_owner_sees_every_task_and_a_manager_only_their_own_team(): void
     {
+        // Phase 2: one scope rule for everybody but the owner (paper 3.2.1).
         $foreign = Task::factory()->create(['team_id' => $this->world->otherTeam->id]);
 
-        foreach (['admin', 'pm'] as $role) {
-            $this->assertContains($foreign->id, Task::query()->visibleTo($this->world->actor($role))->pluck('id')->all());
-        }
+        $this->assertContains($foreign->id, Task::query()->visibleTo($this->world->admin)->pluck('id')->all());
+        $this->assertNotContains($foreign->id, Task::query()->visibleTo($this->world->pm)->pluck('id')->all());
     }
 
     // ----------------------------------------------------------------- the list
@@ -104,7 +104,11 @@ class TaskVisibilityTest extends TestCase
         $this->actingAs($w->outsider)->get(route('tasks.index'))->assertOk()
             ->assertSeeText('Secret foreign task')->assertDontSeeText('Visible team task');
 
+        // a manager's list is their own team's, exactly like everybody else's
         $this->actingAs($w->pm)->get(route('tasks.index'))->assertOk()
+            ->assertSeeText('Visible team task')->assertDontSeeText('Secret foreign task');
+
+        $this->actingAs($w->admin)->get(route('tasks.index'))->assertOk()
             ->assertSeeText('Visible team task')->assertSeeText('Secret foreign task');
     }
 
@@ -127,8 +131,11 @@ class TaskVisibilityTest extends TestCase
 
         $this->actingAs($w->teammate)->get(route('tasks.index'))->assertOk();
         $this->assertSame(2, $this->app->make(TaskStatsService::class)->for($w->teammate)['active']['value']);
-        $this->assertSame(7, $this->app->make(TaskStatsService::class)->for($w->pm)['active']['value']);
-        $this->assertSame(0, $this->app->make(TaskStatsService::class)->for($w->stakeholder)['active']['value']);
+        $this->assertSame(2, $this->app->make(TaskStatsService::class)->for($w->pm)['active']['value']);
+        $this->assertSame(7, $this->app->make(TaskStatsService::class)->for($w->admin)['active']['value']);
+        // an operations member counts their own team's five; a member of a third team counts nothing
+        $this->assertSame(5, $this->app->make(TaskStatsService::class)->for($w->outsider)['active']['value']);
+        $this->assertSame(0, $this->app->make(TaskStatsService::class)->for($this->makeUser(null, Team::factory()->create()))['active']['value']);
     }
 
     // ---------------------------------------------------- 404 outside, 403 inside
@@ -138,7 +145,7 @@ class TaskVisibilityTest extends TestCase
         $w = $this->world;
         $before = $w->task->fresh()->only(['title', 'status', 'sprint_id']);
 
-        foreach (['outsider', 'follower', 'client', 'client_follower'] as $role) {
+        foreach (['outsider', 'follower', 'outsider', 'follower'] as $role) {
             $this->actingAs($w->actor($role));
 
             foreach ([
@@ -181,39 +188,25 @@ class TaskVisibilityTest extends TestCase
 
     // ------------------------------------------------------------------- clients
 
-    public function test_clients_get_403_on_the_task_pages_and_404_on_any_task_even_their_own(): void
-    {
-        $w = $this->world;
-        $w->task->forceFill(['created_by' => $w->stakeholder->id])->saveQuietly();
-        $w->task->assignees()->attach($w->stakeholder->id);
-
-        foreach (['client', 'client_follower'] as $role) {
-            $this->actingAs($w->actor($role));
-
-            $this->get(route('tasks.index'))->assertForbidden();
-            $this->get(route('tasks.create'))->assertForbidden();
-            $this->post(route('tasks.store'), ['title' => 'x', 'priority' => 'low', 'team_id' => $w->team->id])->assertForbidden();
-            $this->get(route('tasks.show', $w->task))->assertNotFound();
-        }
-
-        $this->actingAs($w->stakeholder);
-        $this->get(route('tasks.workload'))->assertForbidden();
-        $this->get(route('tasks.stalled.index'))->assertForbidden();
-        $this->get(route('backlog.index'))->assertForbidden();
-    }
+    // test_clients_get_403_on_the_task_pages_and_404_on_any_task_even_their_own went with the read-only client role:
+    // an operations member is staff now and reads the task area like anybody else. What keeps them out of other
+    // teams' tasks is the scope rule, which test_every_task_url_answers_404_outside_the_scope_without_changing_anything
+    // asserts for both operations personas, and what keeps them out of planning is the manager rule
+    // (test_members_and_the_operations_team_cannot_manage_sprints, TaskTeamScopeTest).
 
     // ------------------------------------------------- T-06: sprint_id for managers
 
-    public function test_an_assignee_cannot_move_their_task_to_a_sprint_but_can_edit_everything_else(): void
+    public function test_an_assignee_cannot_move_their_task_to_a_sprint_or_edit_it(): void
     {
+        // Phase 2: a member completes what is assigned to them; editing the task, sprint included, is the manager's.
         $w = $this->world;
         $this->actingAs($w->assignee);
 
         $this->put(route('tasks.update', $w->task), ['title' => $w->task->title, 'sprint_id' => $w->sprint->id])->assertForbidden();
         $this->assertNull($w->task->fresh()->sprint_id);
 
-        $this->put(route('tasks.update', $w->task), ['title' => 'Renamed by the assignee', 'priority' => 'high'])->assertSessionHasNoErrors();
-        $this->assertSame('Renamed by the assignee', $w->task->fresh()->title);
+        $this->put(route('tasks.update', $w->task), ['title' => 'Renamed by the assignee', 'priority' => 'high'])->assertForbidden();
+        $this->assertNotSame('Renamed by the assignee', $w->task->fresh()->title);
     }
 
     public function test_an_assignee_cannot_pull_their_task_out_of_its_sprint_either(): void
@@ -230,7 +223,7 @@ class TaskVisibilityTest extends TestCase
     {
         $w = $this->world;
         $w->task->forceFill(['sprint_id' => $w->sprint->id])->save();
-        $this->actingAs($w->assignee);
+        $this->actingAs($w->pm); // editing a task is the manager's move
 
         // the edit form re-submits the current sprint
         $this->put(route('tasks.update', $w->task), ['title' => 'Same sprint', 'sprint_id' => $w->sprint->id])->assertSessionHasNoErrors();
@@ -278,14 +271,15 @@ class TaskVisibilityTest extends TestCase
         $insights = app(TaskInsightService::class);
 
         $this->assertSame(1, $insights->forViewer($w->teammate)->backlogCard()['total']);
-        $this->assertSame(4, $insights->forViewer($w->pm)->backlogCard()['total']);
+        $this->assertSame(1, $insights->forViewer($w->pm)->backlogCard()['total']);
         $this->assertSame(1, $insights->forViewer($w->teammate)->health()['total']);
         $this->assertSame(4, $insights->forViewer($w->admin)->health()['total']);
 
         $rows = $insights->forViewer($w->teammate)->workload()['rows'];
         $this->assertSame([$w->assignee->id], $rows->pluck('user_id')->all());
         $this->assertSame(0, $insights->forViewer($w->teammate)->workload()['unassigned']);
-        $this->assertSame(3, $insights->forViewer($w->pm)->workload()['unassigned']);
+        $this->assertSame(0, $insights->forViewer($w->pm)->workload()['unassigned']);
+        $this->assertSame(3, $insights->forViewer($w->admin)->workload()['unassigned']);
     }
 
     public function test_the_workload_page_hides_other_teams_people_from_a_member(): void
@@ -300,7 +294,8 @@ class TaskVisibilityTest extends TestCase
         $this->actingAs($w->teammate)->get(route('tasks.workload'))->assertOk()
             ->assertSeeText('Teammate Visible')->assertDontSeeText('Stranger Elsewhere');
 
-        $this->actingAs($w->pm)->get(route('tasks.workload'))->assertOk()->assertSeeText('Stranger Elsewhere');
+        $this->actingAs($w->pm)->get(route('tasks.workload'))->assertOk()->assertDontSeeText('Stranger Elsewhere');
+        $this->actingAs($w->admin)->get(route('tasks.workload'))->assertOk()->assertSeeText('Stranger Elsewhere');
     }
 
     public function test_a_stalled_list_only_shows_visible_tasks(): void
@@ -310,6 +305,7 @@ class TaskVisibilityTest extends TestCase
         Task::factory()->blocked('hidden reason')->create(['title' => 'Foreign stalled', 'team_id' => $w->otherTeam->id, 'sprint_id' => $sprint->id]);
 
         $this->actingAs($w->teammate)->get(route('tasks.stalled.index'))->assertOk()->assertDontSeeText('Foreign stalled');
-        $this->actingAs($w->pm)->get(route('tasks.stalled.index'))->assertOk()->assertSeeText('Foreign stalled');
+        $this->actingAs($w->pm)->get(route('tasks.stalled.index'))->assertOk()->assertDontSeeText('Foreign stalled');
+        $this->actingAs($w->admin)->get(route('tasks.stalled.index'))->assertOk()->assertSeeText('Foreign stalled');
     }
 }

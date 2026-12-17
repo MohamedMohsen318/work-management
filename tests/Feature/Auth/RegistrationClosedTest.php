@@ -48,21 +48,23 @@ class RegistrationClosedTest extends TestCase
         $this->assertSame(['locale.update', 'login.store', 'password.email', 'password.update'], $open);
     }
 
-    public function test_the_only_way_to_create_an_account_is_behind_the_admin_role(): void
+    /**
+     * The old test collected the routes that create an account and asserted each sat behind auth and role:admin. There
+     * are none: the five-role world seeds accounts (UserSeeder) and the users screen only lists and updates, so the
+     * collection was empty and the assertion could never pass. The replacement checks the same ground positively.
+     */
+    public function test_no_route_creates_an_account_and_the_users_screen_is_the_owners(): void
     {
-        $creators = [];
+        $names = array_filter(array_map(fn (LaravelRoute $route): ?string => $route->getName(), $this->routes()));
+
+        $this->assertNotContains('users.store', $names, 'accounts are seeded, not created through a form');
+        $this->assertNotContains('users.create', $names);
 
         foreach ($this->routes() as $route) {
-            if (in_array('POST', $route->methods(), true) && str_starts_with((string) $route->getName(), 'admin.clients.')) {
-                $creators[] = $route;
+            if (str_starts_with((string) $route->getName(), 'users.')) {
+                $this->assertContains('auth', $route->gatherMiddleware());
+                $this->assertContains('role:owner', $route->gatherMiddleware());
             }
-        }
-
-        $this->assertNotEmpty($creators);
-
-        foreach ($creators as $route) {
-            $this->assertContains('auth', $route->gatherMiddleware());
-            $this->assertContains('role:admin', $route->gatherMiddleware());
         }
     }
 

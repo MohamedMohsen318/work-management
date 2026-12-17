@@ -32,7 +32,7 @@ class ComponentsGalleryPageTest extends TestCase
 
     public function test_only_admins_can_open_the_gallery(): void
     {
-        foreach ([null, 'projectManager', 'stakeholder'] as $state) {
+        foreach ([null, 'projectManager', 'outsider'] as $state) {
             $this->actingAs($this->makeUser($state));
             $this->get(route('components.index'))->assertForbidden();
         }

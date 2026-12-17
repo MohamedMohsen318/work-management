@@ -31,7 +31,7 @@ class TicketCustomerAndTypeTest extends TestCase
             'category' => TicketCategory::Bug->value,
             'priority' => 'high',
             'due_date' => now()->addDays(2)->toDateString(),
-            'assignee_ids' => [$this->makeUser(null, auth()->user()?->team)->id],
+            'assignee_ids' => [$this->makeUser('operationsMember', auth()->user()?->team)->id],
         ];
     }
 
@@ -44,7 +44,7 @@ class TicketCustomerAndTypeTest extends TestCase
 
     public function test_the_company_is_optional_and_saved_when_it_is_chosen(): void
     {
-        $this->signIn();
+        $this->signInIntake();
         $company = Company::factory()->create();
 
         $this->post(route('tickets.store'), $this->payload(['company_id' => $company->id]))->assertSessionHasNoErrors();
@@ -56,7 +56,7 @@ class TicketCustomerAndTypeTest extends TestCase
 
     public function test_an_unknown_or_deleted_company_is_refused(): void
     {
-        $this->signIn();
+        $this->signInIntake();
         $deleted = Company::factory()->create();
         $deleted->delete();
 
@@ -118,7 +118,7 @@ class TicketCustomerAndTypeTest extends TestCase
 
     public function test_the_list_filters_by_company_with_a_partial_case_insensitive_match(): void
     {
-        $this->signIn();
+        $this->signInIntake();
         $acme = Company::factory()->create(['name' => 'Acme Corporation']);
         $globex = Company::factory()->create(['name' => 'Globex']);
         $this->ticket('Alpha ticket', ['company_id' => $acme->id]);
@@ -132,7 +132,7 @@ class TicketCustomerAndTypeTest extends TestCase
 
     public function test_the_company_filter_combines_with_the_other_filters(): void
     {
-        $this->signIn();
+        $this->signInIntake();
         $acme = Company::factory()->create(['name' => 'Acme']);
         $this->ticket('Open one', ['company_id' => $acme->id, 'status' => TicketStatus::Open]);
         $this->ticket('Held one', ['company_id' => $acme->id, 'status' => TicketStatus::OnHold]);
@@ -143,7 +143,7 @@ class TicketCustomerAndTypeTest extends TestCase
 
     public function test_the_list_search_and_the_global_search_find_a_ticket_by_its_company(): void
     {
-        $this->signIn();
+        $this->signInIntake();
         $company = Company::factory()->create(['name' => 'Initech Holdings']);
         $this->ticket('Unrelated title', ['company_id' => $company->id]);
 
@@ -153,7 +153,7 @@ class TicketCustomerAndTypeTest extends TestCase
 
     public function test_the_filter_box_suggests_companies_and_keeps_the_value(): void
     {
-        $this->signIn();
+        $this->signInIntake();
         $acme = Company::factory()->create(['name' => 'Acme Co']);
         $this->ticket('A', ['company_id' => $acme->id]);
 
@@ -176,7 +176,7 @@ class TicketCustomerAndTypeTest extends TestCase
 
     public function test_the_tabs_show_how_many_tickets_each_type_has(): void
     {
-        $this->signIn();
+        $this->signInIntake();
         Ticket::factory()->count(3)->create(['needs_tech' => true]);
         Ticket::factory()->count(2)->create(['needs_tech' => false]);
 
@@ -189,7 +189,7 @@ class TicketCustomerAndTypeTest extends TestCase
 
     public function test_each_tab_lists_only_its_own_tickets(): void
     {
-        $this->signIn();
+        $this->signInIntake();
         $this->ticket('Technical thing', ['needs_tech' => true]);
         $this->ticket('Operations thing', ['needs_tech' => false]);
 
@@ -213,7 +213,7 @@ class TicketCustomerAndTypeTest extends TestCase
 
     public function test_the_active_tab_is_marked(): void
     {
-        $this->signIn();
+        $this->signInIntake();
 
         $html = $this->get(route('tickets.index', ['type' => 'technical']))->getContent();
 
@@ -228,7 +228,7 @@ class TicketCustomerAndTypeTest extends TestCase
 
     public function test_the_counts_follow_the_other_filters_but_not_the_tab(): void
     {
-        $this->signIn();
+        $this->signInIntake();
         $this->ticket('A', ['needs_tech' => true, 'status' => TicketStatus::Open]);
         $this->ticket('B', ['needs_tech' => true, 'status' => TicketStatus::OnHold]);
         $this->ticket('C', ['needs_tech' => false, 'status' => TicketStatus::OnHold]);
@@ -243,7 +243,7 @@ class TicketCustomerAndTypeTest extends TestCase
 
     public function test_the_tab_links_keep_the_other_filters_and_drop_the_page(): void
     {
-        $this->signIn();
+        $this->signInIntake();
         Ticket::factory()->count(12)->create();
 
         $this->get(route('tickets.index', ['status' => 'open', 'page' => 2]))->assertOk()
@@ -253,7 +253,7 @@ class TicketCustomerAndTypeTest extends TestCase
 
     public function test_searching_inside_a_tab_stays_in_the_tab(): void
     {
-        $this->signIn();
+        $this->signInIntake();
 
         $this->get(route('tickets.index', ['type' => 'operations']))->assertOk()
             ->assertSee('<input type="hidden" name="type" value="operations">', false);
@@ -261,7 +261,7 @@ class TicketCustomerAndTypeTest extends TestCase
 
     public function test_an_unknown_tab_is_rejected(): void
     {
-        $this->signIn();
+        $this->signInIntake();
 
         $this->get(route('tickets.index', ['type' => 'hack']))->assertSessionHasErrors('type');
     }
@@ -279,7 +279,7 @@ class TicketCustomerAndTypeTest extends TestCase
 
     public function test_the_company_validation_message_is_translated(): void
     {
-        $this->signIn()->update(['locale' => 'ar']);
+        $this->signInIntake()->update(['locale' => 'ar']);
 
         $this->post(route('tickets.store'), $this->payload(['company_id' => 999999]))
             ->assertSessionHasErrors(['company_id']);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\UserRole;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\User;
@@ -23,7 +24,7 @@ class TaskLookupService
     {
         $query = Team::query()->orderBy('name');
 
-        if (! $viewer->canManageProjects()) {
+        if ($viewer->role !== UserRole::Owner) {
             $ids = array_filter([$viewer->team_id, $task?->team_id]);
             $query->whereIn('id', $ids === [] ? [0] : array_values($ids));
         }
@@ -41,7 +42,7 @@ class TaskLookupService
     {
         $query = User::query()->active()->orderBy('name');
 
-        if (! $viewer->canManageProjects()) {
+        if ($viewer->role !== UserRole::Owner) {
             $team = $teamId ?? $viewer->team_id;
             $current = $task?->assignees()->pluck('users.id')->all() ?? [];
 

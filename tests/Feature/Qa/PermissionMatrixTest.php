@@ -5,6 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Qa;
 
 use App\Enums\UserRole;
+use App\Policies\AttachmentPolicy;
+use App\Policies\CommentPolicy;
+use App\Policies\CompanyPolicy;
+use App\Policies\SprintPolicy;
+use App\Policies\TaskPolicy;
+use App\Policies\TicketPolicy;
+use App\Policies\UserNotificationPolicy;
+use App\Policies\UserPolicy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\AssertionFailedError;
@@ -26,6 +34,12 @@ use Tests\TestCase;
 class PermissionMatrixTest extends TestCase
 {
     use RefreshDatabase;
+
+    /** @var list<class-string> every policy the agreement check walks */
+    private const POLICIES = [
+        TicketPolicy::class, TaskPolicy::class, SprintPolicy::class, CompanyPolicy::class,
+        UserPolicy::class, AttachmentPolicy::class, CommentPolicy::class, UserNotificationPolicy::class,
+    ];
 
     /** @return array<string, array{0: string, 1: string}> */
     public static function matrix(): array
@@ -232,21 +246,21 @@ class PermissionMatrixTest extends TestCase
     public function test_a_wrong_expected_answer_fails_and_does_not_mark_the_test_incomplete(): void
     {
         $world = $this->qaWorld();
-        $this->actingAs($world->actor('client'));
+        $this->actingAs($world->actor('outsider'));
 
         $response = $this->put(route('tickets.update', $world->ticket), []); // a client is out of scope: 404
 
-        $failure = $this->failureOf(fn () => $this->assertAnswer($response, 'tickets.update', 'client', PermissionActions::ALLOW, false));
+        $failure = $this->failureOf(fn () => $this->assertAnswer($response, 'tickets.update', 'outsider', PermissionActions::ALLOW, false));
 
         $this->assertNotNull($failure, 'A wrong expectation must fail.');
         $this->assertSame(AssertionFailedError::class, $failure::class, 'A failure, not an incomplete or skipped test.');
-        $this->assertStringContainsString('client', $failure->getMessage());
+        $this->assertStringContainsString('outsider', $failure->getMessage());
         $this->assertStringContainsString('tickets.update', $failure->getMessage());
         $this->assertStringContainsString('allow', $failure->getMessage());
         $this->assertStringContainsString('404', $failure->getMessage());
 
         // The right expectation passes.
-        $this->assertAnswer($response, 'tickets.update', 'client', PermissionActions::HIDDEN, false);
+        $this->assertAnswer($response, 'tickets.update', 'outsider', PermissionActions::HIDDEN, false);
     }
 
     private function failureOf(\Closure $run): ?AssertionFailedError
@@ -258,6 +272,52 @@ class PermissionMatrixTest extends TestCase
         }
 
         return null;
+    }
+
+    // -------------------------------------------------- the agreement between policy and table
+
+    /**
+     * Paper 11.5: a hand-written table can only fail where it has a row, so the rows are checked against the policies
+     * themselves. Every public ability of every policy must name a kind that exists, and every kind must be claimed by
+     * at least one ability or route. An ability added without a cell fails here, which is what an orphan check is for.
+     */
+    public function test_every_policy_ability_has_a_matrix_row(): void
+    {
+        $abilities = PermissionActions::abilities();
+        $missing = [];
+        $badKind = [];
+
+        foreach (self::POLICIES as $policy) {
+            $reflection = new \ReflectionClass($policy);
+
+            foreach ($reflection->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
+                if ($method->getDeclaringClass()->getName() !== $policy || $method->isConstructor()) {
+                    continue;
+                }
+
+                $key = class_basename($policy).'::'.$method->getName();
+
+                if (! array_key_exists($key, $abilities)) {
+                    $missing[] = $key;
+
+                    continue;
+                }
+
+                if (! in_array($abilities[$key], PermissionActions::kinds(), true)) {
+                    $badKind[] = "{$key} uses the kind [{$abilities[$key]}], which has no row";
+                }
+            }
+        }
+
+        $this->assertSame([], $missing, "These policy abilities have no matrix row. Add them to PermissionActions::ABILITIES:\n".implode("\n", $missing));
+        $this->assertSame([], $badKind, implode("\n", $badKind));
+
+        // The other direction: a kind nobody claims is a row that can never fail.
+        $claimed = array_values(array_unique([...array_values($abilities), ...array_map(static fn (array $spec): string => $spec['kind'], [...PermissionActions::all(), ...PermissionActions::restrictedGets()])]));
+
+        foreach (PermissionActions::kinds() as $kind) {
+            $this->assertContains($kind, $claimed, "The row [{$kind}] is claimed by no ability and no route");
+        }
     }
 
     // ------------------------------------------------------------ role coverage
@@ -325,7 +385,7 @@ class PermissionMatrixTest extends TestCase
 
         $tried = [];
 
-        // Every role the table denies, not a hand-picked few: follower and client_follower included.
+        // Every role the table denies, not a hand-picked few: the follower of the other team included.
         foreach (QaWorld::ROLES as $role) {
             $this->actingAs($world->actor($role));
 
@@ -345,7 +405,7 @@ class PermissionMatrixTest extends TestCase
             }
         }
 
-        foreach (['teammate', 'follower', 'outsider', 'client', 'client_follower'] as $role) {
+        foreach (['teammate', 'follower', 'outsider'] as $role) {
             $this->assertSame(array_keys($changes), $tried[$role] ?? [], "{$role} is denied every change and must have tried all of them");
         }
 
@@ -384,28 +444,6 @@ class PermissionMatrixTest extends TestCase
 
         $world->ticket->assignees()->detach($world->teammate->id);
         $this->put(route('tickets.update', $world->ticket), ['title' => 'Again'])->assertForbidden();
-    }
-
-    public function test_a_stakeholder_who_is_the_creator_or_assignee_is_still_read_only(): void
-    {
-        $world = $this->qaWorld();
-        $world->ticket->forceFill(['created_by' => $world->stakeholder->id])->saveQuietly();
-        $world->ticket->assignees()->attach($world->stakeholder->id);
-        $world->task->assignees()->attach($world->stakeholder->id);
-
-        $this->actingAs($world->stakeholder);
-
-        // 403 or 404, never a success.
-        foreach ([
-            $this->put(route('tickets.update', $world->ticket), ['title' => 'x']),
-            $this->patch(route('tickets.status', $world->ticket), ['status' => 'in_progress']),
-            $this->put(route('tasks.update', $world->task), ['title' => 'x']),
-            $this->post(route('tasks.complete', $world->task)),
-        ] as $response) {
-            $this->assertContains($response->getStatusCode(), [403, 404]);
-        }
-
-        $this->assertNotSame('x', $world->ticket->fresh()->title);
     }
 
     public function test_a_deactivated_user_is_sent_to_login_on_every_kind_of_request(): void

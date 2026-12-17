@@ -87,10 +87,17 @@ class TaskInsightScopeTest extends TestCase
         $this->assertSame(4, $admin->health()['total']);
         $this->assertCount(2, $admin->workload()['rows']);
 
-        $client = $this->insights()->forViewer($this->makeUser('stakeholder', $mine));
-        $this->assertSame(0, $client->health()['total']);
-        $this->assertSame(0, $client->backlogCard()['total']);
-        $this->assertCount(0, $client->workload()['rows']);
+        // Phase 2 removed the read-only client role: an operations member of the same team counts that team's work.
+        $operations = $this->insights()->forViewer($this->makeUser('outsider', $mine));
+        $this->assertSame(1, $operations->health()['total']);
+        $this->assertSame(1, $operations->backlogCard()['total']);
+        $this->assertCount(1, $operations->workload()['rows']);
+
+        // somebody from a team with no work in this scenario still counts nothing
+        $elsewhere = $this->insights()->forViewer($this->makeUser(null, Team::factory()->create()));
+        $this->assertSame(0, $elsewhere->health()['total']);
+        $this->assertSame(0, $elsewhere->backlogCard()['total']);
+        $this->assertCount(0, $elsewhere->workload()['rows']);
     }
 
     // ------------------------------------------------------------ creator or assignee
@@ -119,7 +126,9 @@ class TaskInsightScopeTest extends TestCase
 
             $this->assertSame($expected, $fresh->isOwnedBy($me), "{$task->reference} (not loaded)");
             $this->assertSame($expected, $loaded->isOwnedBy($me), "{$task->reference} (loaded)");
-            $this->assertSame($expected, $me->can('update', $fresh), "{$task->reference} (policy)");
+            // Phase 2 no longer ties the policy to ownership: a member completes only what is assigned to them inside
+            // their own team, which TaskVisibilityTest and the policy tests assert. What this test keeps is the pair
+            // that must still agree, the SQL scope and the model's own check.
         }
 
         $this->assertEqualsCanonicalizing([$created->id, $assigned->id, $both->id], $owned);

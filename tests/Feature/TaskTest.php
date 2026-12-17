@@ -18,7 +18,7 @@ class TaskTest extends TestCase
     public function test_task_is_created_in_the_backlog_with_checklist_links_and_assignees(): void
     {
         $team = Team::factory()->create();
-        $actor = $this->signIn(team: $team);
+        $actor = $this->signIn('projectManager', team: $team);
         $assignee = $this->makeUser(team: $team);
 
         $this->post(route('tasks.store'), [
@@ -53,7 +53,7 @@ class TaskTest extends TestCase
     public function test_blocking_requires_a_reason_and_unblocking_clears_it(): void
     {
         $user = $this->signIn('projectManager');
-        $task = Task::factory()->create(['status' => TaskStatus::InProgress, 'created_by' => $user->id]);
+        $task = Task::factory()->create(['status' => TaskStatus::InProgress, 'created_by' => $user->id, 'team_id' => $user->team_id]);
 
         $this->put(route('tasks.update', $task), ['status' => 'blocked'])->assertSessionHasErrors('blocked_reason');
 
@@ -71,8 +71,8 @@ class TaskTest extends TestCase
 
     public function test_completing_a_task_ticks_the_checklist_and_sets_the_timestamp(): void
     {
-        $this->signIn('projectManager');
-        $task = Task::factory()->create(['status' => TaskStatus::InProgress]);
+        $pm = $this->signIn('projectManager');
+        $task = Task::factory()->create(['status' => TaskStatus::InProgress, 'team_id' => $pm->team_id]);
         $task->checklistItems()->createMany([['title' => 'a', 'position' => 0], ['title' => 'b', 'position' => 1, 'is_done' => true]]);
 
         $this->post(route('tasks.complete', $task))->assertSessionHasNoErrors();
@@ -86,8 +86,8 @@ class TaskTest extends TestCase
 
     public function test_reopening_a_completed_task_clears_completed_at(): void
     {
-        $this->signIn('projectManager');
-        $task = Task::factory()->status(TaskStatus::Completed)->create();
+        $pm = $this->signIn('projectManager');
+        $task = Task::factory()->status(TaskStatus::Completed)->create(['team_id' => $pm->team_id]);
         $this->assertNotNull($task->fresh()->completed_at);
 
         $this->put(route('tasks.update', $task), ['status' => 'in_progress']);
@@ -97,8 +97,8 @@ class TaskTest extends TestCase
 
     public function test_checklist_items_can_be_added_toggled_and_removed(): void
     {
-        $user = $this->signIn();
-        $task = Task::factory()->create(['created_by' => $user->id]);
+        $user = $this->signIn('projectManager');
+        $task = Task::factory()->create(['created_by' => $user->id, 'team_id' => $user->team_id]);
 
         $this->post(route('tasks.checklist.store', $task), ['title' => 'Write tests'])->assertSessionHasNoErrors();
         $item = $task->checklistItems()->firstOrFail();
@@ -124,20 +124,24 @@ class TaskTest extends TestCase
         $this->post(route('tasks.complete', $task))->assertForbidden();
     }
 
-    public function test_an_assignee_can_update_their_task(): void
+    public function test_an_assignee_completes_their_task_but_does_not_edit_it(): void
     {
+        // Phase 2: editing a task is a manager's decision, completing one is the assignee's (TaskTeamGuard).
         $user = $this->signIn();
-        $task = Task::factory()->create();
+        $task = Task::factory()->create(['team_id' => $user->team_id, 'status' => TaskStatus::InProgress]);
         $task->assignees()->attach($user);
 
-        $this->put(route('tasks.update', $task), ['title' => 'Renamed by assignee'])->assertSessionHasNoErrors();
-        $this->assertSame('Renamed by assignee', $task->fresh()->title);
+        $this->put(route('tasks.update', $task), ['title' => 'Renamed by assignee'])->assertForbidden();
+        $this->assertNotSame('Renamed by assignee', $task->fresh()->title);
+
+        $this->post(route('tasks.complete', $task))->assertSessionHasNoErrors();
+        $this->assertSame(TaskStatus::Completed, $task->fresh()->status);
     }
 
     public function test_moving_a_sprint_task_to_a_foreign_sprint_is_refused(): void
     {
-        $this->signIn('projectManager');
-        $team = Team::factory()->create();
+        $pm = $this->signIn('projectManager');
+        $team = $pm->team;
         $sprint = Sprint::factory()->active()->create(['team_id' => $team->id]);
         $task = Task::factory()->create(['team_id' => $team->id, 'sprint_id' => $sprint->id]);
         $foreign = Sprint::factory()->create();

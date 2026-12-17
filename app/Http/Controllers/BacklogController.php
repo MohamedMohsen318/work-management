@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserRole;
 use App\Http\Requests\BacklogFilterRequest;
 use App\Http\Requests\MoveBacklogRequest;
 use App\Models\Task;
@@ -36,7 +37,7 @@ class BacklogController extends Controller
             'stats' => $this->backlog->stats($user),
             'filters' => $filters,
             'users' => $lookups->users(),
-            'sprints' => $user->canManageProjects() ? $lookups->openSprints($user) : collect(),
+            'sprints' => in_array($user->role, [UserRole::Owner, UserRole::TechnicalTeamManager], true) ? $lookups->openSprints($user) : collect(),
         ]);
     }
 

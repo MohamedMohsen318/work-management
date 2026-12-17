@@ -18,11 +18,14 @@ class ReportTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * The read-only client role is gone with the customer accounts (part A delivery note), and reports are no longer a
+     * privilege: every one of the five roles opens all three, and each report scopes its own rows. The cross-team
+     * scoping itself is asserted in ReportScopeTest.
+     */
     public function test_all_three_reports_render_for_every_role(): void
     {
-        $this->actingAs($this->makeUser('stakeholder'))->get(route('reports.tickets'))->assertForbidden();
-
-        foreach ([null, 'projectManager', 'admin'] as $state) {
+        foreach (['outsider', null, 'projectManager', 'admin'] as $state) {
             $this->actingAs($this->makeUser($state));
             foreach (['reports.tickets', 'reports.tasks', 'reports.sprints'] as $route) {
                 $this->get(route($route))->assertOk();
@@ -136,10 +139,10 @@ class ReportTest extends TestCase
 
     public function test_csv_export_is_utf8_with_bom_and_respects_filters(): void
     {
-        $this->signIn('projectManager');
         $team = Team::factory()->create();
+        $this->signIn('projectManager', $team); // a manager's report holds their own team, so the filter names it
         Ticket::factory()->create(['title' => 'مشكلة في الدفع', 'team_id' => $team->id]);
-        Ticket::factory()->create(['title' => 'Other team ticket']);
+        Ticket::factory()->create(['title' => 'Other team ticket', 'team_id' => Team::factory()->create()->id]);
 
         $response = $this->get(route('reports.tickets.export', ['team_id' => $team->id]));
 

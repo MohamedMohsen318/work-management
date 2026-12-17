@@ -45,12 +45,14 @@ class TaskWidgetsTest extends TestCase
         $this->get(route('tasks.workload'))->assertOk()->assertSeeText('توزيع المهام')->assertSeeText('صحة المهام');
     }
 
-    public function test_clients_and_guests_cannot_open_the_workload_page(): void
+    public function test_guests_cannot_open_the_workload_page_and_staff_can(): void
     {
         $this->get(route('tasks.workload'))->assertRedirect(route('login'));
 
-        $this->signIn('stakeholder');
-        $this->get(route('tasks.workload'))->assertForbidden(); // clients have no task pages (T-02)
+        // The read-only client role is gone: an operations member is staff and opens the workload page, inside the
+        // scope rule (DashboardRoleScopeTest and TaskVisibilityTest assert what they see there).
+        $this->signIn('outsider');
+        $this->get(route('tasks.workload'))->assertOk();
     }
 
     public function test_the_backlog_card_component_renders_on_its_own(): void

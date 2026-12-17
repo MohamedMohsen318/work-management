@@ -56,6 +56,9 @@ return [
     'status' => [
         'status.required' => 'Select the new status.',
         'status.enum' => 'The selected status is not valid.',
+        'status.handoff_team_id.integer' => 'The receiving team is not valid.',
+        'status.handoff_team_id.exists' => 'The receiving team does not exist.',
+        'status.note.max' => 'The note is too long (2000 characters at most).',
     ],
     'resolve' => [
         'result.required' => 'Select how the ticket was resolved.',
@@ -154,6 +157,8 @@ return [
         'category' => 'category',
         'priority' => 'priority',
         'status' => 'status',
+        'handoff_team_id' => 'receiving team',
+        'note' => 'note',
         'due_date' => 'due date',
         'start_date' => 'start date',
         'end_date' => 'end date',

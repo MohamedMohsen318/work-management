@@ -17,14 +17,21 @@ class DemoAccountsTest extends TestCase
 
     private const PASSWORD = 'demo-account-pass-1';
 
-    public function test_there_is_exactly_one_demo_account_per_role(): void
+    /**
+     * The demo no longer publishes one account per role: it publishes two, one from each team, and never the owner
+     * (config/demo.php). What the old test protected - no role is doubled and the owner is not published - still holds.
+     */
+    public function test_the_demo_publishes_one_account_per_role_and_never_the_owner(): void
     {
         $roles = array_column(config('demo.accounts'), 'role');
+        $published = array_values(array_filter(UserRole::cases(), fn (UserRole $role): bool => $role !== UserRole::Owner));
 
-        // the administrator is never published in the demo: every other role is
-        $published = array_values(array_filter(UserRole::cases(), fn (UserRole $role): bool => $role !== UserRole::Admin));
+        $this->assertNotContains(UserRole::Owner->value, $roles, 'the owner is never published in the demo');
+        $this->assertSame($roles, array_values(array_unique($roles)), 'one account per role');
 
-        $this->assertEqualsCanonicalizing(array_map(fn (UserRole $role): string => $role->value, $published), $roles);
+        foreach ($roles as $role) {
+            $this->assertContains($role, array_map(fn (UserRole $r): string => $r->value, $published), 'a demo account names a real role');
+        }
     }
 
     public function test_every_demo_account_can_sign_in_with_the_shown_password(): void

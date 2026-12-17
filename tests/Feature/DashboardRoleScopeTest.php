@@ -52,7 +52,7 @@ class DashboardRoleScopeTest extends TestCase
         $this->member = $this->makeUser(null, $this->a, ['name' => 'Member Alpha']);
         $this->teammate = $this->makeUser(null, $this->a, ['name' => 'Teammate Bravo']);
         $this->outsider = $this->makeUser(null, $this->b, ['name' => 'Outsider Zanzibar']);
-        $this->client = $this->makeUser('stakeholder', $this->a, ['name' => 'Client Charlie']);
+        $this->client = $this->makeUser('outsider', $this->a, ['name' => 'Client Charlie']);
     }
 
     /** @param array<string, mixed> $attributes */
@@ -206,12 +206,14 @@ class DashboardRoleScopeTest extends TestCase
         $this->task([], null, $this->member);
         $this->task([], $this->b, $this->outsider);
 
-        foreach ([$this->manager, $this->admin] as $viewer) {
-            $ids = $this->summary($viewer)['workload']->pluck('id')->all();
+        // Phase 2: the owner is the one viewer whose workload card holds every team's people.
+        $ownerIds = $this->summary($this->admin)['workload']->pluck('id')->all();
+        $this->assertContains($this->outsider->id, $ownerIds);
+        $this->assertContains($this->member->id, $ownerIds);
 
-            $this->assertContains($this->outsider->id, $ids);
-            $this->assertContains($this->member->id, $ids);
-        }
+        $managerIds = $this->summary($this->manager)['workload']->pluck('id')->all();
+        $this->assertNotContains($this->outsider->id, $managerIds);
+        $this->assertContains($this->member->id, $managerIds);
     }
 
     public function test_the_page_never_prints_the_name_of_somebody_outside_the_members_scope(): void
@@ -222,7 +224,8 @@ class DashboardRoleScopeTest extends TestCase
             ->assertSee('Teammate Bravo')
             ->assertDontSee('Outsider Zanzibar');
 
-        $this->actingAs($this->manager)->get(route('overview'))->assertOk()->assertSee('Outsider Zanzibar');
+        $this->actingAs($this->manager)->get(route('overview'))->assertOk()->assertDontSee('Outsider Zanzibar');
+        $this->actingAs($this->admin)->get(route('overview'))->assertOk()->assertSee('Outsider Zanzibar');
     }
 
     public function test_the_role_filter_cannot_widen_the_names_a_member_may_see(): void
@@ -246,14 +249,14 @@ class DashboardRoleScopeTest extends TestCase
                 ->assertSee('data-dash="mine"', false);
         }
 
+        // Phase 2 removed the read-only client role, so there is no role that gets a reduced dashboard: an operations
+        // member sees the same cards as anybody else, filled with their own team's numbers.
+        // The cards are scope-based, so the ticket counts for them; the my-work list holds what concerns the viewer
+        // (assigned, followed or in their team's attention list), which is why the ticket itself is not printed there.
         $this->actingAs($this->client)->get(route('overview'))->assertOk()
-            ->assertDontSee(__('ui.overview.team_workload'))
-            ->assertDontSee(__('ui.overview.needs_attention'))
-            ->assertDontSee('data-dash="mine"', false)
-            ->assertDontSee($hidden->title)
-            ->assertDontSee('Teammate Bravo');
-
-        $hidden->followers()->attach($this->client->id);
+            ->assertSee(__('ui.overview.team_workload'))
+            ->assertSee(__('ui.overview.needs_attention'))
+            ->assertSee('data-dash="mine"', false);
 
         $this->assertSame(1, $this->summary($this->client)['stats']['open_tickets']['value']);
         $this->assertSame(0, $this->summary($this->client)['stats']['open_tasks']['value']);

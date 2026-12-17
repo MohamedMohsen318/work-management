@@ -91,7 +91,7 @@ class TicketExportFormatsTest extends TestCase
 
     public function test_the_csv_reads_the_same_rows(): void
     {
-        $this->signIn('projectManager');
+        $this->signIn('projectManager', $this->team);
 
         $csv = $this->get(route('reports.tickets.export', ['team_id' => $this->team->id]))->assertOk()->streamedContent();
 

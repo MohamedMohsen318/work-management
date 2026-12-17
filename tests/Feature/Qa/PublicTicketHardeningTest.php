@@ -96,13 +96,15 @@ class PublicTicketHardeningTest extends TestCase
 
     public function test_activity_history_tasks_and_ids_never_reach_the_client(): void
     {
-        $team = Team::factory()->create(['name' => 'Hidden Team Upsilon']);
-        $actor = $this->makeUser(null, $team, ['name' => 'Actor Person Tau', 'username' => 'actor.tau.77', 'email' => 'actor.tau@example.test']);
+        $team = Team::factory()->operations()->create(['name' => 'Hidden Team Upsilon']);
+        $actor = $this->makeUser('operationsManager', $team, ['name' => 'Actor Person Tau', 'username' => 'actor.tau.77', 'email' => 'actor.tau@example.test']);
         $ticket = Ticket::factory()->create(['team_id' => $team->id, 'created_by' => $actor->id, 'needs_tech' => true]);
         $ticket->assignees()->attach($actor->id);
 
         Task::factory()->create(['ticket_id' => $ticket->id, 'team_id' => $team->id, 'title' => 'Internal task sigma']);
-        app(TicketService::class)->changeStatus($ticket->fresh(), TicketStatus::InProgress, $actor);
+        // a legal move that keeps the ticket in its own team (paper 4.2: open -> on hold); what the page must hide does
+        // not depend on the status
+        app(TicketService::class)->changeStatus($ticket->fresh(), TicketStatus::OnHold, $actor);
 
         $ticket = app(TicketShareService::class)->share($ticket->fresh(), null, 'en');
         $page = $this->get($this->urlOf($ticket))->assertOk();

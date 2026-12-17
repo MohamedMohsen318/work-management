@@ -295,24 +295,18 @@ class Ticket extends Model
     {
         return $query
             ->when($viewer, fn (Builder $q, User $v) => $q->visibleTo($v))
-            ->when($filters['q'] ?? null, function (Builder $q, string $term) use ($viewer): void {
-                $q->where(function (Builder $inner) use ($term, $viewer): void {
+            ->when($filters['q'] ?? null, function (Builder $q, string $term): void {
+                $q->where(function (Builder $inner) use ($term): void {
                     $inner->where('reference', 'like', "%{$term}%")
                         ->orWhere('title', 'like', "%{$term}%")
                         ->orWhere('description', 'like', "%{$term}%");
 
-                    if ($viewer === null || $viewer->role->canWork()) {
-                        $inner->orWhere('reporter_name', 'like', "%{$term}%")
-                            ->orWhereHas('company', fn (Builder $company) => $company->matchingName($term));
-                    }
+                    $inner->orWhere('reporter_name', 'like', "%{$term}%")
+                        ->orWhereHas('company', fn (Builder $company) => $company->matchingName($term));
                 });
             })
             // The company filter matches part of a company name, and NO_COMPANY_FILTER selects the general tickets.
-            ->when($filters['company'] ?? null, function (Builder $q, string $v) use ($viewer): void {
-                if ($viewer !== null && ! $viewer->role->canWork()) {
-                    return;
-                }
-
+            ->when($filters['company'] ?? null, function (Builder $q, string $v): void {
                 if ($v === self::NO_COMPANY_FILTER) {
                     $q->where('kind', 'general');
 

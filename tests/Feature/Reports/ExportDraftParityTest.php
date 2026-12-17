@@ -24,7 +24,7 @@ class ExportDraftParityTest extends TestCase
     {
         parent::setUp();
         $this->team = Team::factory()->create();
-        $this->signIn('projectManager');
+        $this->signIn('projectManager', $this->team); // the manager exports inside their own team
 
         Ticket::factory()->create(['title' => 'Live ticket one', 'team_id' => $this->team->id]);
         Ticket::factory()->create(['title' => 'Live ticket two', 'team_id' => $this->team->id]);

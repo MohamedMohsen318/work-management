@@ -35,7 +35,8 @@ class StalledTaskMoveTest extends TestCase
 
         $this->loadTaskAreaRoutes();
 
-        $this->team = Team::factory()->create();
+        // the same team the signed-in manager belongs to, or the team rule refuses every move
+        $this->team = $this->defaultTeam();
         $this->current = Sprint::factory()->active()->create(['team_id' => $this->team->id]);
         $this->next = Sprint::factory()->create(['team_id' => $this->team->id, 'start_date' => now()->addMonth(), 'end_date' => now()->addMonths(2)]);
         $this->stalled = Task::factory()->blocked('Waiting for the vendor')->create(['team_id' => $this->team->id, 'sprint_id' => $this->current->id]);
@@ -206,7 +207,8 @@ class StalledTaskMoveTest extends TestCase
         $this->stalled->assignees()->attach($member); // being the assignee is not enough
         $this->actingAs($member)->post(route('tasks.stalled.move', $this->stalled), ['sprint_id' => $this->next->id])->assertForbidden();
 
-        $this->actingAs($this->makeUser('stakeholder'))->post(route('tasks.stalled.move', $this->stalled), ['sprint_id' => $this->next->id])->assertNotFound(); // clients do not see tasks at all (T-02)
+        // somebody from another team does not see the task at all: the route answers 404 before any policy runs
+        $this->actingAs($this->makeUser(null, Team::factory()->create()))->post(route('tasks.stalled.move', $this->stalled), ['sprint_id' => $this->next->id])->assertNotFound();
 
         $this->assertSame($this->current->id, $this->stalled->fresh()->sprint_id);
 

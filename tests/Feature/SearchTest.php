@@ -27,10 +27,11 @@ class SearchTest extends TestCase
 
     public function test_it_finds_tickets_and_tasks_and_groups_them(): void
     {
-        $this->signIn('projectManager');
+        $pm = $this->signIn('projectManager');
         Ticket::factory()->create(['title' => 'Payment gateway down']);
         Ticket::factory()->create(['title' => 'Typo on login page']);
-        Task::factory()->create(['title' => 'Gateway retry job']);
+        // search follows the scope rule, so the task has to sit in the searcher's team
+        Task::factory()->create(['title' => 'Gateway retry job', 'team_id' => $pm->team_id]);
 
         $this->get(route('search', ['q' => 'gateway']))->assertOk()
             ->assertSee('data-search-total="2"', false)
@@ -54,7 +55,7 @@ class SearchTest extends TestCase
         $this->signIn();
         $this->get(route('search', ['q' => 'Finder']))->assertOk()->assertDontSee('Zed Finder')->assertDontSee('data-group="users"', false);
 
-        $this->signIn('stakeholder');
+        $this->signIn('outsider');
         $this->get(route('search', ['q' => 'Finder']))->assertOk()->assertDontSee('Zed Finder');
 
         $this->signIn('admin');

@@ -14,7 +14,10 @@ class TicketStatusController extends Controller
 {
     public function update(ChangeTicketStatusRequest $request, Ticket $ticket, TicketService $tickets): RedirectResponse
     {
-        $tickets->changeStatus($ticket, TicketStatus::from($request->validated('status')), $request->user());
+        $teamId = $request->filled('handoff_team_id') ? (int) $request->validated('handoff_team_id') : null;
+        $note = $request->filled('note') ? (string) $request->validated('note') : null;
+
+        $tickets->changeStatus($ticket, TicketStatus::from($request->validated('status')), $request->user(), $teamId, $note);
 
         return back()->with('success', __('ui.flash.status_updated'));
     }

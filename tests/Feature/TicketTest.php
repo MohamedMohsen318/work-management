@@ -46,8 +46,8 @@ class TicketTest extends TestCase
     public function test_ticket_is_created_with_assignees_links_attachments_history_and_audit_trail(): void
     {
         Storage::fake(AttachmentService::DISK);
-        $actor = $this->signIn();
-        $assignee = $this->makeUser(null, $actor->team);
+        $actor = $this->signInIntake();
+        $assignee = $this->makeUser('operationsMember', $actor->team);
 
         $response = $this->post(route('tickets.store'), $this->payload($assignee) + [
             'attachments' => [UploadedFile::fake()->create('log.txt', 20), UploadedFile::fake()->create('shot.png', 100)],
@@ -78,10 +78,11 @@ class TicketTest extends TestCase
 
     public function test_assigning_a_ticket_notifies_the_assignee_but_not_the_actor(): void
     {
-        $actor = $this->signIn();
-        $assignee = $this->makeUser(null, $actor->team);
+        $actor = $this->signInIntake();
+        $assignee = $this->makeUser('operationsMember', $actor->team);
 
-        $this->post(route('tickets.store'), $this->payload($assignee, ['assignee_ids' => [$assignee->id, $actor->id]]));
+        $this->post(route('tickets.store'), $this->payload($assignee, ['assignee_ids' => [$assignee->id, $actor->id]]))
+            ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('user_notifications', ['user_id' => $assignee->id, 'type' => NotificationType::Assigned->value]);
         $this->assertDatabaseMissing('user_notifications', ['user_id' => $actor->id]);
@@ -90,9 +91,9 @@ class TicketTest extends TestCase
     public function test_assignment_event_is_dispatched_once_per_new_assignee(): void
     {
         Event::fake([UserAssigned::class]);
-        $actor = $this->signIn();
-        $a = $this->makeUser(null, $actor->team);
-        $b = $this->makeUser(null, $actor->team);
+        $actor = $this->signInIntake();
+        $a = $this->makeUser('operationsMember', $actor->team);
+        $b = $this->makeUser('operationsMember', $actor->team);
 
         $this->post(route('tickets.store'), $this->payload($a, ['assignee_ids' => [$a->id, $b->id]]));
 
@@ -101,7 +102,7 @@ class TicketTest extends TestCase
 
     public function test_validation_errors_are_translated_to_arabic(): void
     {
-        $this->signIn()->update(['locale' => 'ar']);
+        $this->signInIntake()->update(['locale' => 'ar']);
 
         $this->post(route('tickets.store'), [])->assertSessionHasErrors([
             'title' => 'الرجاء كتابة عنوان للتذكرة.',
@@ -112,8 +113,8 @@ class TicketTest extends TestCase
 
     public function test_past_due_dates_and_bad_links_are_rejected(): void
     {
-        $this->signIn();
-        $assignee = $this->makeUser();
+        $actor = $this->signInIntake();
+        $assignee = $this->makeUser('operationsMember', $actor->team);
 
         $this->post(route('tickets.store'), $this->payload($assignee, ['due_date' => now()->subDay()->toDateString(), 'links' => ['not-a-url']]))
             ->assertSessionHasErrors(['due_date', 'links.0']);
@@ -123,30 +124,36 @@ class TicketTest extends TestCase
     public function test_dangerous_file_types_are_rejected(): void
     {
         Storage::fake(AttachmentService::DISK);
-        $this->signIn();
+        $actor = $this->signInIntake();
 
-        $this->post(route('tickets.store'), $this->payload($this->makeUser()) + ['attachments' => [UploadedFile::fake()->create('shell.php', 1)]])
+        $this->post(route('tickets.store'), $this->payload($this->makeUser('operationsMember', $actor->team)) + ['attachments' => [UploadedFile::fake()->create('shell.php', 1)]])
             ->assertSessionHasErrors('attachments.0');
         $this->assertDatabaseCount('tickets', 0);
     }
 
-    public function test_stakeholders_are_read_only(): void
+    public function test_a_member_of_another_team_cannot_reach_a_ticket_outside_their_scope(): void
     {
-        $client = $this->signIn('stakeholder');
-        $ticket = Ticket::factory()->create();
-        $ticket->followers()->attach($client->id); // a client only reaches the tickets they follow (T-02)
+        // Phase 2 removed the read-only client role, and with it the "follow it and read it" window this test used
+        // to describe. A person outside the ticket's scope now gets a 404 from route binding, and the read-only view
+        // of a ticket is the public share link (TicketShareTest, the token page), not an account.
+        $outsider = $this->makeUser(null, Team::factory()->create()); // a technical member of another technical team
+        $this->actingAs($outsider);
+        // the factory puts a ticket in the signed-in person's team unless it is told otherwise
+        $ticket = Ticket::factory()->create(['team_id' => Team::factory()->create()->id]);
 
         $this->get(route('tickets.index'))->assertOk();
-        $this->get(route('tickets.show', $ticket))->assertOk();
-        $this->get(route('tickets.create'))->assertForbidden();
-        $this->post(route('tickets.comments.store', $ticket), ['body' => 'hi'])->assertForbidden();
-        $this->patch(route('tickets.status', $ticket), ['status' => 'in_progress'])->assertForbidden();
+        $this->get(route('tickets.show', $ticket))->assertNotFound();
+        $this->get(route('tickets.create'))->assertForbidden(); // and intake is not theirs either
+        $this->post(route('tickets.comments.store', $ticket), ['body' => 'hi'])->assertNotFound();
+        $this->patch(route('tickets.status', $ticket), ['status' => 'in_progress'])->assertNotFound();
     }
 
     public function test_status_follows_the_state_machine_and_records_history(): void
     {
+        // Phase 2 puts the queue between the two teams in the table: a ticket opens into waiting_for_technical and the
+        // technical manager picks it up from there (TicketStatus::transitionsFor, TransitionMatrixTest).
         $user = $this->signIn('projectManager');
-        $ticket = Ticket::factory()->create();
+        $ticket = Ticket::factory()->status(TicketStatus::WaitingForTechnical)->create();
 
         $this->patch(route('tickets.status', $ticket), ['status' => 'in_progress'])->assertSessionHasNoErrors();
         $this->assertSame(TicketStatus::InProgress, $ticket->fresh()->status);
@@ -187,7 +194,9 @@ class TicketTest extends TestCase
         $this->signIn('projectManager');
         $ticket = Ticket::factory()->resolved()->create();
 
-        $this->patch(route('tickets.status', $ticket), ['status' => 'reopened'])->assertSessionHasNoErrors();
+        // a move back carries the reason the team needs, so the form sends one (workflow.note_required)
+        $this->patch(route('tickets.status', $ticket), ['status' => 'reopened', 'note' => 'The customer says it came back.'])
+            ->assertSessionHasNoErrors();
 
         $ticket->refresh();
         $this->assertSame(TicketStatus::Reopened, $ticket->status);

@@ -31,8 +31,15 @@ class RichTextFlowTest extends TestCase
             'category' => TicketCategory::Bug->value,
             'priority' => 'high',
             'due_date' => now()->addDays(2)->toDateString(),
-            'assignee_ids' => [$this->makeUser(team: auth()->user()->team)->id],
+            // the assignee has to be of the ticket's team AND of its kind, so an operations team gets an operations member
+            'assignee_ids' => [$this->makeUser('operationsMember', team: auth()->user()->team)->id],
         ];
+    }
+
+    /** The team that may create a ticket: intake is an operations function in the five-role model. */
+    private function operationsTeam(): Team
+    {
+        return Team::factory()->operations()->create();
     }
 
     private function assertClean(?string $html): void
@@ -46,7 +53,7 @@ class RichTextFlowTest extends TestCase
 
     public function test_creating_a_ticket_sanitises_the_description_and_the_page_shows_the_clean_version(): void
     {
-        $this->signIn();
+        $this->signIn('operationsMember', team: $this->operationsTeam());
 
         $this->post(route('tickets.store'), $this->ticketPayload(['description' => self::HOSTILE]))->assertSessionHasNoErrors();
 
@@ -64,7 +71,7 @@ class RichTextFlowTest extends TestCase
 
     public function test_an_empty_editor_fails_the_required_rule(): void
     {
-        $this->signIn();
+        $this->signIn('operationsMember', team: $this->operationsTeam());
 
         foreach (['<p></p>', '<p><br></p>', '   ', '<p>&nbsp;</p>', '<script>alert(1)</script>'] as $empty) {
             $this->post(route('tickets.store'), $this->ticketPayload(['description' => $empty]))->assertSessionHasErrors('description');
@@ -75,7 +82,7 @@ class RichTextFlowTest extends TestCase
 
     public function test_the_length_limit_applies_to_the_clean_html(): void
     {
-        $this->signIn();
+        $this->signIn('operationsMember', team: $this->operationsTeam());
 
         $this->post(route('tickets.store'), $this->ticketPayload(['description' => '<p>'.str_repeat('a', 20001).'</p>']))->assertSessionHasErrors('description');
         $this->assertDatabaseCount('tickets', 0);
@@ -83,7 +90,7 @@ class RichTextFlowTest extends TestCase
 
     public function test_plain_text_sent_without_the_editor_is_stored_as_paragraphs(): void
     {
-        $this->signIn();
+        $this->signIn('operationsMember', team: $this->operationsTeam());
 
         $this->post(route('tickets.store'), $this->ticketPayload(['description' => "Line one\nLine two"]))->assertSessionHasNoErrors();
 
@@ -92,7 +99,7 @@ class RichTextFlowTest extends TestCase
 
     public function test_symbols_stay_searchable_after_sanitising(): void
     {
-        $this->signIn();
+        $this->signIn('operationsMember', team: $this->operationsTeam());
 
         $this->post(route('tickets.store'), $this->ticketPayload(['description' => '<p>Contact john@example.test about a=b</p>']))->assertSessionHasNoErrors();
 
@@ -136,7 +143,7 @@ class RichTextFlowTest extends TestCase
     public function test_creating_a_task_sanitises_the_description(): void
     {
         $team = Team::factory()->create();
-        $this->signIn(team: $team);
+        $this->signIn('projectManager', team: $team);
 
         $this->post(route('tasks.store'), ['title' => 'Audit', 'priority' => 'high', 'team_id' => $team->id, 'description' => self::HOSTILE])
             ->assertSessionHasNoErrors();
@@ -149,7 +156,7 @@ class RichTextFlowTest extends TestCase
     public function test_an_empty_task_description_is_stored_as_null(): void
     {
         $team = Team::factory()->create();
-        $this->signIn(team: $team);
+        $this->signIn('projectManager', team: $team);
 
         $this->post(route('tasks.store'), ['title' => 'Audit', 'priority' => 'high', 'team_id' => $team->id, 'description' => '<p><br></p>'])
             ->assertSessionHasNoErrors();
@@ -173,7 +180,7 @@ class RichTextFlowTest extends TestCase
 
     public function test_pages_sanitise_again_when_rendering_so_bad_rows_cannot_reach_the_browser(): void
     {
-        $user = $this->signIn();
+        $user = $this->signIn('operationsMember', team: $this->operationsTeam());
         $bad = '<p>safe</p><script>alert(1)</script><img src=x onerror=alert(1)>';
         $ticket = Ticket::factory()->create(['description' => $bad]);
         $task = Task::factory()->create(['description' => $bad, 'team_id' => $user->team_id]);
@@ -185,7 +192,7 @@ class RichTextFlowTest extends TestCase
 
     public function test_legacy_plain_text_rows_keep_their_line_breaks(): void
     {
-        $user = $this->signIn();
+        $user = $this->signIn('operationsMember', team: $this->operationsTeam());
         $ticket = Ticket::factory()->create(['description' => "one\ntwo"]);
         $task = Task::factory()->create(['description' => null, 'team_id' => $user->team_id]);
 
@@ -242,7 +249,7 @@ class RichTextFlowTest extends TestCase
 
     public function test_a_failed_submit_keeps_what_was_typed_in_the_editor(): void
     {
-        $this->signIn();
+        $this->signIn('operationsMember', team: $this->operationsTeam());
 
         $this->from(route('tickets.create'))->post(route('tickets.store'), $this->ticketPayload(['title' => '', 'description' => '<p>Typed <em>text</em></p>']))
             ->assertSessionHasErrors('title');
@@ -252,7 +259,7 @@ class RichTextFlowTest extends TestCase
 
     public function test_the_toolbar_is_translated_and_the_page_stays_rtl_in_arabic(): void
     {
-        $this->signIn()->update(['locale' => 'ar']);
+        $this->signIn('operationsMember', team: $this->operationsTeam())->update(['locale' => 'ar']);
 
         $this->get(route('tickets.create'))->assertOk()
             ->assertSee('dir="rtl"', false)

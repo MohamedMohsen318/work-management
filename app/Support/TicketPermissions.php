@@ -6,6 +6,7 @@ namespace App\Support;
 
 use App\Enums\Priority;
 use App\Enums\TicketCategory;
+use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Policies\TicketPolicy;
@@ -20,6 +21,9 @@ final readonly class TicketPermissions
         public bool $viewInternal,
         public bool $update,
         public bool $changeStatus,
+        public bool $assign,
+        public bool $manageShare,
+        public bool $viewStranded,
         public bool $resolve,
         public bool $comment,
         public bool $follow,
@@ -41,6 +45,9 @@ final readonly class TicketPermissions
             viewInternal: $policy->viewInternal($user, $ticket),
             update: $policy->update($user, $ticket),
             changeStatus: $policy->changeStatus($user, $ticket),
+            assign: $policy->assign($user, $ticket),
+            manageShare: $policy->manageShare($user, $ticket),
+            viewStranded: $policy->viewStranded($user, $ticket),
             resolve: $policy->resolve($user, $ticket),
             comment: $policy->comment($user, $ticket),
             follow: $policy->follow($user, $ticket),
@@ -75,14 +82,28 @@ final readonly class TicketPermissions
             'permissions' => $permissions,
             'internal' => $internal,
             'times' => $internal ? app(TicketTimeService::class)->formatted($ticket) : [],
-            'transitions' => collect($ticket->status->allowedTransitions()),
+            'transitions' => collect(self::transitionsFor($viewer, $ticket)),
             'users' => $internal ? $lookup->followers($viewer, $ticket) : collect(), // followers and reminders
             'assigneeUsers' => $internal ? $lookup->assignees($viewer, $ticket) : collect(),
             'teams' => $internal ? $lookup->teams($viewer, $ticket) : collect(),
+            'handoffTeams' => $internal ? $lookup->allTeams() : collect(),
             'companies' => $permissions->update ? $lookup->companies($ticket) : collect(),
             'categories' => TicketCategory::cases(),
             'priorities' => Priority::cases(),
             'isFollowing' => $internal && $ticket->followers->contains($viewer),
         ];
+    }
+
+    /**
+     * The moves the viewer may make from the ticket's current status (paper 4.2): the machine, narrowed to the role
+     * and to the kind of team that holds the ticket.
+     *
+     * @return list<TicketStatus>
+     */
+    private static function transitionsFor(User $viewer, Ticket $ticket): array
+    {
+        $rows = TicketStatus::transitionsFor($viewer->role, TeamKinds::ofTicket($ticket));
+
+        return $rows[$ticket->status->value] ?? [];
     }
 }

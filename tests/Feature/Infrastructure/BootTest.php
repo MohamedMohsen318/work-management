@@ -21,7 +21,7 @@ class BootTest extends TestCase
     {
         foreach ([
             'tickets.workload', 'tasks.workload', 'tasks.stalled.index',
-            'components.index', 'admin.clients.create', 'reports.tickets.export.file',
+            'components.index', 'reports.tickets.export.file',
         ] as $name) {
             $route = Route::getRoutes()->getByName($name);
 

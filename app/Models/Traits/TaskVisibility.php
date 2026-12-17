@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models\Traits;
 
+use App\Enums\UserRole;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -76,28 +77,25 @@ trait TaskVisibility
     }
 
     /**
-     * The visibility rule of tasks (docs/qa/permission-target.md, T-01/T-02), used by EVERY list, counter and lookup:
-     * admins and project managers see everything; a member sees the tasks of their team plus the ones they created
-     * or are assigned to (tasks have no followers); a client (stakeholder) sees no task at all.
+     * The scope rule of paper 3.2.1, used by EVERY list, counter and lookup: the owner sees everything; every other
+     * role sees the tasks of their own team, the ones they created or are assigned to, and the tasks of a ticket their
+     * team still holds open work on (the stranded read-only window of 4.7).
      *
      * @param  Builder<Task>  $query
      * @return Builder<Task>
      */
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
-        if ($user->canManageProjects()) {
+        if ($user->role === UserRole::Owner) {
             return $query;
-        }
-
-        if (! $user->role->canWork()) {
-            return $query->whereRaw('1 = 0');
         }
 
         return $query->where(function (Builder $q) use ($user): void {
             $q->ownedBy($user);
 
             if ($user->team_id !== null) {
-                $q->orWhere('tasks.team_id', $user->team_id);
+                $q->orWhere('tasks.team_id', $user->team_id)
+                    ->orWhereHas('ticket', fn (Builder $t) => $t->where('tickets.team_id', $user->team_id));
             }
         });
     }
@@ -105,14 +103,22 @@ trait TaskVisibility
     /** Same rule as scopeVisibleTo for one loaded task (TaskPolicy::view). */
     public function canBeSeenBy(User $user): bool
     {
-        if ($user->canManageProjects()) {
+        if ($user->role === UserRole::Owner) {
             return true;
         }
 
-        if (! $user->role->canWork()) {
+        if ($this->isOwnedBy($user)) {
+            return true;
+        }
+
+        if ($user->team_id === null) {
             return false;
         }
 
-        return ($user->team_id !== null && $this->team_id === $user->team_id) || $this->isOwnedBy($user);
+        if ((int) $this->team_id === (int) $user->team_id) {
+            return true;
+        }
+
+        return $this->ticket !== null && (int) $this->ticket->team_id === (int) $user->team_id;
     }
 }

@@ -134,7 +134,7 @@ Route::middleware('auth')->group(function (): void {
     });
 
     // Administration
-    Route::middleware('role:admin')->prefix('users')->name('users.')->group(function (): void {
+    Route::middleware('role:owner')->prefix('users')->name('users.')->group(function (): void {
         Route::get('/', [UserController::class, 'index'])->name('index');
         Route::patch('/{user}', [UserController::class, 'update'])->name('update');
     });

@@ -41,31 +41,116 @@ final class PermissionActions
      * @var array<string, array<string, 'allow'|'403'|'404'>>
      */
     private const MATRIX = [
-        //                admin     pm        creator   assignee  teammate  follower  outsider  client    client_follower
-        'ticket_view' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::H, 'client' => self::H, 'client_follower' => self::A],
-        'ticket_edit' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::H, 'client' => self::H, 'client_follower' => self::F],
-        'ticket_manage' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::H, 'client' => self::H, 'client_follower' => self::F],
-        'ticket_share' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::F, 'assignee' => self::A, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::H, 'client' => self::H, 'client_follower' => self::F],
-        'ticket_work' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::H, 'client' => self::H, 'client_follower' => self::F],
-        'ticket_owner' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::H, 'client' => self::H, 'client_follower' => self::F],
-        'ticket_file' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::H, 'client' => self::H, 'client_follower' => self::H],
-        'task_view' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::H, 'outsider' => self::H, 'client' => self::H, 'client_follower' => self::H],
-        'task_edit' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::F, 'follower' => self::H, 'outsider' => self::H, 'client' => self::H, 'client_follower' => self::H],
-        'task_manage' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::H, 'outsider' => self::H, 'client' => self::H, 'client_follower' => self::H],
-        'task_work' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::H, 'outsider' => self::H, 'client' => self::H, 'client_follower' => self::H],
-        'sprint_view' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::H, 'outsider' => self::H, 'client' => self::H, 'client_follower' => self::H],
-        'sprint_manage' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::H, 'outsider' => self::H, 'client' => self::H, 'client_follower' => self::H],
-        'sprint_page' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::A, 'client' => self::F, 'client_follower' => self::F],
-        'members_page' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::A, 'client' => self::F, 'client_follower' => self::F],
-        'managers_only' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::F, 'client' => self::F, 'client_follower' => self::F],
-        'reports_page' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::A, 'client' => self::F, 'client_follower' => self::F],
-        'admin_only' => ['admin' => self::A, 'pm' => self::F, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::F, 'client' => self::F, 'client_follower' => self::F],
-        'open' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::A, 'client' => self::A, 'client_follower' => self::A],
+        //                admin     pm        creator   assignee  teammate  follower  outsider
+        'ticket_view' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::H, 'ops_pm' => self::H],
+        'ticket_create' => ['admin' => self::A, 'pm' => self::F, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::A, 'outsider' => self::A, 'ops_pm' => self::A],
+        'ticket_status' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::H, 'ops_pm' => self::H],
+        'ticket_resolve' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::H, 'ops_pm' => self::H],
+        'task_create' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::F, 'ops_pm' => self::A],
+        'company_write' => ['admin' => self::A, 'pm' => self::F, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::F, 'ops_pm' => self::A],
+        'ticket_edit' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::F, 'assignee' => self::A, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::H, 'ops_pm' => self::H],
+        'ticket_manage' => ['admin' => self::A, 'pm' => self::F, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::H, 'ops_pm' => self::H],
+        'ticket_share' => ['admin' => self::A, 'pm' => self::F, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::H, 'ops_pm' => self::H],
+        'ticket_work' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::H, 'ops_pm' => self::H],
+        'ticket_owner' => ['admin' => self::A, 'pm' => self::F, 'creator' => self::A, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::H, 'ops_pm' => self::H],
+        'attachment_delete' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::H, 'ops_pm' => self::H],
+        'task_complete' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::F, 'assignee' => self::A, 'teammate' => self::F, 'follower' => self::H, 'outsider' => self::H, 'ops_pm' => self::H],
+        'ticket_file' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::H, 'ops_pm' => self::H],
+        'task_view' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::H, 'outsider' => self::H, 'ops_pm' => self::H],
+        'task_edit' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::H, 'outsider' => self::H, 'ops_pm' => self::H],
+        'task_manage' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::H, 'outsider' => self::H, 'ops_pm' => self::H],
+        'task_work' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::H, 'outsider' => self::H, 'ops_pm' => self::H],
+        'sprint_view' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::H, 'outsider' => self::H, 'ops_pm' => self::H],
+        'sprint_manage' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::H, 'outsider' => self::H, 'ops_pm' => self::H],
+        'sprint_page' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::A, 'ops_pm' => self::A],
+        'members_page' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::A, 'ops_pm' => self::A],
+        'managers_only' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::F, 'ops_pm' => self::F],
+        'reports_page' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::A, 'ops_pm' => self::A],
+        'admin_only' => ['admin' => self::A, 'pm' => self::F, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::F, 'ops_pm' => self::F],
+        'open' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::A, 'ops_pm' => self::A],
         // The URL points at the assignee's own data (employee work page, achievement report): the owner and admins only.
-        'owner_or_admin' => ['admin' => self::A, 'pm' => self::F, 'creator' => self::F, 'assignee' => self::A, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::F, 'client' => self::F, 'client_follower' => self::F],
+        'owner_or_admin' => ['admin' => self::A, 'pm' => self::F, 'creator' => self::F, 'assignee' => self::A, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::F, 'ops_pm' => self::F],
         // The notification belongs to the creator and to nobody else, not even an administrator.
-        'notification_owner' => ['admin' => self::F, 'pm' => self::F, 'creator' => self::A, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::F, 'client' => self::F, 'client_follower' => self::F],
+        'notification_owner' => ['admin' => self::F, 'pm' => self::F, 'creator' => self::A, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::F, 'ops_pm' => self::F],
     ];
+
+    /**
+     * Every ability of every policy, and the row of the table that decides it. This is the agreement check of paper
+     * 11.5: a policy method that is not listed here fails PermissionMatrixTest, so an ability cannot exist without a
+     * cell, and a cell cannot exist without an ability.
+     *
+     * @var array<string, string> "Policy::method" => kind
+     */
+    public const ABILITIES = [
+        'TicketPolicy::viewAny' => 'open',
+        'TicketPolicy::view' => 'ticket_view',
+        'TicketPolicy::viewInternal' => 'ticket_view',
+        'TicketPolicy::viewStranded' => 'ticket_view',
+        'TicketPolicy::create' => 'ticket_create',
+        'TicketPolicy::update' => 'ticket_edit',
+        'TicketPolicy::changeStatus' => 'ticket_status',
+        'TicketPolicy::updateStatus' => 'ticket_status',
+        'TicketPolicy::resolve' => 'ticket_resolve',
+        'TicketPolicy::comment' => 'ticket_work',
+        'TicketPolicy::follow' => 'ticket_work',
+        'TicketPolicy::remind' => 'ticket_work',
+        'TicketPolicy::attach' => 'ticket_edit',
+        'TicketPolicy::delete' => 'ticket_manage',
+        'TicketPolicy::share' => 'ticket_share',
+        'TicketPolicy::manageShare' => 'ticket_share',
+        'TicketPolicy::publish' => 'ticket_edit',
+        'TicketPolicy::archive' => 'ticket_manage',
+        'TicketPolicy::unarchive' => 'ticket_manage',
+        'TicketPolicy::assign' => 'ticket_edit',
+        'TicketPolicy::chooseTeam' => 'ticket_status',
+        'TicketPolicy::linkTask' => 'ticket_edit',
+        'TicketPolicy::linkCluster' => 'ticket_edit',
+        'TaskPolicy::viewAny' => 'members_page',
+        'TaskPolicy::view' => 'task_view',
+        'TaskPolicy::create' => 'task_create',
+        'TaskPolicy::update' => 'task_edit',
+        'TaskPolicy::plan' => 'task_manage',
+        'TaskPolicy::complete' => 'task_complete',
+        'TaskPolicy::moveStalled' => 'task_manage',
+        'TaskPolicy::assign' => 'task_edit',
+        'TaskPolicy::comment' => 'task_work',
+        'TaskPolicy::remind' => 'task_work',
+        'TaskPolicy::attach' => 'task_edit',
+        'TaskPolicy::delete' => 'task_manage',
+        'SprintPolicy::viewAny' => 'sprint_page',
+        'SprintPolicy::view' => 'sprint_view',
+        'SprintPolicy::create' => 'managers_only',
+        'SprintPolicy::update' => 'sprint_manage',
+        'SprintPolicy::complete' => 'sprint_manage',
+        'SprintPolicy::cancel' => 'sprint_manage',
+        'SprintPolicy::activate' => 'sprint_manage',
+        'SprintPolicy::delete' => 'admin_only',
+        'CompanyPolicy::viewAny' => 'reports_page',
+        'CompanyPolicy::view' => 'reports_page',
+        'CompanyPolicy::create' => 'company_write',
+        'CompanyPolicy::update' => 'company_write',
+        'CompanyPolicy::changeStatus' => 'company_write',
+        'CompanyPolicy::delete' => 'company_write',
+        'CompanyPolicy::merge' => 'company_write',
+        'UserPolicy::viewAny' => 'admin_only',
+        'UserPolicy::update' => 'admin_only',
+        'UserPolicy::viewActivityLog' => 'open',
+        'UserPolicy::viewReports' => 'reports_page',
+        'UserPolicy::exportReports' => 'reports_page',
+        'UserPolicy::viewAchievement' => 'owner_or_admin',
+        'AttachmentPolicy::view' => 'ticket_file',
+        'AttachmentPolicy::download' => 'ticket_file',
+        'AttachmentPolicy::delete' => 'attachment_delete',
+        'CommentPolicy::delete' => 'ticket_owner',
+        'UserNotificationPolicy::view' => 'notification_owner',
+        'UserNotificationPolicy::update' => 'notification_owner',
+    ];
+
+    /** @return array<string, string> */
+    public static function abilities(): array
+    {
+        return self::ABILITIES;
+    }
 
     /** @return list<string> every kind of action in the table */
     public static function kinds(): array
@@ -135,7 +220,8 @@ final class PermissionActions
      */
     public static function exportKind(): string
     {
-        return 'managers_only';
+        // Export is not its own privilege: it mirrors the report's own scope, so every role exports its own rows.
+        return 'reports_page';
     }
 
     /**
@@ -158,19 +244,19 @@ final class PermissionActions
 
         return [
             // ------------------------------------------------------------ tickets
-            'companies.store' => self::action('POST', fn (QaWorld $w) => route('companies.store'), null, 'managers_only'),
-            'companies.update' => self::action('PATCH', fn (QaWorld $w) => route('companies.update', $w->company), null, 'managers_only'),
-            'companies.status' => self::action('PATCH', fn (QaWorld $w) => route('companies.status', $w->company), null, 'managers_only'),
-            'companies.destroy' => self::action('DELETE', fn (QaWorld $w) => route('companies.destroy', $w->company), null, 'managers_only'),
-            'companies.merge' => self::action('POST', fn (QaWorld $w) => route('companies.merge', $w->company), null, 'managers_only'),
+            'companies.store' => self::action('POST', fn (QaWorld $w) => route('companies.store'), null, 'company_write'),
+            'companies.update' => self::action('PATCH', fn (QaWorld $w) => route('companies.update', $w->company), null, 'company_write'),
+            'companies.status' => self::action('PATCH', fn (QaWorld $w) => route('companies.status', $w->company), null, 'company_write'),
+            'companies.destroy' => self::action('DELETE', fn (QaWorld $w) => route('companies.destroy', $w->company), null, 'company_write'),
+            'companies.merge' => self::action('POST', fn (QaWorld $w) => route('companies.merge', $w->company), null, 'company_write'),
             'tickets.index' => self::action('GET', fn (QaWorld $w) => route('tickets.index'), null, 'open'),
             'tickets.show' => self::action('GET', fn (QaWorld $w) => route('tickets.show', $w->ticket), null, 'ticket_view'),
-            'tickets.create' => self::action('GET', fn (QaWorld $w) => route('tickets.create'), null, 'members_page'),
-            'tickets.store' => self::action('POST', fn (QaWorld $w) => route('tickets.store'), $none, 'members_page'),
+            'tickets.create' => self::action('GET', fn (QaWorld $w) => route('tickets.create'), null, 'ticket_create'),
+            'tickets.store' => self::action('POST', fn (QaWorld $w) => route('tickets.store'), $none, 'ticket_create'),
             'tickets.update' => self::action('PUT', fn (QaWorld $w) => route('tickets.update', $w->ticket), $none, 'ticket_edit'),
             'tickets.destroy' => self::action('DELETE', fn (QaWorld $w) => route('tickets.destroy', $w->ticket), null, 'ticket_manage'),
-            'tickets.status' => self::action('PATCH', fn (QaWorld $w) => route('tickets.status', $w->ticket), fn (QaWorld $w) => ['status' => 'in_progress'], 'ticket_edit'),
-            'tickets.resolve' => self::action('POST', fn (QaWorld $w) => route('tickets.resolve', $w->ticket), $none, 'ticket_edit'),
+            'tickets.status' => self::action('PATCH', fn (QaWorld $w) => route('tickets.status', $w->ticket), fn (QaWorld $w) => ['status' => 'in_progress'], 'ticket_status'),
+            'tickets.resolve' => self::action('POST', fn (QaWorld $w) => route('tickets.resolve', $w->ticket), $none, 'ticket_resolve'),
             'tickets.share' => self::action('POST', fn (QaWorld $w) => route('tickets.share', $w->ticket), $none, 'ticket_share'),
             'tickets.unshare' => self::action('DELETE', fn (QaWorld $w) => route('tickets.unshare', $w->ticket), null, 'ticket_share'),
             'tickets.follow' => self::action('POST', fn (QaWorld $w) => route('tickets.follow', $w->ticket), null, 'ticket_work'),
@@ -183,13 +269,13 @@ final class PermissionActions
             // -------------------------------------------------------------- tasks
             'tasks.index' => self::action('GET', fn (QaWorld $w) => route('tasks.index'), null, 'members_page'),
             'tasks.show' => self::action('GET', fn (QaWorld $w) => route('tasks.show', $w->task), null, 'task_view'),
-            'tasks.create' => self::action('GET', fn (QaWorld $w) => route('tasks.create'), null, 'members_page'),
-            'tasks.store' => self::action('POST', fn (QaWorld $w) => route('tasks.store'), $none, 'members_page'),
+            'tasks.create' => self::action('GET', fn (QaWorld $w) => route('tasks.create'), null, 'task_create'),
+            'tasks.store' => self::action('POST', fn (QaWorld $w) => route('tasks.store'), $none, 'task_create'),
             'tasks.update' => self::action('PUT', fn (QaWorld $w) => route('tasks.update', $w->task), $none, 'task_edit'),
             'tasks.destroy' => self::action('DELETE', fn (QaWorld $w) => route('tasks.destroy', $w->task), null, 'task_manage'),
             // T-06: moving a task between sprints is for managers only, like the backlog.
             'tasks.update.sprint' => self::action('PUT', fn (QaWorld $w) => route('tasks.update', $w->task), fn (QaWorld $w) => ['title' => $w->task->title, 'sprint_id' => $w->sprint->id], 'task_manage'),
-            'tasks.complete' => self::action('POST', fn (QaWorld $w) => route('tasks.complete', $w->task), null, 'task_edit'),
+            'tasks.complete' => self::action('POST', fn (QaWorld $w) => route('tasks.complete', $w->task), null, 'task_complete'),
             'tasks.comments.store' => self::action('POST', fn (QaWorld $w) => route('tasks.comments.store', $w->task), fn (QaWorld $w) => ['body' => 'On it.'], 'task_work'),
             'tasks.reminders.store' => self::action('POST', fn (QaWorld $w) => route('tasks.reminders.store', $w->task), $none, 'task_work'),
             'tasks.checklist.store' => self::action('POST', fn (QaWorld $w) => route('tasks.checklist.store', $w->task), fn (QaWorld $w) => ['title' => 'Check the logs'], 'task_edit'),
@@ -201,7 +287,7 @@ final class PermissionActions
             // ------------------------------------------- shared sub-resources
             'comments.destroy' => self::action('DELETE', fn (QaWorld $w) => route('comments.destroy', $w->comment), null, 'ticket_owner'),
             'attachments.download' => self::action('GET', fn (QaWorld $w) => route('attachments.download', $w->attachment), null, 'ticket_file'),
-            'attachments.destroy' => self::action('DELETE', fn (QaWorld $w) => route('attachments.destroy', $w->attachment), null, 'ticket_owner'),
+            'attachments.destroy' => self::action('DELETE', fn (QaWorld $w) => route('attachments.destroy', $w->attachment), null, 'attachment_delete'),
             'links.destroy' => self::action('DELETE', fn (QaWorld $w) => route('links.destroy', $w->link), null, 'ticket_edit'),
 
             // ------------------------------------------------------------ backlog
@@ -225,7 +311,7 @@ final class PermissionActions
             'reports.tasks' => self::action('GET', fn (QaWorld $w) => route('reports.tasks'), null, 'reports_page'),
             'reports.sprints' => self::action('GET', fn (QaWorld $w) => route('reports.sprints'), null, 'reports_page'),
             'users.index' => self::action('GET', fn (QaWorld $w) => route('users.index'), null, 'admin_only'),
-            'users.update' => self::action('PATCH', fn (QaWorld $w) => route('users.update', $w->teammate), fn (QaWorld $w) => ['role' => 'team_member'], 'admin_only'),
+            'users.update' => self::action('PATCH', fn (QaWorld $w) => route('users.update', $w->teammate), fn (QaWorld $w) => ['role' => 'operations_team_member'], 'admin_only'),
         ];
     }
 
@@ -244,12 +330,12 @@ final class PermissionActions
             'tasks.stalled.index' => self::action('GET', fn (QaWorld $w) => route('tasks.stalled.index'), null, 'members_page'),
 
             // Admin only.
-            'activity.index' => self::action('GET', fn (QaWorld $w) => route('activity.index'), null, 'admin_only'),
+            // Every role reads the change log; the page narrows the rows (paper 3.3).
+            'activity.index' => self::action('GET', fn (QaWorld $w) => route('activity.index'), null, 'open'),
             'components.index' => self::action('GET', fn (QaWorld $w) => route('components.index'), null, 'admin_only'),
             'companies.index' => self::action('GET', fn (QaWorld $w) => route('companies.index'), null, 'reports_page'),
             'companies.edit' => self::action('GET', fn (QaWorld $w) => route('companies.edit', $w->company), null, 'reports_page'),
-            'companies.create' => self::action('GET', fn (QaWorld $w) => route('companies.create'), null, 'managers_only'),
-            'admin.clients.create' => self::action('GET', fn (QaWorld $w) => route('admin.clients.create'), null, 'admin_only'),
+            'companies.create' => self::action('GET', fn (QaWorld $w) => route('companies.create'), null, 'company_write'),
 
             // One person's data: the assignee and admins (UserPolicy::viewAchievement), or the notification's own recipient.
             'employees.work' => self::action('GET', fn (QaWorld $w) => route('employees.work', $w->assignee), null, 'owner_or_admin'),

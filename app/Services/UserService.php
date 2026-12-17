@@ -7,8 +7,11 @@ namespace App\Services;
 use App\Enums\ActivityEvent;
 use App\Enums\UserRole;
 use App\Exceptions\LastAdminException;
+use App\Exceptions\TeamKindMismatchException;
 use App\Jobs\SendWelcomeEmail;
+use App\Models\Team;
 use App\Models\User;
+use App\Support\TeamKinds;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +30,7 @@ class UserService
             'email' => strtolower((string) $data['email']),
             'password' => $data['password'],
             'team_id' => $data['team_id'] ?? null,
-            'role' => UserRole::TeamMember, // self-registration never grants more than the lowest working role
+            'role' => UserRole::OperationsTeamMember, // self-registration never grants more than a member of intake
             'locale' => $locale,
         ]));
 
@@ -53,7 +56,8 @@ class UserService
     }
 
     /**
-     * Admin action: change role / team / active flag. The last active admin can never lose admin rights.
+     * Owner action: change role / team / active flag. The last active owner can never lose ownership, and a role must
+     * agree with the kind of its team (paper 2.8: one team per person, the owner team-less).
      *
      * @param  array{role: string, team_id?: int|null, is_active?: bool}  $data
      */
@@ -62,14 +66,17 @@ class UserService
         return DB::transaction(function () use ($target, $data, $actor): User {
             $newRole = UserRole::from($data['role']);
             $active = (bool) ($data['is_active'] ?? $target->is_active);
-            $losesAdmin = $target->role->isAdmin() && (! $newRole->isAdmin() || ! $active);
+            $teamId = $data['team_id'] ?? null;
+            $losesOwner = $target->role === UserRole::Owner && ($newRole !== UserRole::Owner || ! $active);
 
-            if ($losesAdmin && User::query()->active()->where('role', UserRole::Admin->value)->whereKeyNot($target->id)->lockForUpdate()->doesntExist()) {
+            if ($losesOwner && User::query()->active()->where('role', UserRole::Owner->value)->whereKeyNot($target->id)->lockForUpdate()->doesntExist()) {
                 throw new LastAdminException;
             }
 
+            $this->assertRoleFitsTeam($newRole, $teamId);
+
             $oldRole = $target->role;
-            $target->update(['role' => $newRole, 'team_id' => $data['team_id'] ?? null, 'is_active' => $active]);
+            $target->update(['role' => $newRole, 'team_id' => $teamId, 'is_active' => $active]);
 
             if ($oldRole !== $newRole) {
                 $this->activity->log($target, ActivityEvent::RoleChanged, ['from' => $oldRole->value, 'to' => $newRole->value], causer: $actor);
@@ -77,5 +84,34 @@ class UserService
 
             return $target;
         });
+    }
+
+    /**
+     * The agreement between a role and its team (paper 2.8). It is enforced here and not by a CHECK, because a CHECK
+     * cannot read another table: the owner belongs to no team, and a member of a kind belongs to a team of that kind.
+     */
+    private function assertRoleFitsTeam(UserRole $role, ?int $teamId): void
+    {
+        if ($role === UserRole::Owner) {
+            if ($teamId !== null) {
+                $named = Team::query()->find($teamId);
+
+                throw new TeamKindMismatchException('owner', $named === null ? '' : (string) $named->name);
+            }
+
+            return;
+        }
+
+        $team = $teamId === null ? null : Team::query()->find($teamId);
+
+        if ($team === null) {
+            return; // a person may be created before being placed in a team
+        }
+
+        $kind = TeamKinds::ofUser(new User(['role' => $role]));
+
+        if ($kind !== null && TeamKinds::ofTeam($team) !== $kind) {
+            throw new TeamKindMismatchException($kind->value, (string) $team->name);
+        }
     }
 }

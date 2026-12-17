@@ -34,7 +34,9 @@ class UploadLimitsTest extends TestCase
         parent::setUp();
 
         Storage::fake(AttachmentService::DISK);
-        $this->uploader = $this->signIn('projectManager');
+        // Attaching files is an edit of the ticket or task it hangs on, and in the five-role model intake belongs to
+        // the operations side while a task belongs to its technical team: the owner is the one actor both allow.
+        $this->uploader = $this->signIn('owner');
     }
 
     public function test_ten_files_are_accepted_on_a_ticket(): void

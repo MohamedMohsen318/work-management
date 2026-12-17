@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 return [
     'role' => [
-        'admin' => 'مدير النظام',
-        'project_manager' => 'مدير مشروع',
-        'team_member' => 'عضو فريق',
-        'stakeholder' => 'جهة معنية (قراءة فقط)',
+        'owner' => 'صاحب المشروع',
+        'technical_team_manager' => 'مدير الفريق التقني',
+        'operations_team_manager' => 'مدير فريق العمليات',
+        'technical_team_member' => 'فريق تيك',
+        'operations_team_member' => 'فريق أوبرشين',
+    ],
+    'team_kind' => [
+        'technical' => 'تقني',
+        'operations' => 'أوبرشين',
     ],
     'company_status' => [
         'active' => 'نشطة',
@@ -42,6 +47,7 @@ return [
     'ticket_status' => [
         'open' => 'مفتوحة',
         'in_progress' => 'قيد التنفيذ',
+        'waiting_for_technical' => 'بانتظار فريق تيك',
         'waiting_for_operations' => 'بانتظار العمليات',
         'waiting_for_customer_response' => 'بانتظار رد العميل',
         'on_hold' => 'معلّقة',

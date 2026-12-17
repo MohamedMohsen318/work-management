@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 return [
     'role' => [
-        'admin' => 'Admin',
-        'project_manager' => 'Project Manager',
-        'team_member' => 'Team Member',
-        'stakeholder' => 'Stakeholder',
+        'owner' => 'Owner',
+        'technical_team_manager' => 'Technical team manager',
+        'operations_team_manager' => 'Operations team manager',
+        'technical_team_member' => 'Technical team member',
+        'operations_team_member' => 'Operations team member',
+    ],
+    'team_kind' => [
+        'technical' => 'Technical',
+        'operations' => 'Operations',
     ],
     'company_status' => [
         'active' => 'Active',
@@ -42,6 +47,7 @@ return [
     'ticket_status' => [
         'open' => 'Open',
         'in_progress' => 'In Progress',
+        'waiting_for_technical' => 'Waiting for Technical',
         'waiting_for_operations' => 'Waiting for Operations',
         'waiting_for_customer_response' => 'Waiting for Customer Response',
         'on_hold' => 'On Hold',

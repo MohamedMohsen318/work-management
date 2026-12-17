@@ -8,6 +8,7 @@ use App\Enums\CompleteSprintMode;
 use App\Enums\SprintStatus;
 use App\Enums\TaskStatus;
 use App\Enums\TicketStatus;
+use App\Enums\UserRole;
 use App\Exceptions\ActiveSprintExistsException;
 use App\Exceptions\SprintStateException;
 use App\Models\Sprint;
@@ -164,33 +165,38 @@ class ConcurrencyTest extends TestCase
 
     public function test_a_status_change_waits_for_a_request_that_is_editing_the_ticket(): void
     {
-        $actor = User::factory()->create();
-        $ticket = Ticket::factory()->create(['status' => TicketStatus::Open]);
+        // Intake belongs to operations (paper 4.2): an operations team holds the ticket and its manager moves it.
+        $team = Team::factory()->operations()->create();
+        $actor = $this->makeUser('operationsManager', $team);
+        // Open no longer jumps to In Progress (paper 4.2); a hold is the operations manager's legal move that keeps
+        // the ticket in the same team, and any legal target proves the same thing about the row lock.
+        $ticket = Ticket::factory()->create(['status' => TicketStatus::Open, 'team_id' => $team->id]);
         $this->secondWaitsOneSecondAtMost();
 
         DB::connection($this->first)->beginTransaction();
         DB::connection($this->first)->table('tickets')->where('id', $ticket->id)->lockForUpdate()->first();
 
-        $this->expectLockWait(fn () => $this->onSecondConnection(fn () => app(TicketService::class)->changeStatus($ticket, TicketStatus::InProgress, $actor)));
+        $this->expectLockWait(fn () => $this->onSecondConnection(fn () => app(TicketService::class)->changeStatus($ticket, TicketStatus::OnHold, $actor)));
         $this->assertSame(TicketStatus::Open, Ticket::query()->find($ticket->id)->status);
 
         DB::connection($this->first)->commit();
 
-        $this->onSecondConnection(fn () => app(TicketService::class)->changeStatus($ticket, TicketStatus::InProgress, $actor));
-        $this->assertSame(TicketStatus::InProgress, Ticket::query()->find($ticket->id)->status);
+        $this->onSecondConnection(fn () => app(TicketService::class)->changeStatus($ticket, TicketStatus::OnHold, $actor));
+        $this->assertSame(TicketStatus::OnHold, Ticket::query()->find($ticket->id)->status);
     }
 
     public function test_a_double_click_on_a_status_changes_it_once_and_records_it_once(): void
     {
-        $actor = User::factory()->create();
-        $ticket = Ticket::factory()->create(['status' => TicketStatus::Open]);
+        $team = Team::factory()->operations()->create();
+        $actor = $this->makeUser('operationsManager', $team);
+        $ticket = Ticket::factory()->create(['status' => TicketStatus::Open, 'team_id' => $team->id]);
         $staleCopy = Ticket::query()->findOrFail($ticket->id); // what the second request loaded before the first finished
         $historyBefore = $ticket->statusHistories()->count();
 
-        app(TicketService::class)->changeStatus($ticket, TicketStatus::InProgress, $actor);
-        $this->onSecondConnection(fn () => app(TicketService::class)->changeStatus($staleCopy, TicketStatus::InProgress, $actor));
+        app(TicketService::class)->changeStatus($ticket, TicketStatus::OnHold, $actor);
+        $this->onSecondConnection(fn () => app(TicketService::class)->changeStatus($staleCopy, TicketStatus::OnHold, $actor));
 
-        $this->assertSame(TicketStatus::InProgress, Ticket::query()->find($ticket->id)->status);
+        $this->assertSame(TicketStatus::OnHold, Ticket::query()->find($ticket->id)->status);
         $this->assertSame($historyBefore + 1, $ticket->statusHistories()->count());
     }
 
@@ -224,7 +230,7 @@ class ConcurrencyTest extends TestCase
 
     public function test_the_service_refuses_the_second_activation_whichever_connection_it_arrives_on(): void
     {
-        $manager = User::factory()->projectManager()->create();
+        $manager = User::factory()->create(['role' => UserRole::TechnicalTeamManager]);
         $team = Team::factory()->create();
         $sprintA = Sprint::factory()->create(['team_id' => $team->id, 'name' => 'Sprint A']);
         $sprintB = Sprint::factory()->create(['team_id' => $team->id, 'name' => 'Sprint B']);
@@ -242,7 +248,7 @@ class ConcurrencyTest extends TestCase
 
     public function test_activating_the_same_sprint_twice_does_not_activate_it_twice(): void
     {
-        $manager = User::factory()->projectManager()->create();
+        $manager = User::factory()->create(['role' => UserRole::TechnicalTeamManager]);
         $sprint = Sprint::factory()->create();
         $staleCopy = Sprint::query()->findOrFail($sprint->id);
 
@@ -268,7 +274,7 @@ class ConcurrencyTest extends TestCase
 
     public function test_a_backlog_move_waits_for_a_request_that_is_completing_the_sprint_and_is_then_refused(): void
     {
-        $manager = User::factory()->projectManager()->create();
+        $manager = User::factory()->create(['role' => UserRole::TechnicalTeamManager]);
         $team = Team::factory()->create();
         $sprint = Sprint::factory()->active()->create(['team_id' => $team->id]);
         Task::factory()->status(TaskStatus::InProgress)->create(['team_id' => $team->id, 'sprint_id' => $sprint->id]);
@@ -298,7 +304,7 @@ class ConcurrencyTest extends TestCase
 
     public function test_completing_a_sprint_waits_for_a_request_that_is_moving_a_task_into_it_and_hands_that_task_on(): void
     {
-        $manager = User::factory()->projectManager()->create();
+        $manager = User::factory()->create(['role' => UserRole::TechnicalTeamManager]);
         $team = Team::factory()->create();
         $sprint = Sprint::factory()->active()->create(['team_id' => $team->id]);
         $incoming = Task::factory()->create(['team_id' => $team->id]); // in the backlog
@@ -323,7 +329,7 @@ class ConcurrencyTest extends TestCase
 
     public function test_a_task_update_into_a_sprint_that_is_being_cancelled_waits_and_is_then_refused(): void
     {
-        $manager = User::factory()->projectManager()->create();
+        $manager = User::factory()->create(['role' => UserRole::TechnicalTeamManager]);
         $team = Team::factory()->create();
         $sprint = Sprint::factory()->active()->create(['team_id' => $team->id]);
         $incoming = Task::factory()->create(['team_id' => $team->id]);
@@ -350,7 +356,7 @@ class ConcurrencyTest extends TestCase
 
     public function test_completing_into_a_next_sprint_locks_both_sprints_before_any_task_row(): void
     {
-        $manager = User::factory()->projectManager()->create();
+        $manager = User::factory()->create(['role' => UserRole::TechnicalTeamManager]);
         $team = Team::factory()->create();
         $current = Sprint::factory()->active()->create(['team_id' => $team->id]);
         $next = Sprint::factory()->create(['team_id' => $team->id]);

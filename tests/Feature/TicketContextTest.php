@@ -37,8 +37,8 @@ class TicketContextTest extends TestCase
 
     public function test_context_is_saved_when_a_ticket_is_created(): void
     {
-        $actor = $this->signIn();
-        $assignee = $this->makeUser(null, $actor->team);
+        $actor = $this->signInIntake();
+        $assignee = $this->makeUser('operationsMember', $actor->team);
 
         $this->post(route('tickets.store'), $this->payload($assignee))->assertSessionHasNoErrors();
 
@@ -55,13 +55,14 @@ class TicketContextTest extends TestCase
 
     public function test_context_is_updated_and_empty_values_are_dropped(): void
     {
-        $actor = $this->signIn();
-        $assignee = $this->makeUser(null, $actor->team);
+        $actor = $this->signInIntake();
+        $assignee = $this->makeUser('operationsMember', $actor->team);
 
         $this->post(route('tickets.store'), $this->payload($assignee))->assertSessionHasNoErrors();
         $ticket = Ticket::query()->firstOrFail();
 
-        $this->put(route('tickets.update', $ticket), [
+        // editing a ticket is the assigned member's move in the five-role model, so the assignee sends the edit
+        $this->actingAs($assignee)->put(route('tickets.update', $ticket), [
             'context' => ['source' => '', 'impact' => 'Only mobile', 'affected_parties' => ''],
         ])->assertSessionHasNoErrors();
 

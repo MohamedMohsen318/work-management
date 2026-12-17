@@ -19,7 +19,7 @@ class DraftTaskTest extends TestCase
     public function test_a_task_can_be_saved_as_a_draft_with_points(): void
     {
         $team = Team::factory()->create();
-        $this->signIn(team: $team);
+        $this->signIn('projectManager', team: $team);
 
         $this->post(route('tasks.store'), ['title' => 'Maybe later', 'priority' => 'low', 'team_id' => $team->id, 'is_draft' => '1', 'points' => '5'])
             ->assertSessionHasNoErrors();
@@ -32,7 +32,7 @@ class DraftTaskTest extends TestCase
     public function test_without_the_draft_box_a_task_starts_as_to_do_with_one_point(): void
     {
         $team = Team::factory()->create();
-        $this->signIn(team: $team);
+        $this->signIn('projectManager', team: $team);
 
         $this->post(route('tasks.store'), ['title' => 'Real work', 'priority' => 'low', 'team_id' => $team->id, 'points' => ''])
             ->assertSessionHasNoErrors();
@@ -45,7 +45,7 @@ class DraftTaskTest extends TestCase
     public function test_points_must_be_a_positive_whole_number(): void
     {
         $team = Team::factory()->create();
-        $this->signIn(team: $team);
+        $this->signIn('projectManager', team: $team);
         $base = ['title' => 'x', 'priority' => 'low', 'team_id' => $team->id];
 
         $this->post(route('tasks.store'), $base + ['points' => '0'])->assertSessionHasErrors('points');
@@ -57,7 +57,7 @@ class DraftTaskTest extends TestCase
     public function test_a_draft_is_published_by_moving_it_to_do_and_the_change_is_logged(): void
     {
         $pm = $this->signIn('projectManager');
-        $task = Task::factory()->status(TaskStatus::Draft)->create();
+        $task = Task::factory()->status(TaskStatus::Draft)->create(['team_id' => $pm->team_id]);
 
         $this->put(route('tasks.update', $task), ['status' => 'to_do'])->assertSessionHasNoErrors();
 
@@ -67,8 +67,8 @@ class DraftTaskTest extends TestCase
 
     public function test_a_draft_can_be_cancelled(): void
     {
-        $this->signIn('projectManager');
-        $task = Task::factory()->status(TaskStatus::Draft)->create();
+        $pm = $this->signIn('projectManager');
+        $task = Task::factory()->status(TaskStatus::Draft)->create(['team_id' => $pm->team_id]);
 
         $this->put(route('tasks.update', $task), ['status' => 'cancelled'])->assertSessionHasNoErrors();
 
@@ -77,8 +77,8 @@ class DraftTaskTest extends TestCase
 
     public function test_a_draft_cannot_jump_to_any_other_status_or_be_completed(): void
     {
-        $this->signIn('projectManager');
-        $task = Task::factory()->status(TaskStatus::Draft)->create();
+        $pm = $this->signIn('projectManager');
+        $task = Task::factory()->status(TaskStatus::Draft)->create(['team_id' => $pm->team_id]);
 
         $this->put(route('tasks.update', $task), ['status' => 'in_progress'])->assertSessionHas('error');
         $this->put(route('tasks.update', $task), ['status' => 'ready_for_review'])->assertSessionHas('error');
@@ -91,8 +91,8 @@ class DraftTaskTest extends TestCase
 
     public function test_an_existing_task_cannot_be_turned_into_a_draft(): void
     {
-        $this->signIn('projectManager');
-        $task = Task::factory()->create();
+        $pm = $this->signIn('projectManager');
+        $task = Task::factory()->create(['team_id' => $pm->team_id]);
 
         $this->put(route('tasks.update', $task), ['status' => 'draft'])
             ->assertSessionHas('error', fn (string $message): bool => str_contains($message, 'A task cannot move from "To Do"'));
@@ -117,8 +117,8 @@ class DraftTaskTest extends TestCase
 
     public function test_saving_a_task_with_its_current_status_is_not_a_transition(): void
     {
-        $this->signIn('projectManager');
-        $task = Task::factory()->status(TaskStatus::Draft)->create();
+        $pm = $this->signIn('projectManager');
+        $task = Task::factory()->status(TaskStatus::Draft)->create(['team_id' => $pm->team_id]);
 
         $this->put(route('tasks.update', $task), ['status' => 'draft', 'title' => 'Renamed draft'])->assertSessionHasNoErrors();
 
@@ -128,9 +128,9 @@ class DraftTaskTest extends TestCase
 
     public function test_finished_tasks_can_still_be_reopened(): void
     {
-        $this->signIn('projectManager');
-        $done = Task::factory()->status(TaskStatus::Completed)->create();
-        $cancelled = Task::factory()->status(TaskStatus::Cancelled)->create();
+        $pm = $this->signIn('projectManager');
+        $done = Task::factory()->status(TaskStatus::Completed)->create(['team_id' => $pm->team_id]);
+        $cancelled = Task::factory()->status(TaskStatus::Cancelled)->create(['team_id' => $pm->team_id]);
 
         $this->put(route('tasks.update', $done), ['status' => 'to_do'])->assertSessionHasNoErrors();
         $this->put(route('tasks.update', $cancelled), ['status' => 'to_do'])->assertSessionHasNoErrors();
@@ -141,8 +141,8 @@ class DraftTaskTest extends TestCase
 
     public function test_the_task_page_offers_only_the_allowed_statuses(): void
     {
-        $this->signIn('projectManager');
-        $draft = Task::factory()->status(TaskStatus::Draft)->create();
+        $pm = $this->signIn('projectManager');
+        $draft = Task::factory()->status(TaskStatus::Draft)->create(['team_id' => $pm->team_id]);
 
         $this->get(route('tasks.show', $draft))->assertOk()
             ->assertSee('<option value="draft"', false)
@@ -164,8 +164,8 @@ class DraftTaskTest extends TestCase
 
     public function test_editing_points_through_update_is_validated(): void
     {
-        $this->signIn('projectManager');
-        $task = Task::factory()->create();
+        $pm = $this->signIn('projectManager');
+        $task = Task::factory()->create(['team_id' => $pm->team_id]);
 
         $this->put(route('tasks.update', $task), ['points' => 8])->assertSessionHasNoErrors();
         $this->assertSame(8, $task->fresh()->points);

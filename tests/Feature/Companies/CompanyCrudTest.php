@@ -45,7 +45,8 @@ class CompanyCrudTest extends TestCase
 
     public function test_the_name_is_trimmed_and_inner_spaces_are_collapsed(): void
     {
-        $this->actingAs($this->makeUser('projectManager'));
+        // companies are the operations side's to change (paper 3.3), not the technical manager's
+        $this->actingAs($this->makeUser('operationsManager'));
 
         $this->post(route('companies.store'), $this->payload(['name' => '  Acme   Co  ']))->assertSessionHasNoErrors();
 
@@ -71,21 +72,23 @@ class CompanyCrudTest extends TestCase
         $this->assertSame(1, Company::query()->count());
     }
 
-    public function test_every_role_reads_the_list_but_only_managers_change_a_company(): void
+    /**
+     * Paper 3.3: every role reads a company, and the owner and the operations manager change one. The old test made
+     * the read-only client the refused one; that role is gone, so the refused ones are the technical side and the two
+     * members, which is what the policy really says.
+     */
+    public function test_every_role_reads_the_list_but_only_the_owner_and_the_operations_manager_change_a_company(): void
     {
         $company = Company::factory()->create(['name' => 'Acme Co']);
 
-        foreach (['admin', 'projectManager', null] as $state) {
+        foreach (['admin', 'operationsManager', 'projectManager', 'outsider', null] as $state) {
             $this->actingAs($this->makeUser($state));
 
             $this->get(route('companies.index'))->assertOk();
             $this->get(route('companies.edit', $company))->assertOk();
         }
 
-        $this->actingAs($this->makeUser('stakeholder'))->get(route('companies.index'))->assertForbidden();
-        $this->get(route('companies.edit', $company))->assertForbidden();
-
-        foreach ([null, 'stakeholder'] as $state) {
+        foreach (['projectManager', 'outsider', null] as $state) {
             $user = $this->makeUser($state);
 
             $this->actingAs($user)->get(route('companies.create'))->assertForbidden();

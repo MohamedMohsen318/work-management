@@ -69,9 +69,10 @@ final class TicketCompanyBackfillTest extends TestCase
 
     private function rollbackPhase(): void
     {
-        $result = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 2]);
+        // M-3 (five roles and team kinds) sits on top of the pair since part B, so undoing the pair is three steps.
+        $result = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 3]);
 
-        $this->assertSame(0, $result['code'], "migrate:rollback --step=2 failed:\n".$result['output']);
+        $this->assertSame(0, $result['code'], "migrate:rollback --step=3 failed:\n".$result['output']);
     }
 
     private function db(): ConnectionInterface
@@ -84,10 +85,10 @@ final class TicketCompanyBackfillTest extends TestCase
     {
         $now = now()->toDateTimeString();
 
-        $teamId = (int) $this->db()->table('teams')->insertGetId(['name' => 'Platform', 'slug' => 'platform', 'created_at' => $now, 'updated_at' => $now]);
+        $teamId = (int) $this->db()->table('teams')->insertGetId(['name' => 'Platform Engineering', 'slug' => 'platform', 'created_at' => $now, 'updated_at' => $now]);
         $userId = (int) $this->db()->table('users')->insertGetId([
             'name' => 'Seed User', 'username' => 'seed.user', 'email' => 'seed@example.test', 'password' => 'x',
-            'role' => 'team_member', 'team_id' => $teamId, 'locale' => 'en', 'created_at' => $now, 'updated_at' => $now,
+            'role' => 'technical_team_member', 'team_id' => $teamId, 'locale' => 'en', 'created_at' => $now, 'updated_at' => $now,
         ]);
 
         $this->original = [
