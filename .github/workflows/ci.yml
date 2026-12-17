@@ -93,7 +93,7 @@ jobs:
 
       # BackupRestoreDrillTest shells out to mysqldump and mysql; the runner image does not always ship them.
       - name: MySQL client for the backup drill
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq mysql-client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq mysql-client-8.0
 
       - name: Tests
         run: vendor/bin/phpunit
