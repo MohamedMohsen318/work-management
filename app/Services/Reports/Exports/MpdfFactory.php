@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reports\Exports;
 
+use Illuminate\Support\Facades\App;
 use Mpdf\Mpdf;
 
 /** The mPDF set-up both PDF exporters share: Arabic-capable font, text direction of the locale, page footer. */
@@ -25,7 +26,7 @@ final class MpdfFactory
             'tempDir' => $tempDir,
         ]);
 
-        $mpdf->SetDirectionality(app()->getLocale() === 'ar' ? 'rtl' : 'ltr');
+        $mpdf->SetDirectionality(App::currentLocale() === 'ar' ? 'rtl' : 'ltr');
         $mpdf->SetHTMLFooter(
             '<div style="text-align: center; font-size: 10pt;">'.e(__('reports.page')).' {PAGENO} / {nbpg}</div>'
         );

@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Jobs\SendWelcomeEmail;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Log;
 
 class ClientAccountService
@@ -31,7 +32,7 @@ class ClientAccountService
             'password' => $data['password'],
             'team_id' => $data['team_id'] ?? null,
             'role' => UserRole::Stakeholder,
-            'locale' => app()->getLocale(),
+            'locale' => App::currentLocale(),
         ];
     }
 }

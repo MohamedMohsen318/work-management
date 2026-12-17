@@ -8,6 +8,7 @@ use App\Services\Reports\Exports\ExportFormat;
 use App\Services\Reports\Exports\ExportSubject;
 use App\Services\Reports\Exports\MpdfFactory;
 use App\Services\Reports\Exports\ReportExporter;
+use Illuminate\Support\Facades\App;
 use Mpdf\Output\Destination;
 
 final class AchievementPdfExporter implements ReportExporter
@@ -34,7 +35,7 @@ final class AchievementPdfExporter implements ReportExporter
     /** Returns the PDF file contents. */
     public function render(AchievementReport $report): string
     {
-        $rtl = app()->getLocale() === 'ar';
+        $rtl = App::currentLocale() === 'ar';
         $mpdf = MpdfFactory::make();
 
         $html = view('reports.pdf', ['report' => $report, 'rtl' => $rtl, 'presenter' => new AchievementPresenter()])->render();

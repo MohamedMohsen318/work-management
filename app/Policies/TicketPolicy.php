@@ -53,7 +53,7 @@ class TicketPolicy
     public function update(User $user, Ticket $ticket): bool
     {
         if ($ticket->status->isDraft()) { // a draft belongs to its creator until it is published
-            return $user->canManageProjects() || ($user->role->canWork() && $ticket->created_by === $user->id);
+            return $user->canManageProjects() || ($user->role->canWork() && $ticket->isDraftOf($user));
         }
 
         return $user->canManageProjects() || $this->involved($user, $ticket);
@@ -132,7 +132,7 @@ class TicketPolicy
             return false;
         }
 
-        return ! $ticket->status->isDraft() || $user->canManageProjects() || $ticket->created_by === $user->id;
+        return ! $ticket->status->isDraft() || $user->canManageProjects() || $ticket->isDraftOf($user);
     }
 
     private function involved(User $user, Ticket $ticket): bool

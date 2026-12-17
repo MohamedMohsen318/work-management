@@ -7,6 +7,7 @@ namespace App\Services\Reports;
 use App\Services\Reports\Exports\ExportFormat;
 use App\Services\Reports\Exports\ExportSubject;
 use App\Services\Reports\Exports\ReportExporter;
+use Illuminate\Support\Facades\App;
 use OpenSpout\Common\Entity\Cell\NumericCell;
 use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
@@ -72,7 +73,7 @@ final class AchievementXlsxExporter implements ReportExporter
         $sheet = $writer->getCurrentSheet();
         $sheet->setName($name);
 
-        if (app()->getLocale() === 'ar') {
+        if (App::currentLocale() === 'ar') {
             $sheet->setSheetView((new SheetView())->setRightToLeft(true));
         }
     }

@@ -10,11 +10,20 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # The floor the architecture document pins (MySQL 8.0.16, Q-22's proposal) and the latest 8.0. A constraint
+        # that one of them refuses is a phase failure here, not a surprise at deploy (document 10.3).
+        mysql: ['8.0.16', '8.0']
+
+    name: tests (MySQL ${{ matrix.mysql }})
 
     services:
       mysql:
-        image: mysql:8.0
+        image: mysql:${{ matrix.mysql }}
         env:
           MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
           MYSQL_DATABASE: mohsen_test
@@ -24,7 +33,7 @@ jobs:
           --health-cmd="mysqladmin ping -h 127.0.0.1"
           --health-interval=10s
           --health-timeout=5s
-          --health-retries=10
+          --health-retries=20
 
     # Real environment variables, so that config:cache freezes the test configuration
     # (the <env> entries of phpunit.xml do not reach a cached config).
@@ -64,19 +73,27 @@ jobs:
           cp .env.example .env
           php artisan key:generate --ansi
 
+      # The style, analysis and audit gates run once: they do not depend on the database image.
       - name: Code style
+        if: matrix.mysql == '8.0'
         run: vendor/bin/pint --test
 
       - name: Static analysis
+        if: matrix.mysql == '8.0'
         run: composer analyse
 
       - name: Dependency audit
+        if: matrix.mysql == '8.0'
         run: composer audit
 
       - name: Cache routes and configuration
         run: |
           php artisan route:cache
           php artisan config:cache
+
+      # BackupRestoreDrillTest shells out to mysqldump and mysql; the runner image does not always ship them.
+      - name: MySQL client for the backup drill
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq mysql-client
 
       - name: Tests
         run: vendor/bin/phpunit

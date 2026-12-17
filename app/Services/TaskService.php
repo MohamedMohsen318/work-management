@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Enums\ActivityEvent;
@@ -30,12 +32,8 @@ class TaskService
         protected readonly AttachmentService $attachments,
         protected readonly LinkService $links,
         protected readonly SprintService $sprints,
+        protected readonly TaskTeamGuard $guard,
     ) {}
-
-    private function guard(): TaskTeamGuard
-    {
-        return app(TaskTeamGuard::class);
-    }
 
     /**
      * The tasks list: only the rows the viewer may see, with the filters of the query string applied.
@@ -62,11 +60,11 @@ class TaskService
 
         try {
             $task = DB::transaction(function () use ($data, $actor, $files, &$storedPaths): Task {
-                $this->guard()->assertCanUseTeam($actor, (int) $data['team_id']);
-                $this->guard()->assertCanAssign($actor, (int) $data['team_id'], Arr::wrap($data['assignee_ids'] ?? []));
+                $this->guard->assertCanUseTeam($actor, (int) $data['team_id']);
+                $this->guard->assertCanAssign($actor, (int) $data['team_id'], Arr::wrap($data['assignee_ids'] ?? []));
 
                 if (! empty($data['sprint_id'])) {
-                    $this->guard()->assertCanPlanSprint($actor);
+                    $this->guard->assertCanPlanSprint($actor);
                 }
 
                 $sprint = filled($data['sprint_id'] ?? null)
@@ -138,7 +136,7 @@ class TaskService
             }
 
             if (array_key_exists('team_id', $data) && (int) $data['team_id'] !== (int) $locked->team_id) {
-                $this->guard()->assertCanChangeTeam($actor);
+                $this->guard->assertCanChangeTeam($actor);
             }
 
             $locked->fill(Arr::only($data, ['title', 'description', 'priority', 'due_date', 'team_id', 'points']));
@@ -172,7 +170,7 @@ class TaskService
             }
 
             if (array_key_exists('assignee_ids', $data)) {
-                $this->guard()->assertCanAssign($actor, (int) $locked->team_id, Arr::wrap($data['assignee_ids']), $locked->assignees()->pluck('users.id')->all());
+                $this->guard->assertCanAssign($actor, (int) $locked->team_id, Arr::wrap($data['assignee_ids']), $locked->assignees()->pluck('users.id')->all());
                 $this->syncAssignees($locked, Arr::wrap($data['assignee_ids']), $actor);
             }
 

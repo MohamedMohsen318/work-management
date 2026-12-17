@@ -12,6 +12,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.2",
+        "ext-intl": "*",
         "laravel/framework": "^12.74",
         "mpdf/mpdf": "^8.3",
         "openspout/openspout": "^4.28",

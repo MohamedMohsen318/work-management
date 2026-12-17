@@ -22,7 +22,11 @@ class AttachmentService
 {
     public const DISK = 'attachments';
 
-    public function __construct(private readonly ActivityLogService $activity) {}
+    public function __construct(
+        private readonly ActivityLogService $activity,
+        private readonly TaskAttachmentGuard $taskGuard,
+        private readonly TicketAttachmentGuard $ticketGuard,
+    ) {}
 
     public function store(UploadedFile $file, Ticket|Task $attachable, User $actor): Attachment
     {
@@ -68,9 +72,9 @@ class AttachmentService
         $files = is_array($files) ? $files : iterator_to_array($files, false);
 
         if ($attachable instanceof Task) {
-            app(TaskAttachmentGuard::class)->assertWithin($attachable, $files); // 10 files / 50 MB per task
+            $this->taskGuard->assertWithin($attachable, $files); // 10 files / 50 MB per task
         } else {
-            app(TicketAttachmentGuard::class)->assertWithin($attachable, $files); // same rule per ticket
+            $this->ticketGuard->assertWithin($attachable, $files); // same rule per ticket
         }
 
         $stored = new Collection;

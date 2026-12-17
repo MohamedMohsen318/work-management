@@ -107,6 +107,16 @@ class Ticket extends Model
         $this->transitionTo(TicketStatus::Open);
     }
 
+    /**
+     * The draft rule, stated once (OOP-02): a draft belongs to the person who created it and to nobody else, managers
+     * included. TicketPolicy asks this method; the list query asks scopeDraftOf(), which is the same rule in SQL and
+     * sits right beside it, so the two halves cannot drift apart.
+     */
+    public function isDraftOf(User $user): bool
+    {
+        return $this->status->isDraft() && (int) $this->created_by === (int) $user->getKey();
+    }
+
     public function resolve(ResolutionResult $result, string $summary, User $by): void
     {
         if (! $this->status->canBeResolved()) { // a draft is published first, an archived ticket restored first
@@ -241,6 +251,18 @@ class Ticket extends Model
     }
 
     /**
+     * The SQL half of isDraftOf(): only the rows this person created. A null viewer matches no draft, which is what a
+     * console command or a job sees.
+     *
+     * @param  Builder<Ticket>  $query
+     * @return Builder<Ticket>
+     */
+    public function scopeDraftOf(Builder $query, ?User $viewer): Builder
+    {
+        return $query->where($this->qualifyColumn('created_by'), $viewer?->getKey() ?? 0);
+    }
+
+    /**
      * Apply the list filters coming from TicketFilterRequest.
      *
      * @param  Builder<Ticket>  $query
@@ -268,7 +290,7 @@ class Ticket extends Model
             ->when($filters['priority'] ?? null, fn (Builder $q, $v) => $q->where('priority', $v))
             ->when($filters['status'] ?? null, fn (Builder $q, $v) => $q->where('status', $v))
             // A draft is private: it only shows when asked for explicitly, and then only to its creator, managers included.
-            ->when(($filters['status'] ?? null) === TicketStatus::Draft->value, fn (Builder $q) => $q->where('created_by', $viewer?->getKey() ?? 0))
+            ->when(($filters['status'] ?? null) === TicketStatus::Draft->value, fn (Builder $q) => $q->draftOf($viewer))
             ->when(blank($filters['status'] ?? null), fn (Builder $q) => $q->whereNotIn('status', [TicketStatus::Draft->value, TicketStatus::Archived->value]))
             ->when($filters['assignee_id'] ?? null, fn (Builder $q, $v) => $q->whereHas('assignees', fn (Builder $a) => $a->where('users.id', $v)));
     }

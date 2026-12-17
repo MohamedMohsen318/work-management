@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports\Exports;
 
 use App\Services\Reports\TicketRows;
+use Illuminate\Support\Facades\App;
 use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\XLSX\Entity\SheetView;
@@ -39,7 +40,7 @@ final class TicketXlsxExporter implements ReportExporter
             $sheet = $writer->getCurrentSheet();
             $sheet->setName(__('report_export.sheet'));
 
-            if (app()->getLocale() === 'ar') {
+            if (App::currentLocale() === 'ar') {
                 $sheet->setSheetView((new SheetView())->setRightToLeft(true));
             }
 
