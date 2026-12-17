@@ -52,4 +52,6 @@ return [
     'carried_over' => 'نقل :user المهمة إلى :sprint',
     'activated' => 'فعّل :user الحساب',
     'deactivated' => 'عطّل :user الحساب',
+    'comment_deleted' => 'حذف :user تعليقًا',
+    'customer_update' => 'كتب :user تحديثًا للعميل: «:excerpt»',
 ];

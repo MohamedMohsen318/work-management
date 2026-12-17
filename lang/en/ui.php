@@ -69,6 +69,8 @@ return [
         'showing' => 'Showing :from–:to of :total',
     ],
     'flash' => [
+        'comment_updated' => 'Comment updated.',
+        'comment_visibility_changed' => 'Comment moved to the other thread.',
         'all_read' => 'All notifications marked as read.',
         'attachment_added' => 'Attachment uploaded.',
         'comment_added' => 'Comment added.',
@@ -136,6 +138,14 @@ return [
     ],
     'tickets' => [
         'add_comment' => 'Add a comment…',
+        'comments_internal' => 'Internal notes',
+        'comments_customer' => 'Customer updates',
+        'customer_thread_hint' => 'Stored for the client thread. Nothing here is emailed.',
+        'add_customer_update' => 'Write an update for the customer…',
+        'send_to_customer' => 'Move to customer updates',
+        'back_to_internal' => 'Move back to internal',
+        'comment_deleted' => 'Comment deleted',
+        'edited' => 'edited',
         'add_link' => 'Add link',
         'attachments' => 'Attachments',
         'comments' => 'Comments',

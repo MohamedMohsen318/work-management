@@ -36,8 +36,10 @@ class TaskAttachmentGuard
             return;
         }
 
-        $existing = $task->exists ? (int) $task->attachments()->count() : 0;
-        $used = $task->exists ? (int) $task->attachments()->sum('size') : 0;
+        // Files on the task itself and on its comments: one budget, whichever thread the upload came from.
+        $usage = $task->exists ? $task->attachmentUsage() : ['count' => 0, 'bytes' => 0];
+        $existing = $usage['count'];
+        $used = $usage['bytes'];
 
         if ($existing + $count > self::MAX_FILES) {
             throw TaskAttachmentLimitException::tooMany($task->reference, self::MAX_FILES, $existing);

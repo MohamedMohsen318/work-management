@@ -6,11 +6,11 @@ namespace App\Models\Relations;
 
 use App\Models\Attachment;
 use App\Models\ChecklistItem;
-use App\Models\Comment;
 use App\Models\Link;
 use App\Models\Reminder;
 use App\Models\Sprint;
 use App\Models\TaskActivity;
+use App\Models\TaskComment;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
@@ -66,16 +66,31 @@ trait TaskRelations
         return $this->hasMany(ChecklistItem::class)->orderBy('position')->orderBy('id');
     }
 
-    /** @return MorphMany<Comment, $this> */
-    public function comments(): MorphMany
+    /** @return HasMany<TaskComment, $this> */
+    public function comments(): HasMany
     {
-        return $this->morphMany(Comment::class, 'commentable')->oldest();
+        return $this->hasMany(TaskComment::class)->oldest();
     }
 
-    /** @return MorphMany<Attachment, $this> */
-    public function attachments(): MorphMany
+    /** @return HasMany<Attachment, $this> */
+    public function attachments(): HasMany
     {
-        return $this->morphMany(Attachment::class, 'attachable');
+        return $this->hasMany(Attachment::class);
+    }
+
+    /** @return array{count: int, bytes: int} the files on the task and on its comments: one budget */
+    public function attachmentUsage(): array
+    {
+        $rows = Attachment::query()
+            ->where(function ($query): void {
+                $query->where('task_id', $this->getKey())
+                    ->orWhereIn('task_comment_id', TaskComment::query()->where('task_id', $this->getKey())->select('id'));
+            })
+            ->toBase()
+            ->selectRaw('count(*) as files, coalesce(sum(size), 0) as bytes')
+            ->first();
+
+        return ['count' => (int) ($rows->files ?? 0), 'bytes' => (int) ($rows->bytes ?? 0)];
     }
 
     /** @return MorphMany<Link, $this> */

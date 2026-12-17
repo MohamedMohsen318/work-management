@@ -14,8 +14,8 @@ use App\Models\Ticket;
 use App\Models\TicketActivity;
 use App\Models\User;
 use App\Services\AttachmentService;
-use App\Services\CommentService;
 use App\Services\ReminderService;
+use App\Services\TicketCommentService;
 use App\Services\TicketService;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\Testing\File;
@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Storage;
 
 class TicketSeeder extends Seeder
 {
-    public function run(TicketService $tickets, CommentService $comments, ReminderService $reminders): void
+    public function run(TicketService $tickets, TicketCommentService $comments, ReminderService $reminders): void
     {
         Event::fake(); // no notification fan-out while seeding
         Storage::fake(AttachmentService::DISK); // seeded attachments are placeholders, keep real storage clean
@@ -42,7 +42,7 @@ class TicketSeeder extends Seeder
     }
 
     /** A complete, resolved ticket whose history gives: tech 4h, operations 1 day, customer 12h 15m. */
-    private function jahezTicket(TicketService $tickets, CommentService $comments, \Closure $user, $users): void
+    private function jahezTicket(TicketService $tickets, TicketCommentService $comments, \Closure $user, $users): void
     {
         $t0 = now()->subDays(5)->setTime(10, 20);
         Carbon::setTestNow($t0);
@@ -87,7 +87,7 @@ class TicketSeeder extends Seeder
         $tickets->resolve($ticket, ResolutionResult::Fixed, 'Restored the Jahez integration by fixing the expired authentication token and restarting the integration service. Orders are now syncing normally, and verification with the affected partners is complete.', $ahmed);
     }
 
-    private function activeTickets(TicketService $tickets, CommentService $comments, ReminderService $reminders, \Closure $user, $users): void
+    private function activeTickets(TicketService $tickets, TicketCommentService $comments, ReminderService $reminders, \Closure $user, $users): void
     {
         $platform = Team::query()->where('name', 'Platform Engineering')->value('id');
         $incident = TicketCategory::Incident;

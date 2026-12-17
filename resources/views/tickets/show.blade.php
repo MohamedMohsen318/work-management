@@ -195,52 +195,200 @@
 
 
             @if ($internal)
-            {{-- 4. Comments --}}
+            {{-- 4. Internal notes: staff only, never on the client link --}}
             <section class="card">
 
                 <h2 class="card-title">
-                    {{ __('ui.tickets.comments') }} ({{ $ticket->comments->count() }})
+                    {{ __('ui.tickets.comments_internal') }} ({{ $ticket->internalComments->count() }})
                 </h2>
 
                 <ul class="space-y-3 mb-4">
 
-                    @foreach ($ticket->comments as $comment)
+                    @foreach ($ticket->internalComments as $comment)
                         <li class="flex gap-3">
 
                             <span class="w-9 h-9 rounded-full bg-lime-soft text-brand-900 grid place-items-center text-xs font-bold shrink-0">
-                                {{ $comment->author->initials }}
+                                {{ $comment->author?->initials ?? '—' }}
                             </span>
 
                             <div class="flex-1 text-sm">
 
-                                <div class="flex items-center justify-between">
+                                <div class="flex items-center justify-between gap-2">
 
                                     <span>
-                                        <b>{{ $comment->author->name }}</b>
+                                        <b>{{ $comment->author?->name ?? __('activity.system') }}</b>
+
+                                        <span class="text-xs text-gray-500">
+                                            {{ $comment->created_at->diffForHumans() }}
+                                        </span>
+
+                                        @if ($comment->edited_at)
+                                            <span class="text-xs text-gray-400">· {{ __('ui.tickets.edited') }}</span>
+                                        @endif
+                                    </span>
+
+                                    <div class="flex items-center gap-2">
+                                        @unless ($comment->trashed())
+                                            @can('changeVisibility', $comment)
+                                                <form method="POST" action="{{ route('comments.visibility', $comment) }}">
+                                                    @csrf
+                                                    @method('PATCH')
+
+                                                    <input type="hidden" name="visibility" value="customer">
+
+                                                    <button class="text-xs text-gray-400 hover:text-brand-900">
+                                                        {{ __('ui.tickets.send_to_customer') }}
+                                                    </button>
+                                                </form>
+                                            @endcan
+                                        @endunless
+
+                                        @can('delete', $comment)
+                                            <form
+                                                method="POST"
+                                                action="{{ route('comments.destroy', $comment) }}"
+                                                onsubmit="return confirm(@js(__('ui.common.confirm_delete')))"
+                                            >
+                                                @csrf
+                                                @method('DELETE')
+
+                                                <button class="text-xs text-gray-400 hover:text-red-600">
+                                                    {{ __('ui.common.delete') }}
+                                                </button>
+                                            </form>
+                                        @endcan
+                                    </div>
+
+                                </div>
+
+                                @if ($comment->trashed())
+                                    <div class="mt-1 rounded-lg bg-gray-50 px-3 py-2 text-[13px] italic text-gray-500">
+                                        {{ __('ui.tickets.comment_deleted') }}
+                                        @if ($comment->deletedBy)
+                                            · {{ $comment->deletedBy->name }}
+                                        @endif
+                                    </div>
+                                @else
+                                    <div class="mt-1 rounded-lg bg-gray-50 px-3 py-2 text-[13px] whitespace-pre-line">
+                                        {{ $comment->body }}
+                                    </div>
+
+                                    @include('tickets._comment_files', ['comment' => $comment])
+                                @endif
+
+                            </div>
+
+                        </li>
+                    @endforeach
+
+                </ul>
+
+                @if ($permissions->comment)
+                    <form
+                        method="POST"
+                        action="{{ route('tickets.comments.store', $ticket) }}"
+                        class="space-y-2"
+                        enctype="multipart/form-data"
+                        novalidate
+                    >
+                        @csrf
+
+                        <div>
+                            <input
+                                name="body"
+                                value="{{ old('body') }}"
+                                class="input py-2.5 @error('body') input-error @enderror"
+                                placeholder="{{ __('ui.tickets.add_comment') }} (@username)"
+                            >
+
+                            @error('body')
+                                <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="file" name="files[]" multiple class="text-xs">
+
+                            <select name="visibility" class="rounded-lg border px-2 py-1 text-xs bg-white">
+                                <option value="internal" @selected(old('visibility') !== 'customer')>{{ __('enums.comment_visibility.internal') }}</option>
+                                <option value="customer" @selected(old('visibility') === 'customer')>{{ __('enums.comment_visibility.customer') }}</option>
+                            </select>
+
+                            <button class="btn-primary ms-auto">{{ __('ui.tickets.send') }}</button>
+                        </div>
+
+                        @error('files.*')
+                            <p class="text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </form>
+                @endif
+
+            </section>
+
+
+            {{-- 5. Customer updates: stored for the client thread, never emailed --}}
+            <section class="card">
+
+                <h2 class="card-title">
+                    {{ __('ui.tickets.comments_customer') }} ({{ $ticket->customerComments->count() }})
+                </h2>
+
+                <p class="text-xs text-gray-500 mb-3">{{ __('ui.tickets.customer_thread_hint') }}</p>
+
+                <ul class="space-y-3 mb-4">
+
+                    @foreach ($ticket->customerComments as $comment)
+                        <li class="flex gap-3">
+
+                            <span class="w-9 h-9 rounded-full bg-gray-100 text-brand-900 grid place-items-center text-xs font-bold shrink-0">
+                                {{ $comment->author?->initials ?? '—' }}
+                            </span>
+
+                            <div class="flex-1 text-sm">
+
+                                <div class="flex items-center justify-between gap-2">
+
+                                    <span>
+                                        <b>{{ $comment->author?->name ?? __('activity.system') }}</b>
 
                                         <span class="text-xs text-gray-500">
                                             {{ $comment->created_at->diffForHumans() }}
                                         </span>
                                     </span>
 
-                                    @can('delete', $comment)
-                                        <form
-                                            method="POST"
-                                            action="{{ route('comments.destroy', $comment) }}"
-                                            onsubmit="return confirm(@js(__('ui.common.confirm_delete')))"
-                                        >
-                                            @csrf
-                                            @method('DELETE')
+                                    <div class="flex items-center gap-2">
+                                        @can('changeVisibility', $comment)
+                                            <form method="POST" action="{{ route('comments.visibility', $comment) }}">
+                                                @csrf
+                                                @method('PATCH')
 
-                                            <button class="text-xs text-gray-400 hover:text-red-600">
-                                                {{ __('ui.common.delete') }}
-                                            </button>
-                                        </form>
-                                    @endcan
+                                                <input type="hidden" name="visibility" value="internal">
+
+                                                <button class="text-xs text-gray-400 hover:text-brand-900">
+                                                    {{ __('ui.tickets.back_to_internal') }}
+                                                </button>
+                                            </form>
+                                        @endcan
+
+                                        @can('delete', $comment)
+                                            <form
+                                                method="POST"
+                                                action="{{ route('comments.destroy', $comment) }}"
+                                                onsubmit="return confirm(@js(__('ui.common.confirm_delete')))"
+                                            >
+                                                @csrf
+                                                @method('DELETE')
+
+                                                <button class="text-xs text-gray-400 hover:text-red-600">
+                                                    {{ __('ui.common.delete') }}
+                                                </button>
+                                            </form>
+                                        @endcan
+                                    </div>
 
                                 </div>
 
-                                <div class="mt-1 rounded-lg bg-gray-50 px-3 py-2 text-[13px] whitespace-pre-line">
+                                <div class="mt-1 rounded-lg bg-lime-soft/40 px-3 py-2 text-[13px] whitespace-pre-line">
                                     {{ $comment->body }}
                                 </div>
 
@@ -260,27 +408,22 @@
                     >
                         @csrf
 
-                        <div class="flex-1">
+                        <input type="hidden" name="visibility" value="customer">
 
+                        <div class="flex-1">
                             <input
                                 name="body"
-                                value="{{ old('body') }}"
+                                value="{{ old('visibility') === 'customer' ? old('body') : '' }}"
                                 class="input py-2.5 @error('body') input-error @enderror"
-                                placeholder="{{ __('ui.tickets.add_comment') }} (@username)"
+                                placeholder="{{ __('ui.tickets.add_customer_update') }}"
                             >
 
                             @error('body')
-                                <p class="text-xs text-red-600 mt-1">
-                                    {{ $message }}
-                                </p>
+                                <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
                             @enderror
-
                         </div>
 
-                        <button class="btn-primary">
-                            {{ __('ui.tickets.send') }}
-                        </button>
-
+                        <button class="btn-outline">{{ __('ui.tickets.send') }}</button>
                     </form>
                 @endif
 

@@ -109,9 +109,8 @@ class MassAssignmentTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         $comment = $world->ticket->comments()->where('body', 'A comment')->firstOrFail();
-        $this->assertSame($world->creator->id, $comment->user_id);
-        $this->assertSame('ticket', $comment->commentable_type);
-        $this->assertSame($world->ticket->id, $comment->commentable_id);
+        $this->assertSame($world->creator->id, $comment->author_id);
+        $this->assertSame($world->ticket->id, $comment->ticket_id);
     }
 
     public function test_an_upload_cannot_choose_its_disk_path_or_uploader(): void

@@ -6,10 +6,11 @@ namespace Tests\Feature\Qa;
 
 use App\Enums\UserRole;
 use App\Policies\AttachmentPolicy;
-use App\Policies\CommentPolicy;
 use App\Policies\CompanyPolicy;
 use App\Policies\SprintPolicy;
+use App\Policies\TaskCommentPolicy;
 use App\Policies\TaskPolicy;
+use App\Policies\TicketCommentPolicy;
 use App\Policies\TicketPolicy;
 use App\Policies\UserNotificationPolicy;
 use App\Policies\UserPolicy;
@@ -38,7 +39,8 @@ class PermissionMatrixTest extends TestCase
     /** @var list<class-string> every policy the agreement check walks */
     private const POLICIES = [
         TicketPolicy::class, TaskPolicy::class, SprintPolicy::class, CompanyPolicy::class,
-        UserPolicy::class, AttachmentPolicy::class, CommentPolicy::class, UserNotificationPolicy::class,
+        UserPolicy::class, AttachmentPolicy::class, TicketCommentPolicy::class, TaskCommentPolicy::class,
+        UserNotificationPolicy::class,
     ];
 
     /** @return array<string, array{0: string, 1: string}> */
@@ -411,7 +413,7 @@ class PermissionMatrixTest extends TestCase
 
         $this->assertSame($before, $world->ticket->fresh()->only($columns));
         $this->assertDatabaseHas('attachments', ['id' => $attachment->id]);
-        $this->assertDatabaseHas('comments', ['id' => $comment->id]);
+        $this->assertDatabaseHas('ticket_comments', ['id' => $comment->id]);
         $this->assertNull($world->ticket->fresh()->deleted_at);
     }
 

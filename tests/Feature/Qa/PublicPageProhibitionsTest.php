@@ -39,7 +39,7 @@ class PublicPageProhibitionsTest extends TestCase
         ]);
         $ticket->assignees()->attach($assignee->id);
         $ticket->followers()->attach($assignee->id);
-        $ticket->comments()->forceCreate(['user_id' => $creator->id, 'body' => 'Internal comment forbidden-1']);
+        $ticket->comments()->forceCreate(['author_id' => $creator->id, 'body' => 'Internal comment forbidden-1']);
         Task::factory()->create(['ticket_id' => $ticket->id, 'team_id' => $team->id, 'title' => 'Internal task forbidden-2']);
 
         Storage::fake(AttachmentService::DISK);

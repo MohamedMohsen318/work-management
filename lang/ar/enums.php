@@ -166,4 +166,8 @@ return [
         'activated' => 'فُعّل',
         'deactivated' => 'عُطّل',
     ],
+    'comment_visibility' => [
+        'internal' => 'ملاحظة داخلية',
+        'customer' => 'تحديث للعميل',
+    ],
 ];

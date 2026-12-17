@@ -6,11 +6,11 @@ namespace Tests\Feature\Auth;
 
 use App\Enums\NotificationType;
 use App\Enums\UserRole;
-use App\Models\Comment;
 use App\Models\ReportExport;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\Ticket;
+use App\Models\TicketComment;
 use App\Models\User;
 use App\Models\UserNotification;
 use App\Support\DemoGuest;
@@ -80,7 +80,7 @@ class DemoGuestAccessTest extends TestCase
     public function test_every_change_is_refused_and_nothing_is_written(): void
     {
         $other = $this->member();
-        $counts = fn (): array => [Ticket::count(), Task::count(), Comment::count(), User::count()];
+        $counts = fn (): array => [Ticket::count(), Task::count(), TicketComment::count(), User::count()];
         $before = $counts();
 
         $this->actingAs($this->guest);

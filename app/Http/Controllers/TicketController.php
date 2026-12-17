@@ -88,6 +88,12 @@ class TicketController extends Controller
     {
         $this->authorize('view', $ticket);
 
+        // Both threads, the deleted lines included, with their author and files: the page reads them, it does not query.
+        $ticket->load([
+            'internalComments' => fn ($query) => $query->withTrashed()->with(['author', 'deletedBy', 'attachments']),
+            'customerComments' => fn ($query) => $query->with(['author', 'attachments']),
+        ]);
+
         return view('tickets.show', TicketPermissions::present($ticket, $request->user()));
     }
 

@@ -68,7 +68,7 @@ class PublicTicketHardeningTest extends TestCase
         $this->json($method, $this->urlOf($link), ['title' => 'Defaced'])->assertStatus(405);
 
         $this->assertEquals($before, $ticket->fresh()->only(array_keys($before)));
-        $this->assertDatabaseCount('comments', 0);
+        $this->assertDatabaseCount('ticket_comments', 0);
     }
 
     public function test_a_client_cannot_upload_anything(): void

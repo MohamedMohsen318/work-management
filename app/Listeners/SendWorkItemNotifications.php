@@ -50,11 +50,7 @@ class SendWorkItemNotifications implements ShouldQueue
 
     public function handleUserMentioned(UserMentioned $event): void
     {
-        $subject = $event->comment->commentable;
-
-        if (! $subject instanceof Ticket && ! $subject instanceof Task) {
-            return;
-        }
+        $subject = $event->comment->subject();
 
         $kind = $this->kind($subject);
 

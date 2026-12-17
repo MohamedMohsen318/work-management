@@ -22,7 +22,7 @@ class TicketTimelineMergeTest extends TestCase
         $ticket = Ticket::factory()->create();
         $ticket->activities()->delete();
         $ticket->activities()->create(['action' => 'created', 'actor_id' => $author->id, 'created_at' => now()->subHour()]);
-        $comment = $ticket->comments()->create(['user_id' => $author->id, 'body' => 'first words']);
+        $comment = $ticket->comments()->create(['author_id' => $author->id, 'body' => 'first words']);
         $comment->forceFill(['created_at' => now()->subMinutes(30)])->save();
 
         $entries = $ticket->timeline(10);
@@ -38,7 +38,7 @@ class TicketTimelineMergeTest extends TestCase
         $author = User::factory()->create();
         $ticket = Ticket::factory()->create();
         $ticket->activities()->delete();
-        $comment = $ticket->comments()->create(['user_id' => $author->id, 'body' => 'old words']);
+        $comment = $ticket->comments()->create(['author_id' => $author->id, 'body' => 'old words']);
         $ticket->activities()->create([
             'action' => 'comment_added', 'actor_id' => $author->id,
             'meta' => ['comment_id' => $comment->id, 'excerpt' => 'old words'],
@@ -73,7 +73,7 @@ class TicketTimelineMergeTest extends TestCase
         $task = Task::factory()->create();
         $task->activities()->delete();
         $task->activities()->create(['action' => 'created', 'actor_id' => $author->id]);
-        $task->comments()->create(['user_id' => $author->id, 'body' => 'a task comment']);
+        $task->comments()->create(['author_id' => $author->id, 'body' => 'a task comment']);
 
         $entries = $task->timeline(10);
 
@@ -85,7 +85,7 @@ class TicketTimelineMergeTest extends TestCase
     {
         $this->signIn();
         $ticket = Ticket::factory()->create();
-        $ticket->comments()->create(['user_id' => User::factory()->create()->id, 'body' => 'visible in the stream']);
+        $ticket->comments()->create(['author_id' => User::factory()->create()->id, 'body' => 'visible in the stream']);
 
         $this->get(route('tickets.show', $ticket))->assertOk()->assertSeeText('visible in the stream');
     }

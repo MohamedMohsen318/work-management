@@ -216,7 +216,7 @@ class TicketShareTest extends TestCase
         ]);
         $ticket->assignees()->attach($assignee->id);
         $ticket->followers()->attach($follower->id);
-        $ticket->comments()->forceCreate(['user_id' => $creator->id, 'body' => 'Internal comment kappa']);
+        $ticket->comments()->forceCreate(['author_id' => $creator->id, 'body' => 'Internal comment kappa']);
         $ticket->links()->forceCreate(['user_id' => $creator->id, 'title' => 'Internal link lambda', 'url' => 'https://internal.example/doc']);
         $ticket->attachments()->forceCreate(['user_id' => $creator->id, 'disk' => 'attachments', 'path' => 'x/y.pdf', 'original_name' => 'internal-mu.pdf', 'mime_type' => 'application/pdf', 'size' => 10]);
         $link = app(TicketShareService::class)->share($ticket, null, 'en');

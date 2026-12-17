@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Models\Comment;
 use App\Models\Sprint;
 use App\Models\Task;
 use App\Models\Ticket;
@@ -23,7 +22,6 @@ class ModelServiceProvider extends ServiceProvider
             'ticket' => Ticket::class,
             'task' => Task::class,
             'sprint' => Sprint::class,
-            'comment' => Comment::class,
             'user' => User::class,
         ]);
 

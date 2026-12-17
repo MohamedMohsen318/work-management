@@ -6,7 +6,6 @@ namespace App\Policies;
 
 use App\Enums\UserRole;
 use App\Models\Attachment;
-use App\Models\Comment;
 use App\Models\Task;
 use App\Models\Ticket;
 use App\Models\User;
@@ -21,13 +20,24 @@ class AttachmentPolicy
 {
     public function view(User $user, Attachment $attachment): Response|bool
     {
-        $attachable = $attachment->attachable;
+        $subject = $attachment->subject();
 
-        if ($attachable instanceof Ticket && ! $attachable->canBeSeenBy($user)) {
+        // A row whose parent is gone, or whose comment was deleted, has nothing to show and no page to name.
+        if ($subject === null) {
             return Response::denyAsNotFound();
         }
 
-        return $user->can('view', $attachable);
+        $comment = $attachment->comment();
+
+        if ($comment !== null && $comment->trashed()) {
+            return Response::denyAsNotFound();
+        }
+
+        if (! $subject->canBeSeenBy($user)) {
+            return Response::denyAsNotFound();
+        }
+
+        return $user->can('view', $subject);
     }
 
     /** The only way bytes leave the disk (paper 3.4, 3.5): the same answer as view, asked by the download route. */
@@ -38,30 +48,29 @@ class AttachmentPolicy
 
     public function delete(User $user, Attachment $attachment): Response|bool
     {
-        $attachable = $attachment->attachable;
+        $subject = $attachment->subject();
 
-        if ($attachable instanceof Ticket && ! $attachable->canBeSeenBy($user)) {
+        if ($subject === null) {
             return Response::denyAsNotFound();
         }
 
-        if ($attachment->user_id === $user->id || $user->role === UserRole::Owner) {
+        if (! $subject->canBeSeenBy($user)) {
+            return Response::denyAsNotFound();
+        }
+
+        if ((int) $attachment->user_id === (int) $user->getKey() || $user->role === UserRole::Owner) {
             return true;
         }
 
-        return $this->managesSubject($user, $attachable);
+        return $this->managesSubject($user, $subject);
     }
 
-    private function managesSubject(User $user, mixed $attachable): bool
+    private function managesSubject(User $user, Ticket|Task $subject): bool
     {
         if (! TeamKinds::isManager($user) || $user->team_id === null) {
             return false;
         }
 
-        return match (true) {
-            $attachable instanceof Ticket => (int) $attachable->team_id === (int) $user->team_id,
-            $attachable instanceof Task => (int) $attachable->team_id === (int) $user->team_id,
-            $attachable instanceof Comment => $this->managesSubject($user, $attachable->commentable),
-            default => false,
-        };
+        return (int) $subject->team_id === (int) $user->team_id;
     }
 }

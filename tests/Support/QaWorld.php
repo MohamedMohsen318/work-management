@@ -10,13 +10,13 @@ use App\Enums\TicketCategory;
 use App\Enums\UserRole;
 use App\Models\Attachment;
 use App\Models\ChecklistItem;
-use App\Models\Comment;
 use App\Models\Company;
 use App\Models\Link;
 use App\Models\Sprint;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\Ticket;
+use App\Models\TicketComment;
 use App\Models\User;
 use App\Models\UserNotification;
 use App\Services\AttachmentService;
@@ -172,10 +172,9 @@ final class QaWorld
             'task' => $this->newTask(),
             'item' => ChecklistItem::query()->forceCreate(['task_id' => $this->task->id, 'title' => 'Check the logs', 'is_done' => false, 'position' => 0]),
             'sprint' => Sprint::factory()->create(['team_id' => $this->team->id, 'created_by' => $this->pm->id]),
-            'comment' => Comment::factory()->create([
-                'commentable_type' => $this->ticket->getMorphClass(),
-                'commentable_id' => $this->ticket->id,
-                'user_id' => $this->creator->id,
+            'comment' => TicketComment::factory()->create([
+                'ticket_id' => $this->ticket->id,
+                'author_id' => $this->creator->id,
             ]),
             'attachment' => $this->newAttachment(),
             'link' => $this->ticket->links()->forceCreate([

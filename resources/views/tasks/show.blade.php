@@ -67,13 +67,29 @@
             <h2 class="card-title">{{ __('ui.tickets.comments') }} ({{ $task->comments->count() }})</h2>
             <ul class="space-y-3 mb-4">
                 @foreach ($task->comments as $comment)
-                    <li class="flex gap-3"><span class="w-9 h-9 rounded-full bg-lime-soft text-brand-900 grid place-items-center text-xs font-bold shrink-0">{{ $comment->author->initials }}</span>
-                        <div class="flex-1 text-sm"><b>{{ $comment->author->name }}</b> <span class="text-xs text-gray-500">{{ $comment->created_at->diffForHumans() }}</span><div class="mt-1 rounded-lg bg-gray-50 px-3 py-2 text-[13px] whitespace-pre-line">{{ $comment->body }}</div></div></li>
+                    <li class="flex gap-3"><span class="w-9 h-9 rounded-full bg-lime-soft text-brand-900 grid place-items-center text-xs font-bold shrink-0">{{ $comment->author?->initials ?? '—' }}</span>
+                        <div class="flex-1 text-sm">
+                            <div class="flex items-center justify-between gap-2">
+                                <span><b>{{ $comment->author?->name ?? __('activity.system') }}</b> <span class="text-xs text-gray-500">{{ $comment->created_at->diffForHumans() }}</span>
+                                    @if ($comment->edited_at)<span class="text-xs text-gray-400">· {{ __('ui.tickets.edited') }}</span>@endif</span>
+                                @can('delete', $comment)
+                                    <form method="POST" action="{{ route('comments.destroy', $comment) }}" onsubmit="return confirm(@js(__('ui.common.confirm_delete')))">@csrf @method('DELETE')<button class="text-xs text-gray-400 hover:text-red-600">{{ __('ui.common.delete') }}</button></form>
+                                @endcan
+                            </div>
+                            @if ($comment->trashed())
+                                <div class="mt-1 rounded-lg bg-gray-50 px-3 py-2 text-[13px] italic text-gray-500">{{ __('ui.tickets.comment_deleted') }}@if ($comment->deletedBy) · {{ $comment->deletedBy->name }}@endif</div>
+                            @else
+                                <div class="mt-1 rounded-lg bg-gray-50 px-3 py-2 text-[13px] whitespace-pre-line">{{ $comment->body }}</div>
+                                @include('tickets._comment_files', ['comment' => $comment])
+                            @endif
+                        </div></li>
                 @endforeach
             </ul>
             @can('comment', $task)
-                <form method="POST" action="{{ route('tasks.comments.store', $task) }}" class="flex gap-2" novalidate>@csrf
-                    <div class="flex-1"><input name="body" class="input py-2.5 @error('body') input-error @enderror" placeholder="{{ __('ui.tickets.add_comment') }} (@username)">@error('body')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror</div><button class="btn-primary">{{ __('ui.tickets.send') }}</button>
+                <form method="POST" action="{{ route('tasks.comments.store', $task) }}" class="space-y-2" enctype="multipart/form-data" novalidate>@csrf
+                    <div class="flex gap-2"><div class="flex-1"><input name="body" value="{{ old('body') }}" class="input py-2.5 @error('body') input-error @enderror" placeholder="{{ __('ui.tickets.add_comment') }} (@username)">@error('body')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror</div><button class="btn-primary">{{ __('ui.tickets.send') }}</button></div>
+                    <input type="file" name="files[]" multiple class="text-xs">
+                    @error('files.*')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
                 </form>
             @endcan
         </section>

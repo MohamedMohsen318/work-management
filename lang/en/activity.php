@@ -52,4 +52,6 @@ return [
     'carried_over' => ':user carried the task over to :sprint',
     'activated' => ':user activated the account',
     'deactivated' => ':user deactivated the account',
+    'comment_deleted' => ':user deleted a comment',
+    'customer_update' => ':user wrote a customer update: “:excerpt”',
 ];

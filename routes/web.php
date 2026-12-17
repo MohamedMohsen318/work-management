@@ -20,7 +20,9 @@ use App\Http\Controllers\PublicTicketController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SprintController;
+use App\Http\Controllers\TaskCommentController;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\TicketCommentController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\TicketResolutionController;
 use App\Http\Controllers\TicketShareController;
@@ -76,7 +78,7 @@ Route::middleware('auth')->group(function (): void {
         Route::delete('/share', [TicketShareController::class, 'destroy'])->name('unshare');
         Route::post('/follow', [TicketController::class, 'follow'])->name('follow');
         Route::delete('/follow', [TicketController::class, 'unfollow'])->name('unfollow');
-        Route::post('/comments', [CommentController::class, 'storeForTicket'])->name('comments.store');
+        Route::post('/comments', [TicketCommentController::class, 'store'])->name('comments.store');
         Route::post('/reminders', [TicketController::class, 'remind'])->name('reminders.store');
         Route::post('/attachments', [AttachmentController::class, 'storeForTicket'])->name('attachments.store');
         Route::post('/links', [LinkController::class, 'storeForTicket'])->name('links.store');
@@ -87,7 +89,7 @@ Route::middleware('auth')->group(function (): void {
     Route::prefix('tasks/{task}')->name('tasks.')->group(function (): void {
         Route::post('/complete', [TaskController::class, 'complete'])->name('complete');
         Route::post('/reminders', [TaskController::class, 'remind'])->name('reminders.store');
-        Route::post('/comments', [CommentController::class, 'storeForTask'])->name('comments.store');
+        Route::post('/comments', [TaskCommentController::class, 'store'])->name('comments.store');
         Route::post('/checklist', [ChecklistController::class, 'store'])->name('checklist.store');
         Route::post('/attachments', [AttachmentController::class, 'storeForTask'])->name('attachments.store');
         Route::post('/links', [LinkController::class, 'storeForTask'])->name('links.store');
@@ -96,6 +98,8 @@ Route::middleware('auth')->group(function (): void {
     Route::delete('/checklist/{item}', [ChecklistController::class, 'destroy'])->name('checklist.destroy');
 
     // Shared sub-resources
+    Route::patch('/comments/{comment}', [CommentController::class, 'update'])->name('comments.update');
+    Route::patch('/comments/{comment}/visibility', [CommentController::class, 'visibility'])->name('comments.visibility');
     Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
     Route::get('/attachments/{attachment}', [AttachmentController::class, 'show'])->name('attachments.download');
     Route::delete('/attachments/{attachment}', [AttachmentController::class, 'destroy'])->name('attachments.destroy');

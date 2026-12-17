@@ -37,8 +37,10 @@ class TicketAttachmentGuard
             return;
         }
 
-        $existing = $ticket->exists ? (int) $ticket->attachments()->count() : 0;
-        $used = $ticket->exists ? (int) $ticket->attachments()->sum('size') : 0;
+        // Files on the ticket itself and on its comments: one budget, whichever thread the upload came from.
+        $usage = $ticket->exists ? $ticket->attachmentUsage() : ['count' => 0, 'bytes' => 0];
+        $existing = $usage['count'];
+        $used = $usage['bytes'];
 
         if ($existing + $count > self::MAX_FILES) {
             throw TicketAttachmentLimitException::tooMany($ticket->reference, self::MAX_FILES, $existing);

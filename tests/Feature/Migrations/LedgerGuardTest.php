@@ -87,7 +87,7 @@ final class LedgerGuardTest extends TestCase
         // four migrations now sit on top of the pair: M-3 (five roles and team kinds) arrived with part B and M-4 (the
         // share token hash) with phase 3, so undoing the pair means rolling back four, in the same order the guard
         // checks.
-        $down = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 7]);
+        $down = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 9]);
 
         $this->assertSame(0, $down['code'], $down['output']);
 

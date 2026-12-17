@@ -7,11 +7,12 @@ namespace Tests\Feature\Reports;
 use App\Enums\Priority;
 use App\Enums\TaskStatus;
 use App\Enums\TicketStatus;
-use App\Models\Comment;
 use App\Models\Sprint;
 use App\Models\Task;
+use App\Models\TaskComment;
 use App\Models\Team;
 use App\Models\Ticket;
+use App\Models\TicketComment;
 use App\Models\User;
 use App\Services\ReportService;
 use App\Support\ReportFilters;
@@ -54,19 +55,21 @@ class ReportKeyCoverageTest extends TestCase
         $ticket = Ticket::factory()->create(['team_id' => $this->team->id]);
         $author = User::factory()->create();
         $user = User::factory()->create(['username' => 'sara.khalid']);
-        Comment::factory()->create(['commentable_type' => 'ticket', 'commentable_id' => $ticket->id, 'user_id' => $author->id, 'body' => 'ping @sara.khalid', 'created_at' => $this->at('2026-12-05 10:00')]);
-        Comment::factory()->create(['commentable_type' => 'ticket', 'commentable_id' => $ticket->id, 'user_id' => $user->id, 'body' => 'on it', 'created_at' => $this->at('2026-12-05 10:30')]);
+        TicketComment::factory()->create(['ticket_id' => $ticket->id, 'author_id' => $author->id, 'body' => 'ping @sara.khalid', 'created_at' => $this->at('2026-12-05 10:00')]);
+        TicketComment::factory()->create(['ticket_id' => $ticket->id, 'author_id' => $user->id, 'body' => 'on it', 'created_at' => $this->at('2026-12-05 10:30')]);
 
         $this->assertSame(['value' => 30, 'delta' => null], app(ReportService::class)->tickets($this->filters())['kpis']['mention_response']);
     }
 
-    public function test_a_reply_on_a_task_with_the_same_id_is_not_a_reply_on_the_ticket(): void
+    public function test_a_reply_on_a_task_is_not_a_reply_on_the_ticket(): void
     {
+        // Phase 5 gives each subject its own comment table, so a task reply can never be mistaken for a ticket reply.
         $ticket = Ticket::factory()->create(['team_id' => $this->team->id]);
+        $task = Task::factory()->create(['team_id' => $this->team->id]);
         $author = User::factory()->create();
         $user = User::factory()->create(['username' => 'sara.khalid']);
-        Comment::factory()->create(['commentable_type' => 'ticket', 'commentable_id' => $ticket->id, 'user_id' => $author->id, 'body' => 'ping @sara.khalid', 'created_at' => $this->at('2026-12-05 10:00')]);
-        Comment::factory()->create(['commentable_type' => 'task', 'commentable_id' => $ticket->id, 'user_id' => $user->id, 'body' => 'on it', 'created_at' => $this->at('2026-12-05 10:10')]);
+        TicketComment::factory()->create(['ticket_id' => $ticket->id, 'author_id' => $author->id, 'body' => 'ping @sara.khalid', 'created_at' => $this->at('2026-12-05 10:00')]);
+        TaskComment::factory()->create(['task_id' => $task->id, 'author_id' => $user->id, 'body' => 'on it', 'created_at' => $this->at('2026-12-05 10:10')]);
 
         $this->assertSame(0, app(ReportService::class)->tickets($this->filters())['kpis']['mention_response']['value']);
     }

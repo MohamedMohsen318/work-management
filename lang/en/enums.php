@@ -166,4 +166,8 @@ return [
         'activated' => 'Activated',
         'deactivated' => 'Deactivated',
     ],
+    'comment_visibility' => [
+        'internal' => 'Internal note',
+        'customer' => 'Customer update',
+    ],
 ];

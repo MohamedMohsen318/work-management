@@ -218,16 +218,47 @@ class Ticket extends Model
         return $this->hasMany(Task::class);
     }
 
-    /** @return MorphMany<Comment, $this> */
-    public function comments(): MorphMany
+    /** @return HasMany<TicketComment, $this> every comment on the ticket, both threads, oldest first */
+    public function comments(): HasMany
     {
-        return $this->morphMany(Comment::class, 'commentable')->oldest();
+        return $this->hasMany(TicketComment::class)->oldest();
     }
 
-    /** @return MorphMany<Attachment, $this> */
-    public function attachments(): MorphMany
+    /** @return HasMany<TicketComment, $this> the notes staff write for each other */
+    public function internalComments(): HasMany
     {
-        return $this->morphMany(Attachment::class, 'attachable');
+        return $this->hasMany(TicketComment::class)->where('visibility', 'internal')->oldest();
+    }
+
+    /** @return HasMany<TicketComment, $this> the updates that are stored for the customer thread */
+    public function customerComments(): HasMany
+    {
+        return $this->hasMany(TicketComment::class)->where('visibility', 'customer')->oldest();
+    }
+
+    /** @return HasMany<Attachment, $this> the files hung on the ticket itself */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class);
+    }
+
+    /**
+     * The files the ticket owns, its comments' files included: one 10-file / 50 MB budget for the whole ticket.
+     *
+     * @return array{count: int, bytes: int}
+     */
+    public function attachmentUsage(): array
+    {
+        $rows = Attachment::query()
+            ->where(function (Builder $query): void {
+                $query->where('ticket_id', $this->getKey())
+                    ->orWhereIn('ticket_comment_id', TicketComment::query()->where('ticket_id', $this->getKey())->select('id'));
+            })
+            ->toBase()
+            ->selectRaw('count(*) as files, coalesce(sum(size), 0) as bytes')
+            ->first();
+
+        return ['count' => (int) ($rows->files ?? 0), 'bytes' => (int) ($rows->bytes ?? 0)];
     }
 
     /** @return MorphMany<Link, $this> */

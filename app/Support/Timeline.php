@@ -8,13 +8,14 @@ use App\Enums\Priority;
 use App\Enums\ResolutionResult;
 use App\Enums\TaskStatus;
 use App\Enums\TicketStatus;
-use App\Models\Comment;
 use App\Models\Sprint;
 use App\Models\SprintActivity;
 use App\Models\Task;
 use App\Models\TaskActivity;
+use App\Models\TaskComment;
 use App\Models\Ticket;
 use App\Models\TicketActivity;
+use App\Models\TicketComment;
 use App\Models\User;
 use App\Models\UserEvent;
 use BackedEnum;
@@ -27,6 +28,10 @@ use Illuminate\Support\Str;
  * one stream, and the audit keeps both tables. The one dedupe rule is for history: a comment wrote an activity row
  * before this phase, so a comment_added row is suppressed whenever the comment it names still exists, which is exactly
  * when the comment itself is already in the stream.
+ *
+ * Phase 5 gives a ticket two threads in one table, and a deleted comment is a soft delete. Both show up here without a
+ * second query: a customer update is the same line with the customer wording, and a trashed comment is a staff-only
+ * "comment deleted" line with no body, because the words were deleted on purpose and the record of the act is not.
  */
 final class Timeline
 {
@@ -59,12 +64,13 @@ final class Timeline
     public function forTicket(Ticket $ticket, int $limit = 15): Collection
     {
         $activities = $ticket->activities()->with('actor')->limit($limit * 2)->get();
-        $comments = $ticket->comments()->with('author')->limit($limit * 2)->get();
+        $comments = $ticket->comments()->withTrashed()->with('author')->limit($limit * 2)->get();
 
         return $this->merge(
             $activities->map(fn (TicketActivity $row): TimelineEntry => $this->entry($row)),
             $comments,
             $limit,
+            TicketComment::class,
         );
     }
 
@@ -72,12 +78,13 @@ final class Timeline
     public function forTask(Task $task, int $limit = 15): Collection
     {
         $activities = $task->activities()->with('actor')->limit($limit * 2)->get();
-        $comments = $task->comments()->with('author')->limit($limit * 2)->get();
+        $comments = $task->comments()->withTrashed()->with('author')->limit($limit * 2)->get();
 
         return $this->merge(
             $activities->map(fn (TaskActivity $row): TimelineEntry => $this->entry($row)),
             $comments,
             $limit,
+            TaskComment::class,
         );
     }
 
@@ -147,27 +154,45 @@ final class Timeline
 
     /**
      * @param  Collection<int, TimelineEntry>  $activities
-     * @param  Collection<int, Comment>  $comments
+     * @param  Collection<int, TicketComment|TaskComment>  $comments
+     * @param  class-string<TicketComment|TaskComment>  $commentClass
      * @return Collection<int, TimelineEntry>
      */
-    private function merge(Collection $activities, Collection $comments, int $limit): Collection
+    private function merge(Collection $activities, Collection $comments, int $limit, string $commentClass): Collection
     {
-        $live = $this->liveCommentIds($activities);
+        $live = $this->liveCommentIds($activities, $commentClass);
 
         // The rule itself: an activity line naming a comment that still exists is the comment's own line twice.
         $kept = $activities->reject(fn (TimelineEntry $entry): bool => $entry->commentId !== null && isset($live[$entry->commentId]));
 
-        $commentEntries = $comments->map(fn (Comment $comment): TimelineEntry => new TimelineEntry(
-            kind: 'comment',
-            at: $comment->created_at,
-            icon: 'message-circle',
-            text: __('activity.comment_added', [
-                'user' => $comment->author?->name ?? __('activity.system'),
-                'excerpt' => Str::limit(trim(strip_tags((string) $comment->body)), 120),
-            ]),
-            actor: $comment->author?->name,
-            subject: ($comment->commentable_type === 'task' ? 'task:' : 'ticket:').$comment->commentable_id,
-        ));
+        $commentEntries = $comments->map(function (TicketComment|TaskComment $comment): TimelineEntry {
+            $actor = $comment->author?->name;
+
+            if ($comment->trashed()) {
+                return new TimelineEntry(
+                    kind: 'comment',
+                    at: $comment->deleted_at ?? $comment->created_at,
+                    icon: 'trash-2',
+                    text: __('activity.comment_deleted', ['user' => $actor ?? __('activity.system')]),
+                    actor: $actor,
+                    subject: $this->subjectOf($comment),
+                );
+            }
+
+            $customer = $comment instanceof TicketComment && $comment->isCustomerVisible();
+
+            return new TimelineEntry(
+                kind: 'comment',
+                at: $comment->created_at,
+                icon: $customer ? 'eye' : 'message-circle',
+                text: __($customer ? 'activity.customer_update' : 'activity.comment_added', [
+                    'user' => $actor ?? __('activity.system'),
+                    'excerpt' => Str::limit(trim(strip_tags((string) $comment->body)), 120),
+                ]),
+                actor: $actor,
+                subject: $this->subjectOf($comment),
+            );
+        });
 
         return $kept->concat($commentEntries)
             ->sortByDesc(fn (TimelineEntry $entry): int => $entry->at->getTimestamp())
@@ -175,13 +200,22 @@ final class Timeline
             ->values();
     }
 
+    private function subjectOf(TicketComment|TaskComment $comment): string
+    {
+        return $comment instanceof TaskComment
+            ? 'task:'.$comment->task_id
+            : 'ticket:'.$comment->ticket_id;
+    }
+
     /**
-     * The comment ids the given lines name that still exist.
+     * The comment ids the given lines name that still exist, deleted ones included: a deleted comment is still on the
+     * stream as its own line, so a historical comment_added row would be the same act twice.
      *
      * @param  Collection<int, TimelineEntry>  $activities
+     * @param  class-string<TicketComment|TaskComment>  $commentClass
      * @return array<int, true>
      */
-    private function liveCommentIds(Collection $activities): array
+    private function liveCommentIds(Collection $activities, string $commentClass): array
     {
         $ids = $activities->pluck('commentId')->filter()->map(fn ($id): int => (int) $id)->unique()->values()->all();
 
@@ -189,7 +223,7 @@ final class Timeline
             return [];
         }
 
-        return Comment::query()->whereKey($ids)->pluck('id')
+        return $commentClass::query()->withTrashed()->whereKey($ids)->pluck('id')
             ->mapWithKeys(fn ($id): array => [(int) $id => true])->all();
     }
 

@@ -7,13 +7,15 @@ namespace App\Services\Reports;
 use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
 use App\Enums\WorkflowOwner;
-use App\Models\Comment;
 use App\Models\Company;
 use App\Models\Task;
+use App\Models\TaskComment;
 use App\Models\Ticket;
 use App\Models\TicketActivity;
+use App\Models\TicketComment;
 use App\Models\User;
 use App\Services\TicketTimeService;
+use App\Support\MentionParser;
 use App\Support\Percent;
 use App\Support\ReportFilters;
 use Carbon\CarbonImmutable;
@@ -23,7 +25,9 @@ use Illuminate\Support\Collection;
 /** The ticket performance report. Drafts are not work yet, so every figure leaves them out. */
 final class TicketReport
 {
-    public function __construct(private readonly TicketTimeService $times, private readonly ReportClock $clock) {}
+    public function __construct(private readonly TicketTimeService $times, private readonly ReportClock $clock,
+        private readonly MentionParser $mentions,
+    ) {}
 
     /** @return array<string, mixed> */
     public function build(ReportFilters $f, ?User $viewer = null): array
@@ -151,27 +155,21 @@ final class TicketReport
     /**
      * Average minutes between an @mention and the mentioned user's next comment on the same item.
      *
-     * A comment writes no activity row (paper 2.6.1), so the mentions are read from the comments themselves: the
-     * handles are parsed from the body at read time until phase 5 stores them as rows of their own.
+     * The comments come from the two comment tables this phase created (paper 2.7.1). The handles are read from the
+     * body here rather than from comment_mentions, because this metric measures what people wrote and answered, and a
+     * mention row records who may see the item, not what the sentence said.
      */
     private function mentionResponseMinutes(ReportFilters $f, ?User $viewer = null): int
     {
-        $comments = Comment::query()->whereBetween('created_at', [$f->from, $f->to])
-            // A team report only measures mentions on that team's tickets and tasks.
-            ->when($f->teamId !== null, fn (Builder $q) => $q->where(fn (Builder $any) => $any
-                ->where(fn (Builder $t) => $t->where('commentable_type', 'ticket')->whereIn('commentable_id', Ticket::query()->where('team_id', $f->teamId)->select('id')))
-                ->orWhere(fn (Builder $t) => $t->where('commentable_type', 'task')->whereIn('commentable_id', Task::query()->where('team_id', $f->teamId)->select('id')))))
-            ->orderBy('created_at')->orderBy('id')->get();
-
         $mentions = [];
 
+        $comments = $this->commentsInRange($f);
+
         foreach ($comments as $comment) {
-            preg_match_all('/(?<![\w@])@([A-Za-z0-9][A-Za-z0-9._-]*)/', (string) $comment->body, $matches);
-            $handles = collect($matches[1])->map(fn (string $handle): string => strtolower(rtrim($handle, '.-_')))
-                ->unique()->values()->all();
+            $handles = $this->mentions->handles((string) $comment->body);
 
             if ($handles !== []) {
-                $mentions[$comment->getKey()] = $handles;
+                $mentions[$comment->key] = $handles;
             }
         }
 
@@ -180,22 +178,20 @@ final class TicketReport
         }
 
         $users = User::query()->whereIn('username', collect($mentions)->flatten()->unique()->all())->pluck('id', 'username');
-        $byItem = $comments->groupBy(fn (Comment $c): string => $c->commentable_type.':'.$c->commentable_id);
+        $byItem = $comments->groupBy(fn (object $c): string => (string) $c->item);
 
         $durations = [];
 
         foreach ($comments as $comment) {
-            $item = $comment->commentable_type.':'.$comment->commentable_id;
-
-            foreach ($mentions[$comment->getKey()] ?? [] as $handle) {
+            foreach ($mentions[$comment->key] ?? [] as $handle) {
                 $userId = $users[$handle] ?? null;
 
                 if ($userId === null) {
                     continue;
                 }
 
-                $reply = ($byItem[$item] ?? collect())->first(
-                    fn (Comment $c): bool => (int) $c->user_id === (int) $userId && $c->created_at->greaterThan($comment->created_at),
+                $reply = ($byItem[$comment->item] ?? collect())->first(
+                    fn (object $c): bool => (int) $c->author_id === (int) $userId && $c->created_at->greaterThan($comment->created_at),
                 );
 
                 if ($reply !== null) {
@@ -205,6 +201,34 @@ final class TicketReport
         }
 
         return $durations === [] ? 0 : (int) round(array_sum($durations) / count($durations));
+    }
+
+    /**
+     * Both threads of both subjects inside the report window, in one shape: key, item, author, body and time.
+     *
+     * @return Collection<int, object>
+     */
+    private function commentsInRange(ReportFilters $f): Collection
+    {
+        $tickets = TicketComment::query()
+            ->whereBetween('created_at', [$f->from, $f->to])
+            ->when($f->teamId !== null, fn (Builder $q) => $q->whereIn('ticket_id', Ticket::query()->where('team_id', $f->teamId)->select('id')))
+            ->orderBy('created_at')->orderBy('id')->get()
+            ->map(fn (TicketComment $c): object => (object) [
+                'key' => 'ticket-'.$c->getKey(), 'item' => 'ticket:'.$c->ticket_id,
+                'author_id' => $c->author_id, 'body' => $c->body, 'created_at' => $c->created_at,
+            ]);
+
+        $tasks = TaskComment::query()
+            ->whereBetween('created_at', [$f->from, $f->to])
+            ->when($f->teamId !== null, fn (Builder $q) => $q->whereIn('task_id', Task::query()->where('team_id', $f->teamId)->select('id')))
+            ->orderBy('created_at')->orderBy('id')->get()
+            ->map(fn (TaskComment $c): object => (object) [
+                'key' => 'task-'.$c->getKey(), 'item' => 'task:'.$c->task_id,
+                'author_id' => $c->author_id, 'body' => $c->body, 'created_at' => $c->created_at,
+            ]);
+
+        return $tickets->concat($tasks)->sortBy('created_at')->values();
     }
 
     /**

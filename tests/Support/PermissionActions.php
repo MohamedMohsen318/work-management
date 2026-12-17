@@ -54,6 +54,8 @@ final class PermissionActions
         'ticket_work' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::H, 'ops_pm' => self::H],
         'ticket_owner' => ['admin' => self::A, 'pm' => self::F, 'creator' => self::A, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::H, 'ops_pm' => self::H],
         'attachment_delete' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::H, 'ops_pm' => self::H],
+        // The words of a comment are the author's: an admin who did not write it may delete it, not rewrite it.
+        'comment_author' => ['admin' => self::F, 'pm' => self::F, 'creator' => self::A, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::H, 'ops_pm' => self::H],
         'task_complete' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::F, 'assignee' => self::A, 'teammate' => self::F, 'follower' => self::H, 'outsider' => self::H, 'ops_pm' => self::H],
         'ticket_file' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::H, 'ops_pm' => self::H],
         'task_view' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::H, 'outsider' => self::H, 'ops_pm' => self::H],
@@ -143,7 +145,13 @@ final class PermissionActions
         'AttachmentPolicy::view' => 'ticket_file',
         'AttachmentPolicy::download' => 'ticket_file',
         'AttachmentPolicy::delete' => 'attachment_delete',
-        'CommentPolicy::delete' => 'ticket_owner',
+        'TicketCommentPolicy::delete' => 'ticket_owner',
+        'TicketCommentPolicy::create' => 'ticket_work',
+        'TicketCommentPolicy::update' => 'comment_author',
+        'TicketCommentPolicy::changeVisibility' => 'ticket_manage',
+        'TaskCommentPolicy::create' => 'task_work',
+        'TaskCommentPolicy::update' => 'comment_author',
+        'TaskCommentPolicy::delete' => 'task_manage',
         'UserNotificationPolicy::view' => 'notification_owner',
         'UserNotificationPolicy::update' => 'notification_owner',
     ];
@@ -287,6 +295,8 @@ final class PermissionActions
             'checklist.destroy' => self::action('DELETE', fn (QaWorld $w) => route('checklist.destroy', $w->item), null, 'task_edit'),
 
             // ------------------------------------------- shared sub-resources
+            'comments.update' => self::action('PATCH', fn (QaWorld $w) => route('comments.update', $w->comment), fn (QaWorld $w) => ['body' => 'Edited words.'], 'comment_author'),
+            'comments.visibility' => self::action('PATCH', fn (QaWorld $w) => route('comments.visibility', $w->comment), fn (QaWorld $w) => ['visibility' => 'customer'], 'ticket_manage'),
             'comments.destroy' => self::action('DELETE', fn (QaWorld $w) => route('comments.destroy', $w->comment), null, 'ticket_owner'),
             'attachments.download' => self::action('GET', fn (QaWorld $w) => route('attachments.download', $w->attachment), null, 'ticket_file'),
             'attachments.destroy' => self::action('DELETE', fn (QaWorld $w) => route('attachments.destroy', $w->attachment), null, 'attachment_delete'),

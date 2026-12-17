@@ -80,7 +80,11 @@ class TaskController extends Controller
         $task->loadMissing('assignees');
         $this->authorize('view', $task);
 
-        $task->load(['team', 'sprint', 'checklistItems', 'attachments.uploader', 'links', 'comments.author', 'creator']);
+        $task->load([
+            'team', 'sprint', 'checklistItems', 'attachments.uploader', 'links', 'creator',
+            // Deleted comments stay on the page as a "comment deleted" line, with their author and files.
+            'comments' => fn ($query) => $query->withTrashed()->with(['author', 'deletedBy', 'attachments']),
+        ]);
 
         return view('tasks.show', [
             'task' => $task,

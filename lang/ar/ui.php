@@ -69,6 +69,8 @@ return [
         'showing' => 'عرض :from–:to من :total',
     ],
     'flash' => [
+        'comment_updated' => 'تم تحديث التعليق.',
+        'comment_visibility_changed' => 'تم نقل التعليق إلى الموضوع الآخر.',
         'all_read' => 'تم تعليم كل الإشعارات كمقروءة.',
         'attachment_added' => 'تم رفع المرفق.',
         'comment_added' => 'تمت إضافة التعليق.',
@@ -136,6 +138,14 @@ return [
     ],
     'tickets' => [
         'add_comment' => 'أضف تعليقًا…',
+        'comments_internal' => 'ملاحظات داخلية',
+        'comments_customer' => 'تحديثات العميل',
+        'customer_thread_hint' => 'تُحفظ لصفحة العميل. لا يُرسَل منها شيء بالبريد.',
+        'add_customer_update' => 'اكتب تحديثًا للعميل…',
+        'send_to_customer' => 'انقل إلى تحديثات العميل',
+        'back_to_internal' => 'أعده إلى الداخلي',
+        'comment_deleted' => 'حُذف التعليق',
+        'edited' => 'مُعدَّل',
         'add_link' => 'إضافة رابط',
         'attachments' => 'المرفقات',
         'comments' => 'التعليقات',

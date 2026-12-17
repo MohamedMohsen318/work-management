@@ -44,7 +44,7 @@ final class IrreversibleMigrationTest extends TestCase
     /** Back to the pre-M-4 schema, with one ticket holding a plaintext token, as a real database would look. */
     private function rewindAndSeedALink(): int
     {
-        $down = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 4]);
+        $down = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 6]);
         $this->assertSame(0, $down['code'], $down['output']);
 
         $db = DB::connection($this->connection);
@@ -99,7 +99,7 @@ final class IrreversibleMigrationTest extends TestCase
         $up = ScratchDatabase::artisan('migrate', ['--database' => $this->connection, '--force' => true]);
         $this->assertSame(0, $up['code'], $up['output']);
 
-        $down = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 4]);
+        $down = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 6]);
         $this->assertSame(0, $down['code'], $down['output']);
 
         $db = DB::connection($this->connection);

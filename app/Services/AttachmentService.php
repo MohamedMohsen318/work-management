@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Contracts\ActivityRecorder;
+use App\Exceptions\CommentAttachmentRefusedException;
 use App\Exceptions\FileStorageException;
 use App\Models\Attachment;
 use App\Models\Task;
+use App\Models\TaskComment;
 use App\Models\Ticket;
+use App\Models\TicketComment;
 use App\Models\User;
 use App\Support\SubjectAction;
 use Illuminate\Http\UploadedFile;
@@ -29,9 +32,9 @@ class AttachmentService
         private readonly TicketAttachmentGuard $ticketGuard,
     ) {}
 
-    public function store(UploadedFile $file, Ticket|Task $attachable, User $actor): Attachment
+    public function store(UploadedFile $file, Ticket|Task|TicketComment|TaskComment $parent, User $actor): Attachment
     {
-        $directory = Str::snake(class_basename($attachable)).'/'.$attachable->getKey();
+        $directory = Str::snake(class_basename($parent)).'/'.$parent->getKey();
         $extension = $file->getClientOriginalExtension();
         $name = Str::uuid()->toString().($extension !== '' ? '.'.strtolower($extension) : '');
 
@@ -42,7 +45,7 @@ class AttachmentService
         }
 
         try {
-            $attachment = $attachable->attachments()->create([
+            $attachment = $parent->attachments()->create([
                 'user_id' => $actor->getKey(),
                 'disk' => self::DISK,
                 'path' => $path,
@@ -56,8 +59,11 @@ class AttachmentService
             throw $e;
         }
 
-        $this->activity->record($attachable, SubjectAction::of($attachable, 'attachment_added'), $actor, [
-            'attachment_id' => $attachment->id, 'name' => $attachment->original_name, 'size' => $attachment->size,
+        $this->activity->record($this->subjectOf($parent), SubjectAction::of($this->subjectOf($parent), 'attachment_added'), $actor, [
+            'attachment_id' => $attachment->id,
+            'name' => $attachment->original_name,
+            'size' => $attachment->size,
+            'comment_id' => $parent instanceof TicketComment || $parent instanceof TaskComment ? $parent->getKey() : null,
         ]);
 
         return $attachment;
@@ -67,32 +73,50 @@ class AttachmentService
      * @param  iterable<UploadedFile>  $files
      * @return Collection<int, Attachment>
      */
-    public function storeMany(iterable $files, Ticket|Task $attachable, User $actor): Collection
+    public function storeMany(iterable $files, Ticket|Task|TicketComment|TaskComment $parent, User $actor): Collection
     {
         // read the iterable once: the guard and the loop below both need the files (a generator can only be read once)
         $files = is_array($files) ? $files : iterator_to_array($files, false);
 
-        if ($attachable instanceof Task) {
-            $this->taskGuard->assertWithin($attachable, $files); // 10 files / 50 MB per task
+        if ($parent instanceof TicketComment && $parent->isCustomerVisible()) {
+            throw CommentAttachmentRefusedException::customerVisible(
+                array_map(fn (UploadedFile $file): string => $file->getClientOriginalName(), $files),
+            );
+        }
+
+        $subject = $this->subjectOf($parent);
+
+        if ($subject instanceof Task) {
+            $this->taskGuard->assertWithin($subject, $files); // 10 files / 50 MB per task
         } else {
-            $this->ticketGuard->assertWithin($attachable, $files); // same rule per ticket
+            $this->ticketGuard->assertWithin($subject, $files); // same rule per ticket, comment files included
         }
 
         $stored = new Collection;
 
         foreach ($files as $file) {
-            $stored->push($this->store($file, $attachable, $actor));
+            $stored->push($this->store($file, $parent, $actor));
         }
 
         return $stored;
     }
 
+    /** The ticket or task a file hangs on, following a comment to its item. */
+    private function subjectOf(Ticket|Task|TicketComment|TaskComment $parent): Ticket|Task
+    {
+        return match (true) {
+            $parent instanceof TicketComment => $parent->ticket,
+            $parent instanceof TaskComment => $parent->task,
+            default => $parent,
+        };
+    }
+
     public function delete(Attachment $attachment, User $actor): void
     {
-        $subject = $attachment->attachable;
+        $subject = $attachment->subject();
         $name = $attachment->original_name;
 
-        $attachment->delete(); // AttachmentObserver removes the physical file
+        $attachment->forceDelete(); // AttachmentObserver removes the physical file
 
         if ($subject !== null) {
             $this->activity->record($subject, SubjectAction::of($subject, 'attachment_removed'), $actor, ['name' => $name]);
@@ -111,12 +135,32 @@ class AttachmentService
         }
     }
 
+    /**
+     * The bytes, as a download (paper 2.7.2). Three headers, and each one closes a hole: the browser is told to save
+     * rather than render, the type is the one that was stored and never the one a request claimed, and nosniff stops
+     * the browser from second-guessing that type.
+     */
     public function download(Attachment $attachment): StreamedResponse
     {
         $disk = Storage::disk($attachment->disk);
 
         abort_unless($disk->exists($attachment->path), 404);
 
-        return $disk->download($attachment->path, $attachment->original_name);
+        return $disk->download($attachment->path, $this->downloadName($attachment->original_name), [
+            'Content-Type' => $attachment->mime_type !== null && $attachment->mime_type !== ''
+                ? $attachment->mime_type
+                : 'application/octet-stream',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /** The stored original name, with anything that could steer a path or a header taken out of it. */
+    private function downloadName(string $original): string
+    {
+        $name = basename(str_replace('\\', '/', $original));
+        $name = (string) preg_replace('/[\x00-\x1f\x7f"\r\n]/', '', $name);
+        $name = trim($name);
+
+        return $name === '' || $name === '.' || $name === '..' ? 'attachment' : $name;
     }
 }

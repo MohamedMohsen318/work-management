@@ -6,18 +6,20 @@ namespace App\Providers;
 
 use App\Enums\UserRole;
 use App\Models\Attachment;
-use App\Models\Comment;
 use App\Models\Company;
 use App\Models\Sprint;
 use App\Models\Task;
+use App\Models\TaskComment;
 use App\Models\Ticket;
+use App\Models\TicketComment;
 use App\Models\User;
 use App\Models\UserNotification;
 use App\Policies\AttachmentPolicy;
-use App\Policies\CommentPolicy;
 use App\Policies\CompanyPolicy;
 use App\Policies\SprintPolicy;
+use App\Policies\TaskCommentPolicy;
 use App\Policies\TaskPolicy;
+use App\Policies\TicketCommentPolicy;
 use App\Policies\TicketPolicy;
 use App\Policies\UserNotificationPolicy;
 use App\Policies\UserPolicy;
@@ -34,7 +36,8 @@ class AuthorizationServiceProvider extends ServiceProvider
         Task::class => TaskPolicy::class,
         Sprint::class => SprintPolicy::class,
         Company::class => CompanyPolicy::class,
-        Comment::class => CommentPolicy::class,
+        TicketComment::class => TicketCommentPolicy::class,
+        TaskComment::class => TaskCommentPolicy::class,
         Attachment::class => AttachmentPolicy::class,
         UserNotification::class => UserNotificationPolicy::class,
         User::class => UserPolicy::class,
