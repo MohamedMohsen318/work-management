@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 return [
-    'customer' => 'العميل / الشركة',
-    'customer_hint' => 'مثال: شركة المثال',
+    'company' => 'الشركة',
+    'company_hint' => 'مثال: شركة المثال',
     'tabs' => [
         'all' => 'الكل',
         'label' => 'نوع التذكرة',

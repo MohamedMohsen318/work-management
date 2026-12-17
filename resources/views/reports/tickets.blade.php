@@ -52,6 +52,20 @@
 </section>
 
 <section class="card">
+    <h2 class="card-title">{{ __('ui.reports.by_company') }}</h2>
+    <div class="tbl-wrap"><table class="tbl">
+        <thead><tr><th>{{ __('report_export.company') }}</th><th>{{ __('ui.reports.total') }}</th><th>{{ __('ui.reports.share') }}</th></tr></thead>
+        <tbody>
+        @forelse ($report['by_company']['items'] as $row)
+            <tr><td class="wrap-cell">{{ $row['name'] }}</td><td class="tabular-nums">{{ number_format($row['count']) }}</td><td>{{ $row['percent'] }}%</td></tr>
+        @empty
+            <x-empty-state :colspan="3" />
+        @endforelse
+        </tbody>
+    </table></div>
+</section>
+
+<section class="card">
     <h2 class="text-lg font-bold text-brand-900 flex items-center gap-2"><i data-lucide="alert-triangle" class="w-5 h-5 text-red-600"></i>{{ __('ui.reports.needs_attention_tickets') }}</h2>
     <p class="text-xs text-gray-500 mb-3">{{ __('ui.reports.needs_attention_tickets_hint') }}</p>
     <div class="tbl-wrap"><table class="tbl">

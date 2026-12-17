@@ -37,10 +37,10 @@ class TicketController extends Controller
 
         $filters = $request->filters();
 
-        // T-01: the scope is part of the query (filter applies it), and the counters, tabs and suggestions take the same viewer.
+        // T-01: the scope is part of the query (filter applies it), and the counters, tabs and company list take the same viewer.
         $items = Ticket::query()
             ->filter($filters, $request->user())
-            ->with(['team', 'assignees'])
+            ->with(['team', 'assignees', 'company'])
             ->withCount('followers')
             ->latest('updated_at')->latest('id')
             ->paginate(10)->withQueryString();
@@ -49,7 +49,7 @@ class TicketController extends Controller
             'tickets' => $items,
             'stats' => $stats->tickets($request->user()),
             'typeCounts' => $this->list->typeCounts($filters, $request->user()),
-            'customers' => $this->list->customers($request->user()),
+            'companies' => $request->user()->role->canWork() ? $this->list->companies($request->user()) : collect(),
             'statusCards' => app(TicketStatusCardsService::class)->forUser($request->user()),
             'filters' => $filters,
             'teams' => $scoped->filterTeams($request->user()), // only the teams and people inside the viewer's scope
@@ -71,6 +71,7 @@ class TicketController extends Controller
             'users' => $scoped->assignees($viewer),
             'followerUsers' => $scoped->followers($viewer),
             'priorities' => Priority::cases(),
+            'companies' => $scoped->companies(),
         ]);
     }
 

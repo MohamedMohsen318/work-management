@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Contracts\ActivityRecorder;
 use App\Enums\ActivityEvent;
 use App\Enums\ResolutionResult;
 use App\Enums\TicketStatus;
 use App\Events\WorkItemPriorityChanged;
+use App\Models\Company;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Support\RichText;
@@ -29,6 +31,7 @@ class TicketService
         private readonly LinkService $links,
         private readonly TicketWorkflowService $workflow,
         private readonly TicketPeopleService $people,
+        private readonly ActivityRecorder $activityRecorder,
     ) {}
 
     /**
@@ -51,7 +54,8 @@ class TicketService
                     'category' => $data['category'],
                     'priority' => $data['priority'],
                     'needs_tech' => (bool) ($data['needs_tech'] ?? false),
-                    'customer' => $data['customer'] ?? null,
+                    'company_id' => $data['company_id'] ?? null,
+                    'reporter_name' => $data['reporter_name'] ?? null,
                     'due_date' => $data['due_date'] ?? null,
                 ]))->openedBy($actor, draft: ! empty($data['draft']));
                 $ticket->save(); // the observer assigns the reference, then writes the "created" row
@@ -94,7 +98,20 @@ class TicketService
                 $data['description'] = RichText::sanitize($data['description']) ?? '';
             }
 
-            $locked->fill(Arr::only($data, ['title', 'description', 'team_id', 'category', 'priority', 'due_date', 'needs_tech', 'context', 'customer']))->save();
+            $oldCompanyId = $locked->company_id;
+
+            $locked->fill(Arr::only($data, ['title', 'description', 'team_id', 'category', 'priority', 'due_date', 'needs_tech', 'context', 'company_id', 'reporter_name']))->save();
+
+            // Moving a ticket between companies is its own audit event, so the ticket page can say what changed (2.5).
+            if (array_key_exists('company_id', $data) && (int) $oldCompanyId !== (int) $locked->company_id) {
+                $to = $this->companyName($locked->company_id);
+
+                $this->activityRecorder->record($locked, ActivityEvent::CompanyChanged, $actor, [
+                    'from' => $this->companyName($oldCompanyId),
+                    'to' => $to,
+                    'name' => $to ?? __('company.general'),
+                ]);
+            }
 
             if ($locked->priority !== $oldPriority) {
                 $this->activity->log($locked, ActivityEvent::PriorityChanged, ['from' => $oldPriority->value, 'to' => $locked->priority->value], causer: $actor);
@@ -111,6 +128,18 @@ class TicketService
 
             return $locked->refresh();
         });
+    }
+
+    /** The name a company id had, or null for the general ticket. */
+    private function companyName(mixed $id): ?string
+    {
+        if ($id === null) {
+            return null;
+        }
+
+        $name = Company::query()->withTrashed()->whereKey($id)->value('name');
+
+        return is_string($name) ? $name : null;
     }
 
     public function changeStatus(Ticket $ticket, TicketStatus $to, User $actor): Ticket

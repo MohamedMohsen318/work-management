@@ -35,6 +35,8 @@ enum ActivityEvent: string
     case SprintCancelled = 'sprint_cancelled';
     case TaskCompleted = 'task_completed';
     case RoleChanged = 'role_changed';
+    /** Phase 1: a ticket moved to another company, or to or from the general ticket (document 2.5). */
+    case CompanyChanged = 'company_changed';
 
     public static function langKey(): string
     {

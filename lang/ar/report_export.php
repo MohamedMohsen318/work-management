@@ -6,6 +6,8 @@ return [
     'title' => 'العنوان',
     'sheet' => 'التذاكر',
     'number' => 'الرقم',
+    'company' => 'الشركة',
+    'general' => 'عام / النظام',
     'team' => 'الفريق',
     'category' => 'التصنيف',
     'priority' => 'الأولوية',

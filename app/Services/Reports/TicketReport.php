@@ -9,6 +9,7 @@ use App\Enums\TicketStatus;
 use App\Enums\WorkflowOwner;
 use App\Models\ActivityLog;
 use App\Models\Comment;
+use App\Models\Company;
 use App\Models\Task;
 use App\Models\Ticket;
 use App\Services\TicketTimeService;
@@ -60,6 +61,7 @@ final class TicketReport
             'created_vs_resolved' => $this->createdVsResolved($f),
             'status_distribution' => $this->statusDistribution($f),
             'time_by_owner' => $hours,
+            'by_company' => $this->byCompany($f),
             'aging' => ReportMetrics::aging($open->pluck('created_at'), $now),
             'attention' => $this->attention($f, $now),
         ];
@@ -166,6 +168,37 @@ final class TicketReport
         }
 
         return $durations === [] ? 0 : (int) round(array_sum($durations) / count($durations));
+    }
+
+    /**
+     * The tickets created in the period, counted by company, with the general tickets as their own labelled bucket.
+     * A general ticket is a case of its own, so it is never a blank cell and never a dropped row (phase 1).
+     *
+     * @return array{total: int, items: list<array{company_id: ?int, name: string, count: int, percent: float}>}
+     */
+    public function byCompany(ReportFilters $f): array
+    {
+        $rows = $this->created($f)->toBase()->selectRaw('company_id, count(*) as total')->groupBy('company_id')->get();
+        $names = Company::query()->withTrashed()
+            ->whereIn('id', $rows->pluck('company_id')->filter()->all())
+            ->pluck('name', 'id');
+
+        $total = (int) $rows->sum('total');
+
+        $items = $rows->map(function (object $row) use ($names): array {
+            $id = $row->company_id === null ? null : (int) $row->company_id;
+
+            return [
+                'company_id' => $id,
+                'name' => $id === null ? __('company.general') : (string) ($names[$id] ?? __('company.general')),
+                'count' => (int) $row->total,
+            ];
+        })->sortByDesc('count')->values();
+
+        return [
+            'total' => $total,
+            'items' => $items->map(fn (array $item): array => $item + ['percent' => Percent::of($item['count'], $total)])->all(),
+        ];
     }
 
     /** @return array{labels: list<string>, created: list<int>, resolved: list<int>} */

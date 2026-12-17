@@ -14,4 +14,8 @@ return [
     'destination_required' => 'Choose the sprint that will receive the unfinished tasks.',
     'file_storage' => 'The file ":name" could not be stored. Please try again.',
     'last_admin' => 'At least one active administrator must remain in the system.',
+    'company_has_tickets' => 'This company still has :count ticket(s) that are not archived. End the partnership or merge it into another company instead of deleting it.',
+    'company_merge_same' => 'A company cannot be merged into itself.',
+    'company_name_taken' => 'Another live company already has this name.',
+    'company_slug_taken' => 'Another live company already uses this slug.',
 ];

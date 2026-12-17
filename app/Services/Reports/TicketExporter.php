@@ -21,6 +21,6 @@ final class TicketExporter
      */
     public function query(ReportFilters $f): Builder
     {
-        return $this->report->created($f)->with(['team', 'assignees'])->orderBy('id');
+        return $this->report->created($f)->with(['team', 'assignees', 'company'])->orderBy('id');
     }
 }

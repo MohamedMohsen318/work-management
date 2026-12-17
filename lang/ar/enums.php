@@ -9,6 +9,11 @@ return [
         'team_member' => 'عضو فريق',
         'stakeholder' => 'جهة معنية (قراءة فقط)',
     ],
+    'company_status' => [
+        'active' => 'نشطة',
+        'paused' => 'متوقفة مؤقتًا',
+        'ended' => 'منتهية',
+    ],
     'priority' => [
         'critical' => 'حرجة',
         'high' => 'عالية',
@@ -103,5 +108,6 @@ return [
         'sprint_cancelled' => 'أُلغي السبرنت',
         'task_completed' => 'اكتملت المهمة',
         'role_changed' => 'تغيّر الدور',
+        'company_changed' => 'تغيير الشركة',
     ],
 ];

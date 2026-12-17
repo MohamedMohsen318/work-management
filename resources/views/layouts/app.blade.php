@@ -22,6 +22,9 @@
         ['reports.sprints', 'ui.nav.sprint_performance', 'trending-up', 'reports.sprints'],
         ['notifications.index', 'ui.nav.notifications', 'bell', 'notifications.*'],
     ];
+    if (auth()->user()->can('viewAny', \App\Models\Company::class)) {
+        $nav[] = ['companies.index', 'company.nav', 'building-2', 'companies.*'];
+    }
     if (auth()->user()->isAdmin()) {
         $nav[] = ['users.index', 'ui.nav.users', 'shield', 'users.*'];
     }

@@ -373,14 +373,27 @@
                     </div>
 
 
-                    {{-- Customer --}}
-                    @if ($internal && $ticket->customer)
-                        <div class="flex items-center gap-3" data-customer>
+                    {{-- Company, or the general ticket: a real case, never a blank --}}
+                    @if ($internal)
+                        <div class="flex items-center gap-3" data-company>
                             <dt class="flex items-center gap-2 w-28 font-semibold">
-                                <i data-lucide="user" class="w-4 h-4"></i>
-                                {{ __('ticket_list.customer') }}
+                                <i data-lucide="building-2" class="w-4 h-4"></i>
+                                {{ __('company.field_label') }}
                             </dt>
-                            <dd>{{ $ticket->customer }}</dd>
+                            <dd>
+                                @if ($ticket->company)
+                                    @if (! $ticket->company->trashed())
+                                        <a class="link" href="{{ route('companies.edit', $ticket->company) }}">{{ $ticket->company->name }}</a>
+                                    @else
+                                        {{ $ticket->company->name }}
+                                    @endif
+                                @else
+                                    <span class="text-gray-600">{{ __('company.general') }}</span>
+                                @endif
+                                @if ($ticket->reporter_name)
+                                    <span class="text-xs text-gray-500">· {{ __('company.reporter') }}: {{ $ticket->reporter_name }}</span>
+                                @endif
+                            </dd>
                         </div>
                     @endif
 
@@ -919,7 +932,7 @@
                 </x-field>
 
 
-                @include('tickets._customer-field', ['value' => old('customer', $ticket->customer)])
+                @include('tickets._company-field', ['value' => old('company_id', $ticket->company_id), 'reporter' => old('reporter_name', $ticket->reporter_name), 'companies' => $companies])
 
 
                 {{-- Team, Category, Priority and Due Date --}}

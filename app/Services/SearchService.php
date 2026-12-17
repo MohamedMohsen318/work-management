@@ -35,8 +35,8 @@ class SearchService
     {
         $term = trim($term);
 
-        // Same matching rules as the list filters (reference, title, description).
-        $tickets = Ticket::query()->visibleTo($actor)->filter(['q' => $term]);
+        // Same matching rules as the list filters (including company and reporter for staff).
+        $tickets = Ticket::query()->filter(['q' => $term], $actor);
         $tasks = Task::query()->visibleTo($actor)->filter(['q' => $term]);
 
         $result = [

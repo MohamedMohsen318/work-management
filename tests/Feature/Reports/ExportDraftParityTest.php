@@ -53,7 +53,7 @@ class ExportDraftParityTest extends TestCase
     {
         $csv = $this->get(route('reports.tickets.export', ['team_id' => $this->team->id]))->assertOk()->streamedContent();
 
-        $this->assertStringStartsWith("\xEF\xBB\xBF\"Ticket ID\",Title,Team,Category,Priority,Status,Assignees,Created,Resolved\n", $csv);
+        $this->assertStringStartsWith("\xEF\xBB\xBF\"Ticket ID\",Title,Team,Company,Category,Priority,Status,Assignees,Created,Resolved\n", $csv);
     }
 
     public function test_pdf_and_excel_count_the_same_rows_as_the_page(): void

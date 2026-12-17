@@ -6,13 +6,17 @@ namespace Tests\Feature;
 
 use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
+use App\Models\Company;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Services\TicketShareService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Customer / company on tickets (column + filter + search) and the Technical / Operations tabs. */
+/**
+ * The company of a ticket (column + filter + search + forms) and the Technical / Operations tabs. The general ticket
+ * - no company at all - has its own end-to-end test in tests/Feature/Companies/TicketWithoutCompanyTest.php.
+ */
 class TicketCustomerAndTypeTest extends TestCase
 {
     use RefreshDatabase;
@@ -36,119 +40,133 @@ class TicketCustomerAndTypeTest extends TestCase
         return Ticket::factory()->create($attributes + ['title' => $title, 'needs_tech' => false]);
     }
 
-    // ----------------------------------------------------------------- customer
+    // ----------------------------------------------------------------- company
 
-    public function test_the_customer_is_saved_trimmed_and_an_empty_one_is_null(): void
+    public function test_the_company_is_optional_and_saved_when_it_is_chosen(): void
     {
         $this->signIn();
+        $company = Company::factory()->create();
 
-        $this->post(route('tickets.store'), $this->payload(['customer' => '  Acme Co  ']))->assertSessionHasNoErrors();
-        $this->assertSame('Acme Co', Ticket::query()->firstOrFail()->customer);
+        $this->post(route('tickets.store'), $this->payload(['company_id' => $company->id]))->assertSessionHasNoErrors();
+        $this->assertSame($company->id, Ticket::query()->firstOrFail()->company_id);
 
-        $this->post(route('tickets.store'), $this->payload(['title' => 'Second', 'customer' => '']))->assertSessionHasNoErrors();
-        $this->assertNull(Ticket::query()->where('title', 'Second')->firstOrFail()->customer);
+        $this->post(route('tickets.store'), $this->payload(['title' => 'Second', 'company_id' => '']))->assertSessionHasNoErrors();
+        $this->assertNull(Ticket::query()->where('title', 'Second')->firstOrFail()->company_id);
     }
 
-    public function test_the_customer_is_optional_and_limited_to_150_characters(): void
+    public function test_an_unknown_or_deleted_company_is_refused(): void
     {
         $this->signIn();
+        $deleted = Company::factory()->create();
+        $deleted->delete();
 
-        $this->post(route('tickets.store'), $this->payload())->assertSessionHasNoErrors();
-        $this->post(route('tickets.store'), $this->payload(['customer' => str_repeat('a', 151)]))->assertSessionHasErrors('customer');
-        $this->assertDatabaseCount('tickets', 1);
+        $this->post(route('tickets.store'), $this->payload(['company_id' => 999999]))->assertSessionHasErrors('company_id');
+        $this->post(route('tickets.store'), $this->payload(['company_id' => $deleted->id]))->assertSessionHasErrors('company_id');
+
+        $this->assertDatabaseCount('tickets', 0);
     }
 
-    public function test_the_customer_can_be_changed_and_cleared_without_touching_other_fields(): void
+    public function test_the_company_can_be_changed_and_cleared_without_touching_other_fields(): void
     {
         $this->signIn('admin');
-        $ticket = $this->ticket('Keep my title', ['customer' => 'Acme Co']);
+        $first = Company::factory()->create();
+        $second = Company::factory()->create();
+        $ticket = $this->ticket('Keep my title', ['company_id' => $first->id]);
 
-        $this->put(route('tickets.update', $ticket), ['customer' => 'Globex'])->assertSessionHasNoErrors();
-        $this->assertSame('Globex', $ticket->refresh()->customer);
+        $this->put(route('tickets.update', $ticket), ['company_id' => $second->id])->assertSessionHasNoErrors();
+        $this->assertSame($second->id, $ticket->refresh()->company_id);
         $this->assertSame('Keep my title', $ticket->title);
 
         $this->put(route('tickets.update', $ticket), ['priority' => 'critical'])->assertSessionHasNoErrors();
-        $this->assertSame('Globex', $ticket->refresh()->customer, 'an update that does not send it leaves it alone');
+        $this->assertSame($second->id, $ticket->refresh()->company_id, 'an update that does not send it leaves it alone');
 
-        $this->put(route('tickets.update', $ticket), ['customer' => ''])->assertSessionHasNoErrors();
-        $this->assertNull($ticket->refresh()->customer);
+        $this->put(route('tickets.update', $ticket), ['company_id' => ''])->assertSessionHasNoErrors();
+        $this->assertNull($ticket->refresh()->company_id);
     }
 
-    public function test_the_forms_offer_the_customers_already_in_use(): void
+    public function test_the_forms_offer_every_live_company_and_the_general_choice(): void
     {
         $this->signIn('admin');
-        $this->ticket('A', ['customer' => 'Acme Co']);
-        $this->ticket('B', ['customer' => 'Acme Co']);
-        $this->ticket('C', ['customer' => 'Globex']);
-        $this->ticket('D', ['customer' => 'Ghost Inc'])->delete();
+        Company::factory()->create(['name' => 'Acme Co']);
+        Company::factory()->create(['name' => 'Globex']);
+        Company::factory()->create(['name' => 'Ghost Inc'])->delete();
 
-        $page = $this->get(route('tickets.create'))->assertOk()
-            ->assertSee('name="customer"', false)
-            ->assertSee('<option value="Globex">', false)
+        $this->get(route('tickets.create'))->assertOk()
+            ->assertSee('name="company_id"', false)
+            ->assertSee('<option value="">'.e(__('company.general')).'</option>', false)
+            ->assertSee('Acme Co')
+            ->assertSee('Globex')
             ->assertDontSee('Ghost Inc');
-
-        $this->assertSame(1, substr_count($page->getContent(), '<option value="Acme Co">'), 'each customer is suggested once');
     }
 
-    public function test_the_ticket_page_shows_the_customer_and_the_edit_form_is_prefilled(): void
+    public function test_the_ticket_page_shows_the_company_and_the_edit_form_is_prefilled(): void
     {
         $this->signIn('admin');
-        $with = $this->ticket('With customer', ['customer' => 'Acme Co']);
-        $without = $this->ticket('Without customer');
+        $company = Company::factory()->create(['name' => 'Acme Co']);
+        $with = $this->ticket('With company', ['company_id' => $company->id]);
+        $without = $this->ticket('Without company');
 
         $this->get(route('tickets.show', $with))->assertOk()
-            ->assertSee('data-customer', false)
+            ->assertSee('data-company', false)
             ->assertSee('Acme Co')
-            ->assertSee('value="Acme Co"', false);
+            ->assertSee('value="'.$company->id.'" selected', false);
 
-        $this->get(route('tickets.show', $without))->assertOk()->assertDontSee('data-customer', false);
+        $this->get(route('tickets.show', $without))->assertOk()
+            ->assertSee('data-company', false)
+            ->assertSee(e(__('company.general')), false);
     }
 
-    public function test_the_list_filters_by_customer_with_a_partial_case_insensitive_match(): void
+    public function test_the_list_filters_by_company_with_a_partial_case_insensitive_match(): void
     {
         $this->signIn();
-        $this->ticket('Alpha ticket', ['customer' => 'Acme Corporation']);
-        $this->ticket('Beta ticket', ['customer' => 'Globex']);
+        $acme = Company::factory()->create(['name' => 'Acme Corporation']);
+        $globex = Company::factory()->create(['name' => 'Globex']);
+        $this->ticket('Alpha ticket', ['company_id' => $acme->id]);
+        $this->ticket('Beta ticket', ['company_id' => $globex->id]);
         $this->ticket('Gamma ticket');
 
-        $this->get(route('tickets.index', ['customer' => 'acme']))->assertOk()
+        $this->get(route('tickets.index', ['company' => 'acme']))->assertOk()
             ->assertSee('Alpha ticket')->assertDontSee('Beta ticket')->assertDontSee('Gamma ticket')
-            ->assertSee('data-customer', false);
+            ->assertSee('data-company', false);
     }
 
-    public function test_the_customer_filter_combines_with_the_other_filters(): void
+    public function test_the_company_filter_combines_with_the_other_filters(): void
     {
         $this->signIn();
-        $this->ticket('Open one', ['customer' => 'Acme', 'status' => TicketStatus::Open]);
-        $this->ticket('Held one', ['customer' => 'Acme', 'status' => TicketStatus::OnHold]);
+        $acme = Company::factory()->create(['name' => 'Acme']);
+        $this->ticket('Open one', ['company_id' => $acme->id, 'status' => TicketStatus::Open]);
+        $this->ticket('Held one', ['company_id' => $acme->id, 'status' => TicketStatus::OnHold]);
 
-        $this->get(route('tickets.index', ['customer' => 'Acme', 'status' => 'on_hold']))->assertOk()
+        $this->get(route('tickets.index', ['company' => 'Acme', 'status' => 'on_hold']))->assertOk()
             ->assertSee('Held one')->assertDontSee('Open one');
     }
 
-    public function test_the_list_search_and_the_global_search_find_a_ticket_by_its_customer(): void
+    public function test_the_list_search_and_the_global_search_find_a_ticket_by_its_company(): void
     {
         $this->signIn();
-        $this->ticket('Unrelated title', ['customer' => 'Initech Holdings']);
+        $company = Company::factory()->create(['name' => 'Initech Holdings']);
+        $this->ticket('Unrelated title', ['company_id' => $company->id]);
 
         $this->get(route('tickets.index', ['q' => 'Initech']))->assertOk()->assertSee('Unrelated title');
         $this->get(route('search', ['q' => 'Initech']))->assertOk()->assertSee('Unrelated title');
     }
 
-    public function test_the_filter_box_suggests_customers_and_keeps_the_value(): void
+    public function test_the_filter_box_suggests_companies_and_keeps_the_value(): void
     {
         $this->signIn();
-        $this->ticket('A', ['customer' => 'Acme Co']);
+        $acme = Company::factory()->create(['name' => 'Acme Co']);
+        $this->ticket('A', ['company_id' => $acme->id]);
 
-        $this->get(route('tickets.index', ['customer' => 'Acme']))->assertOk()
-            ->assertSee('name="customer"', false)
+        $this->get(route('tickets.index', ['company' => 'Acme']))->assertOk()
+            ->assertSee('name="company"', false)
             ->assertSee('value="Acme"', false)
             ->assertSee('<option value="Acme Co">', false);
     }
 
-    public function test_the_client_page_never_shows_the_customer(): void
+    public function test_the_client_page_never_shows_the_company(): void
     {
-        $ticket = $this->ticket('Shared one', ['customer' => 'Acme Hidden Co']);
+        $company = Company::factory()->create(['name' => 'Acme Hidden Co']);
+        $ticket = $this->ticket('Shared one', ['company_id' => $company->id]);
         $ticket = app(TicketShareService::class)->share($ticket, null, 'en');
 
         $this->get(route('public-ticket', ['token' => $ticket->share_token]))->assertOk()->assertDontSee('Acme Hidden Co');
@@ -248,7 +266,7 @@ class TicketCustomerAndTypeTest extends TestCase
         $this->get(route('tickets.index', ['type' => 'hack']))->assertSessionHasErrors('type');
     }
 
-    public function test_the_tabs_and_the_customer_label_are_translated_in_arabic(): void
+    public function test_the_tabs_and_the_company_label_are_translated_in_arabic(): void
     {
         $this->signIn()->update(['locale' => 'ar']);
 
@@ -256,17 +274,17 @@ class TicketCustomerAndTypeTest extends TestCase
             ->assertSee('dir="rtl"', false)
             ->assertSee(__('ticket_list.tabs.technical', [], 'ar'))
             ->assertSee(__('ticket_list.tabs.operations', [], 'ar'))
-            ->assertSee(__('ticket_list.customer', [], 'ar'));
+            ->assertSee(__('ticket_list.company', [], 'ar'));
     }
 
-    public function test_the_customer_validation_message_is_translated(): void
+    public function test_the_company_validation_message_is_translated(): void
     {
         $this->signIn()->update(['locale' => 'ar']);
 
-        $this->post(route('tickets.store'), $this->payload(['customer' => str_repeat('a', 151)]))
-            ->assertSessionHasErrors(['customer']);
+        $this->post(route('tickets.store'), $this->payload(['company_id' => 999999]))
+            ->assertSessionHasErrors(['company_id']);
 
-        $message = session('errors')->first('customer');
-        $this->assertStringContainsString('العميل', $message);
+        $message = session('errors')->first('company_id');
+        $this->assertStringContainsString('الشركة', $message);
     }
 }

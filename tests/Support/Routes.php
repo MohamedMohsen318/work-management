@@ -127,6 +127,7 @@ final class Routes
     {
         $record = $world === null ? null : match ($name) {
             'ticket' => $world->ticket,
+            'company' => $world->company,
             'task' => $world->task,
             'sprint' => $world->sprint,
             'comment' => $world->comment,

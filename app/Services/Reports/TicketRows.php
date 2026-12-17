@@ -14,11 +14,11 @@ use App\Support\RichText;
 final class TicketRows
 {
     /** The declared columns of the PDF and Excel export, in order; each is also the key of its label in report_export.php. */
-    public const COLUMNS = ['number', 'title', 'team', 'category', 'priority', 'status', 'assignees', 'created', 'resolved', 'description'];
+    public const COLUMNS = ['number', 'title', 'team', 'company', 'category', 'priority', 'status', 'assignees', 'created', 'resolved', 'description'];
 
     /** The CSV has had these English headers (and no description) since it was first shipped; they are not translated or renamed. */
     public const CSV_HEADERS = [
-        'number' => 'Ticket ID', 'title' => 'Title', 'team' => 'Team', 'category' => 'Category', 'priority' => 'Priority',
+        'number' => 'Ticket ID', 'title' => 'Title', 'team' => 'Team', 'company' => 'Company', 'category' => 'Category', 'priority' => 'Priority',
         'status' => 'Status', 'assignees' => 'Assignees', 'created' => 'Created', 'resolved' => 'Resolved',
     ];
 
@@ -41,6 +41,7 @@ final class TicketRows
             'number' => $t->reference,
             'title' => $t->title,
             'team' => $t->team->name,
+            'company' => $this->companyLabel($t),
             'category' => $t->category->label(),
             'priority' => $t->priority->label(),
             'status' => $t->status->label(),
@@ -55,9 +56,17 @@ final class TicketRows
     public function csv(Ticket $t): array
     {
         return [
-            $t->reference, $t->title, $t->team->name, $t->category->label(), $t->priority->value, $t->status->value,
+            $t->reference, $t->title, $t->team->name, $this->companyLabel($t),
+            $t->category->label(), $t->priority->value, $t->status->value,
             $this->assignees($t), $t->created_at->format('Y-m-d'), $t->resolved_at?->format('Y-m-d'),
         ];
+    }
+
+    private function companyLabel(Ticket $ticket): string
+    {
+        return $ticket->company === null
+            ? __('company.general')
+            : $ticket->company->name.' (#'.$ticket->company->id.')';
     }
 
     private function assignees(Ticket $t): string

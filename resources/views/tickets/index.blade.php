@@ -44,8 +44,10 @@
     <x-filter-select name="priority" :label="__('ui.common.priority')" :options="\App\Enums\Priority::options()" :value="$filters['priority'] ?? null" />
     <x-filter-select name="status" :label="__('ui.common.status')" :options="\App\Enums\TicketStatus::options()" :value="$filters['status'] ?? null" />
     <x-filter-select name="assignee_id" :label="__('ui.common.assignee')" :options="$users->pluck('name', 'id')" :value="$filters['assignee_id'] ?? null" />
-    <input name="customer" value="{{ $filters['customer'] ?? '' }}" list="customer-filter-options" autocomplete="off" class="input" style="max-width: 11rem" placeholder="{{ __('ticket_list.customer') }}" aria-label="{{ __('ticket_list.customer') }}">
-    <datalist id="customer-filter-options">@foreach ($customers as $name)<option value="{{ $name }}">@endforeach</datalist>
+    @if (auth()->user()->can('viewAny', \App\Models\Company::class))
+    <input name="company" value="{{ $filters['company'] ?? '' }}" list="company-filter-options" autocomplete="off" class="input" style="max-width: 11rem" placeholder="{{ __('ticket_list.company') }}" aria-label="{{ __('ticket_list.company') }}">
+    <datalist id="company-filter-options"><option value="__none__" label="{{ __('company.general') }}"></option>@foreach ($companies as $company)<option value="{{ $company->name }}">{{ $company->name }}</option>@endforeach</datalist>
+    @endif
     @if (! empty($filters['type']))<input type="hidden" name="type" value="{{ $filters['type'] }}">@endif
     <button class="btn-primary">{{ __('ui.common.search') }}</button>
     @if ($filters)<a href="{{ route('tickets.index') }}" class="btn-outline"><i data-lucide="x" class="w-4 h-4"></i>{{ __('ui.common.clear') }}</a>@endif
@@ -56,7 +58,7 @@
     <tbody>
     @forelse ($tickets as $ticket)
         <tr>
-            <td class="wrap-cell"><a class="link" href="{{ route('tickets.show', $ticket) }}">{{ $ticket->reference }}</a><div class="text-xs text-gray-600">{{ $ticket->title }}</div>@if ($ticket->customer)<div class="text-xs text-gray-500" data-customer>{{ $ticket->customer }}</div>@endif</td>
+            <td class="wrap-cell"><a class="link" href="{{ route('tickets.show', $ticket) }}">{{ $ticket->reference }}</a><div class="text-xs text-gray-600">{{ $ticket->title }}</div>@if (auth()->user()->can('viewAny', \App\Models\Company::class))<div class="text-xs {{ $ticket->company ? 'text-gray-500' : 'text-gray-400' }}" data-company>{{ $ticket->company?->name ?? __('company.general') }}</div>@endif</td>
             <td>{{ $ticket->team->name }}</td>
             <td>{{ $ticket->category->label() }}</td>
             <td><x-badge :value="$ticket->priority" icon /></td>

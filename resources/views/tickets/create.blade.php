@@ -9,7 +9,7 @@
     @csrf
     <section class="card lg:col-span-3 space-y-4">
         <x-field name="title" :label="__('ui.common.title')" required><input id="title" name="title" value="{{ old('title') }}" class="input @error('title') input-error @enderror"></x-field>
-        @include('tickets._customer-field', ['value' => old('customer')])
+        @include('tickets._company-field', ['value' => old('company_id'), 'reporter' => old('reporter_name'), 'companies' => $companies])
         <x-field name="description" :label="__('ui.common.description')" required><x-rich-editor name="description" :value="old('description')" :invalid="$errors->has('description')" rows="9" /></x-field>
         <div class="grid sm:grid-cols-2 gap-4">
             <x-field name="team_id" :label="__('ui.common.team')" required><select id="team_id" name="team_id" class="input @error('team_id') input-error @enderror"><option value="">—</option>@foreach ($teams as $team)<option value="{{ $team->id }}" @selected(old('team_id', auth()->user()->team_id) == $team->id)>{{ $team->name }}</option>@endforeach</select></x-field>

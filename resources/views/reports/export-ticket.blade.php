@@ -1,6 +1,6 @@
 <h3>{{ $values['number'] }} — {{ $values['title'] }}</h3>
 <div class="meta">
-    @foreach (['team', 'category', 'priority', 'status', 'assignees', 'created', 'resolved'] as $key)
+    @foreach (['team', 'company', 'category', 'priority', 'status', 'assignees', 'created', 'resolved'] as $key)
         <b>{{ $labels[$key] }}:</b> {{ $values[$key] !== '' ? $values[$key] : '—' }}@if (! $loop->last) | @endif
     @endforeach
 </div>

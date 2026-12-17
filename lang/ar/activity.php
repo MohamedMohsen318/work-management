@@ -29,5 +29,6 @@ return [
     'sprint_activated' => 'فعّل :user السبرنت',
     'sprint_cancelled' => 'ألغى :user السبرنت',
     'task_completed' => 'أكمل :user المهمة',
+    'company_changed' => ':user غيّر الشركة إلى :name',
     'role_changed' => 'غيّر :user الدور من :from إلى :to',
 ];

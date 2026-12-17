@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Enums\TicketStatus;
+use App\Models\Company;
 use App\Models\Ticket;
 use App\Services\TicketListService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** The numbers on the Technical / Operations tabs and the customer suggestions. */
+/** The numbers on the Technical / Operations tabs. */
 class TicketListServiceTest extends TestCase
 {
     use RefreshDatabase;
@@ -61,22 +62,22 @@ class TicketListServiceTest extends TestCase
         $this->assertSame($all, $this->service()->typeCounts(['type' => 'operations', 'page' => 3]));
     }
 
-    public function test_customer_suggestions_are_distinct_sorted_and_only_from_live_tickets(): void
+    public function test_company_suggestions_are_distinct_sorted_and_only_from_live_tickets(): void
     {
-        Ticket::factory()->create(['customer' => 'Initech']);
-        Ticket::factory()->create(['customer' => 'Acme Co']);
-        Ticket::factory()->create(['customer' => 'Acme Co']);
-        Ticket::factory()->create(['customer' => 'Globex']);
-        Ticket::factory()->create(['customer' => null]);
-        Ticket::factory()->create(['customer' => '']);
-        Ticket::factory()->create(['customer' => 'Ghost Inc'])->delete();
+        foreach (['Initech', 'Acme Co', 'Globex'] as $name) {
+            $company = Company::factory()->create(['name' => $name]);
+            Ticket::factory()->count(2)->create(['company_id' => $company->id]);
+        }
 
-        $this->assertSame(['Acme Co', 'Globex', 'Initech'], $this->service()->customers());
+        Ticket::factory()->create();
+        Ticket::factory()->create(['company_id' => Company::factory()->create(['name' => 'Ghost Inc'])->id])->delete();
+
+        $this->assertSame(['Acme Co', 'Globex', 'Initech'], $this->service()->companies()->pluck('name')->all());
     }
 
     public function test_the_suggestions_are_capped(): void
     {
-        $this->assertSame(200, TicketListService::CUSTOMER_SUGGESTIONS);
-        $this->assertSame([], $this->service()->customers());
+        $this->assertSame(200, TicketListService::COMPANY_SUGGESTIONS);
+        $this->assertSame([], $this->service()->companies()->all());
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\UserRole;
+use App\Models\Company;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
@@ -18,6 +19,19 @@ use Illuminate\Support\Facades\DB;
  */
 class TicketLookupService
 {
+    /**
+     * The companies a ticket form or filter may offer, A to Z. Every role may read a company (document 3.3), so this
+     * is not narrowed per viewer; the form offers "no company" as its own choice, which is the general ticket.
+     *
+     * @return Collection<int, Company>
+     */
+    public function companies(?Ticket $ticket = null): Collection
+    {
+        return Company::withTrashed()->where(fn (Builder $query) => $query->whereNull('deleted_at')
+            ->when($ticket?->company_id, fn (Builder $selected, int $id) => $selected->orWhere('id', $id)))
+            ->orderBy('name')->orderBy('id')->get(['id', 'name', 'status', 'deleted_at']);
+    }
+
     /** Teams the viewer may pick for a ticket (create form, edit form). @return Collection<int, Team> */
     public function teams(User $viewer, ?Ticket $ticket = null): Collection
     {

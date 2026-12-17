@@ -6,6 +6,7 @@ namespace Tests\Feature\Qa;
 
 use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
+use App\Models\Company;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Services\TicketListService;
@@ -15,7 +16,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * The customer filter and the Technical / Operations tabs, from the edges. (TicketCustomerAndTypeTest covers the
+ * The company filter and the Technical / Operations tabs, from the edges. (TicketCustomerAndTypeTest covers the
  * normal paths: saving, filtering, tab links, counts following the other filters.)
  */
 class TicketTabsAndCustomerEdgeCasesTest extends TestCase
@@ -68,15 +69,17 @@ class TicketTabsAndCustomerEdgeCasesTest extends TestCase
         $this->assertSame(['all' => 1, 'technical' => 1, 'operations' => 0], $this->countsShownOn($response->getContent()));
     }
 
-    public function test_the_counts_follow_status_and_customer_together(): void
+    public function test_the_counts_follow_status_and_company_together(): void
     {
         $this->signIn();
-        $this->ticket('A', true, ['customer' => 'Acme', 'status' => TicketStatus::Open]);
-        $this->ticket('B', true, ['customer' => 'Acme', 'status' => TicketStatus::InProgress]);
-        $this->ticket('C', false, ['customer' => 'Acme', 'status' => TicketStatus::Open]);
-        $this->ticket('D', false, ['customer' => 'Globex', 'status' => TicketStatus::Open]);
+        $acme = Company::factory()->create(['name' => 'Acme']);
+        $globex = Company::factory()->create(['name' => 'Globex']);
+        $this->ticket('A', true, ['company_id' => $acme->id, 'status' => TicketStatus::Open]);
+        $this->ticket('B', true, ['company_id' => $acme->id, 'status' => TicketStatus::InProgress]);
+        $this->ticket('C', false, ['company_id' => $acme->id, 'status' => TicketStatus::Open]);
+        $this->ticket('D', false, ['company_id' => $globex->id, 'status' => TicketStatus::Open]);
 
-        $response = $this->get(route('tickets.index', ['customer' => 'Acme', 'status' => TicketStatus::Open->value, 'type' => 'operations']))->assertOk();
+        $response = $this->get(route('tickets.index', ['company' => 'Acme', 'status' => TicketStatus::Open->value, 'type' => 'operations']))->assertOk();
 
         $this->assertSame(['all' => 2, 'technical' => 1, 'operations' => 1], $this->countsShownOn($response->getContent()));
         $this->assertSame(['C'], $response->viewData('tickets')->pluck('title')->all());
@@ -147,63 +150,68 @@ class TicketTabsAndCustomerEdgeCasesTest extends TestCase
         $this->get(route('tickets.index', ['type' => 'technical']))->assertRedirect(route('login'));
 
         $this->signIn('stakeholder');
-        $this->get(route('tickets.index', ['type' => 'technical', 'customer' => 'Acme']))->assertOk();
+        $this->get(route('tickets.index', ['type' => 'technical', 'company' => 'Acme']))->assertOk();
     }
 
-    // ------------------------------------------------------------ customer
+    // ------------------------------------------------------------ company
 
-    public function test_an_arabic_customer_is_found_by_a_part_of_its_name(): void
+    public function test_an_arabic_company_is_found_by_a_part_of_its_name(): void
     {
         $this->signIn();
-        $this->ticket('Arabic one', true, ['customer' => 'شركة النور للتجارة']);
-        $this->ticket('Other one', true, ['customer' => 'Globex']);
+        $alnoor = Company::factory()->create(['name' => 'شركة النور للتجارة']);
+        $globex = Company::factory()->create(['name' => 'Globex']);
+        $this->ticket('Arabic one', true, ['company_id' => $alnoor->id]);
+        $this->ticket('Other one', true, ['company_id' => $globex->id]);
 
-        $this->assertSame(['Arabic one'], $this->get(route('tickets.index', ['customer' => 'النور']))->viewData('tickets')->pluck('title')->all());
-        $this->assertSame(['Arabic one'], $this->get(route('tickets.index', ['q' => 'للتجارة']))->viewData('tickets')->pluck('title')->all());
+        $this->assertSame(['Arabic one'], $this->get(route('tickets.index', ['company' => 'النور']))->assertOk()->viewData('tickets')->pluck('title')->all());
+        $this->assertSame(['Arabic one'], $this->get(route('tickets.index', ['q' => 'للتجارة']))->assertOk()->viewData('tickets')->pluck('title')->all());
     }
 
     public function test_spaces_around_the_filter_value_do_not_hide_results(): void
     {
         $this->signIn();
-        $this->ticket('Acme ticket', true, ['customer' => 'Acme Co']);
+        $acme = Company::factory()->create(['name' => 'Acme Co']);
+        $this->ticket('Acme ticket', true, ['company_id' => $acme->id]);
 
-        $this->get(route('tickets.index', ['customer' => '   Acme   ']))->assertOk()->assertSee('Acme ticket');
+        $this->get(route('tickets.index', ['company' => '   Acme   ']))->assertOk()->assertSee('Acme ticket');
     }
 
     public function test_the_filter_is_not_an_injection_point(): void
     {
         $this->signIn();
-        $this->ticket('Acme ticket', true, ['customer' => 'Acme Co']);
+        $acme = Company::factory()->create(['name' => 'Acme Co']);
+        $this->ticket('Acme ticket', true, ['company_id' => $acme->id]);
 
         foreach (["' OR '1'='1", "Acme'; DROP TABLE tickets; --", '\\', '"', '%27%20OR%201=1'] as $payload) {
-            $response = $this->get(route('tickets.index', ['customer' => $payload]))->assertOk();
+            $response = $this->get(route('tickets.index', ['company' => $payload]))->assertOk();
 
-            $this->assertSame(0, $response->viewData('tickets')->total(), "Customer filter {$payload} must match nothing.");
+            $this->assertSame(0, $response->viewData('tickets')->total(), "Company filter {$payload} must match nothing.");
         }
 
         $this->assertDatabaseCount('tickets', 1);
     }
 
-    public function test_a_customer_name_longer_than_the_limit_is_refused_in_the_filter(): void
+    public function test_a_company_name_longer_than_the_limit_is_refused_in_the_filter(): void
     {
         $this->signIn();
 
-        $this->get(route('tickets.index', ['customer' => str_repeat('a', 151)]))->assertSessionHasErrors('customer');
-        $this->get(route('tickets.index', ['customer' => str_repeat('a', 150)]))->assertSessionHasNoErrors();
+        $this->get(route('tickets.index', ['company' => str_repeat('a', 151)]))->assertSessionHasErrors('company');
+        $this->get(route('tickets.index', ['company' => str_repeat('a', 150)]))->assertSessionHasNoErrors();
     }
 
-    public function test_a_hostile_customer_name_is_escaped_everywhere_it_is_printed(): void
+    public function test_a_hostile_company_name_is_escaped_everywhere_it_is_printed(): void
     {
         $this->signIn();
         $payload = '"><script>alert(7)</script><b onmouseover=alert(8)>';
-        $this->ticket('Hostile', true, ['customer' => $payload]);
+        $company = Company::factory()->create(['name' => $payload]);
+        $this->ticket('Hostile', true, ['company_id' => $company->id]);
 
         // In the row, in the suggestions list and, when it is typed in the filter, in the filter box.
-        foreach ([route('tickets.index'), route('tickets.index', ['customer' => $payload]), route('tickets.index', ['q' => $payload])] as $url) {
+        foreach ([route('tickets.index'), route('tickets.index', ['company' => $payload]), route('tickets.index', ['q' => $payload])] as $url) {
             $html = $this->get($url)->assertOk()->getContent();
 
-            $this->assertStringNotContainsString('<script>alert(7)</script>', $html, "Unescaped customer on {$url}");
-            $this->assertStringNotContainsString('<b onmouseover', $html, "Unescaped customer on {$url}");
+            $this->assertStringNotContainsString('<script>alert(7)</script>', $html, "Unescaped company on {$url}");
+            $this->assertStringNotContainsString('<b onmouseover', $html, "Unescaped company on {$url}");
         }
     }
 
@@ -212,20 +220,34 @@ class TicketTabsAndCustomerEdgeCasesTest extends TestCase
         $team = Team::factory()->create();
         $author = $this->makeUser();
 
-        Ticket::factory()->count(TicketListService::CUSTOMER_SUGGESTIONS + 1)
-            ->sequence(fn ($sequence): array => ['customer' => sprintf('Customer %03d', $sequence->index)])
-            ->create(['team_id' => $team->id, 'category' => TicketCategory::Bug, 'created_by' => $author->id]);
+        foreach (range(0, TicketListService::COMPANY_SUGGESTIONS) as $index) {
+            $company = Company::factory()->create(['name' => sprintf('Company %03d', $index)]);
+            Ticket::factory()->create(['company_id' => $company->id, 'team_id' => $team->id, 'category' => TicketCategory::Bug, 'created_by' => $author->id]);
+        }
 
-        $customers = app(TicketListService::class)->customers();
-
-        $this->assertCount(TicketListService::CUSTOMER_SUGGESTIONS, $customers);
-        $this->assertSame('Customer 000', $customers[0]);
-        $this->assertSame('Customer 199', $customers[TicketListService::CUSTOMER_SUGGESTIONS - 1]);
+        $names = app(TicketListService::class)->companies()->pluck('name')->all();
+        $this->assertCount(TicketListService::COMPANY_SUGGESTIONS, $names);
+        $this->assertSame('Company 000', $names[0]);
+        $this->assertSame('Company 199', $names[199]);
     }
 
-    public function test_the_customer_never_reaches_the_client_page_even_when_it_is_hostile(): void
+    public function test_the_form_offers_every_live_company_and_never_a_deleted_one(): void
     {
-        $ticket = $this->ticket('Hostile', true, ['customer' => 'Secret Customer Omega']);
+        $this->signIn('admin');
+
+        Company::factory()->count(25)->sequence(fn ($sequence): array => ['name' => sprintf('Company %03d', $sequence->index)])->create();
+        Company::factory()->create(['name' => 'Ghost Inc'])->delete();
+
+        $page = $this->get(route('tickets.create'))->assertOk();
+
+        $this->assertSame(25, substr_count($page->getContent(), 'Company 0'), 'every live company is offered');
+        $page->assertDontSee('Ghost Inc');
+    }
+
+    public function test_the_company_never_reaches_the_client_page(): void
+    {
+        $company = Company::factory()->create(['name' => 'Secret Customer Omega']);
+        $ticket = $this->ticket('Hostile', true, ['company_id' => $company->id]);
         $ticket = app(TicketShareService::class)->share($ticket, null, 'en');
 
         $this->get(route('public-ticket', ['token' => $ticket->share_token]))->assertOk()->assertDontSee('Secret Customer Omega');

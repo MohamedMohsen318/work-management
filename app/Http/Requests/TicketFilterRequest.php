@@ -22,7 +22,7 @@ class TicketFilterRequest extends BaseFilterRequest
             'priority' => ['nullable', Rule::enum(Priority::class)],
             'status' => ['nullable', Rule::enum(TicketStatus::class)],
             'assignee_id' => ['nullable', 'integer', 'exists:users,id'],
-            'customer' => ['nullable', 'string', 'max:150'],
+            'company' => ['nullable', 'string', 'max:150'],
             'type' => ['nullable', Rule::in(TicketType::values())],
             'page' => ['nullable', 'integer', 'min:1'],
         ];

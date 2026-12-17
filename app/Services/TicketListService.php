@@ -4,14 +4,25 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\Company;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 
-/** Read helpers of the tickets list: the Technical / Operations tab counts and the customer suggestions. */
+/** Read helpers of the tickets list: the Technical / Operations tab counts. */
 class TicketListService
 {
-    public const CUSTOMER_SUGGESTIONS = 200;
+    public const COMPANY_SUGGESTIONS = 200;
+
+    /** @return Collection<int, Company> */
+    public function companies(?User $viewer = null): Collection
+    {
+        $tickets = Ticket::query()->when($viewer, fn ($q, User $v) => $q->visibleTo($v))->where('kind', 'company')->select('company_id');
+
+        return Company::query()->withTrashed()->whereIn('id', $tickets)->orderBy('name')->orderBy('id')
+            ->limit(self::COMPANY_SUGGESTIONS)->get(['id', 'name']);
+    }
 
     /**
      * Tab counts for the CURRENT filters, ignoring the tab itself (and the page), so switching tabs never changes
@@ -42,25 +53,5 @@ class TicketListService
         }
 
         return ['all' => $technical + $operations, 'technical' => $technical, 'operations' => $operations];
-    }
-
-    /**
-     * Customers already used on live tickets (distinct, A-Z), offered as suggestions so one company is not spelt
-     * five different ways.
-     *
-     * @param  ?User  $viewer  When set, only the customers of the tickets this person may see (Ticket::visibleTo); null lists every customer.
-     * @return list<string>
-     */
-    public function customers(?User $viewer = null): array
-    {
-        return Ticket::query()
-            ->when($viewer, fn ($q, User $v) => $q->visibleTo($v))
-            ->whereNotNull('customer')
-            ->where('customer', '!=', '')
-            ->distinct()
-            ->orderBy('customer')
-            ->limit(self::CUSTOMER_SUGGESTIONS)
-            ->pluck('customer')
-            ->all();
     }
 }

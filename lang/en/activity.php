@@ -30,4 +30,5 @@ return [
     'sprint_cancelled' => ':user cancelled the sprint',
     'task_completed' => ':user completed the task',
     'role_changed' => ':user changed the role from :from to :to',
+    'company_changed' => ':user changed the company to :name',
 ];

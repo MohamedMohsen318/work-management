@@ -8,6 +8,7 @@ use App\Enums\Priority;
 use App\Enums\ResolutionResult;
 use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
+use App\Models\Company;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\TicketStatusHistory;
@@ -34,7 +35,7 @@ class TicketSeeder extends Seeder
 
         $this->jahezTicket($tickets, $comments, $user, $users);
         $this->activeTickets($tickets, $comments, $reminders, $user, $users);
-        $this->bulkTickets($users);
+        $this->bulkTickets($users, Company::query()->pluck('id')->all());
 
         Carbon::setTestNow();
         Ticket::query()->orderBy('id')->get()->each(fn (Ticket $t) => $t->forceFill(['reference' => 'TKT-'.(1000 + $t->id)])->saveQuietly());
@@ -60,6 +61,7 @@ class TicketSeeder extends Seeder
             'category' => TicketCategory::Integration,
             'priority' => Priority::High->value,
             'needs_tech' => true,
+            'company_id' => Company::query()->where('name', 'Jahez')->value('id'),
             'due_date' => $t0->copy()->addDays(2)->setTime(18, 0),
             'assignee_ids' => [$users['ahmed.alharbi'], $users['sara.khalid'], $users['yousef.nasser']],
             'follower_ids' => [$users['lama.fahad'], $users['omar.saad']],
@@ -134,7 +136,8 @@ class TicketSeeder extends Seeder
     }
 
     /** ~90 historic tickets (last 45 days) with synthetic status histories – feeds the performance report. */
-    private function bulkTickets($users): void
+    /** @param list<int> $companyIds */
+    private function bulkTickets($users, array $companyIds): void
     {
         mt_srand(42); // deterministic demo data
         $teams = Team::query()->pluck('id');
@@ -166,6 +169,8 @@ class TicketSeeder extends Seeder
                 'needs_tech' => mt_rand(0, 1) === 1,
                 'due_date' => $created->copy()->addDays(mt_rand(2, 9)),
                 'created_by' => $creator,
+                // Seven in ten tickets belong to a company; the rest are general tickets, which is a real case.
+                'company_id' => $companyIds !== [] && mt_rand(0, 9) < 7 ? $companyIds[mt_rand(0, count($companyIds) - 1)] : null,
                 'resolution_result' => $resolved ? ResolutionResult::Fixed : null,
                 'resolution_summary' => $resolved ? 'Resolved after investigation.' : null,
                 'resolved_at' => $resolvedAt,

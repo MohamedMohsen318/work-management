@@ -65,7 +65,7 @@ final readonly class TicketPermissions
         $internal = $permissions->viewInternal;
 
         if ($internal) {
-            $ticket->load(['team', 'creator', 'assignees', 'followers', 'attachments.uploader', 'links', 'comments.author', 'activities.causer', 'statusHistories']);
+            $ticket->load(['company', 'team', 'creator', 'assignees', 'followers', 'attachments.uploader', 'links', 'comments.author', 'activities.causer', 'statusHistories']);
         }
 
         $lookup = app(TicketLookupService::class);
@@ -79,6 +79,7 @@ final readonly class TicketPermissions
             'users' => $internal ? $lookup->followers($viewer, $ticket) : collect(), // followers and reminders
             'assigneeUsers' => $internal ? $lookup->assignees($viewer, $ticket) : collect(),
             'teams' => $internal ? $lookup->teams($viewer, $ticket) : collect(),
+            'companies' => $permissions->update ? $lookup->companies($ticket) : collect(),
             'categories' => TicketCategory::cases(),
             'priorities' => Priority::cases(),
             'isFollowing' => $internal && $ticket->followers->contains($viewer),

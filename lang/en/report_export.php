@@ -6,6 +6,8 @@ return [
     'title' => 'Title',
     'sheet' => 'Tickets',
     'number' => 'Number',
+    'company' => 'Company',
+    'general' => 'General / system',
     'team' => 'Team',
     'category' => 'Category',
     'priority' => 'Priority',

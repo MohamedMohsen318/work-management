@@ -10,6 +10,7 @@ use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
 use App\Models\ActivityLog;
 use App\Models\Comment;
+use App\Models\Company;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
@@ -33,7 +34,7 @@ class TicketClientPageTest extends TestCase
 
     private User $member;
 
-    /** @var list<string> What staff see and a client must not: comment, file, link, people, customer, context, activity. */
+    /** @var list<string> What staff see and a client must not: comment, file, link, people, company, context, activity. */
     private const INTERNAL = [
         'Internal remark kappa',
         'internal-mu.pdf',
@@ -68,7 +69,7 @@ class TicketClientPageTest extends TestCase
             'priority' => Priority::Critical,
             'status' => TicketStatus::InProgress,
             'due_date' => now()->addDays(3),
-            'customer' => 'Secret Customer Omega',
+            'company_id' => Company::factory()->create(['name' => 'Secret Customer Omega'])->id,
             'context' => ['source' => 'Context source nu'],
         ]);
 
@@ -108,12 +109,12 @@ class TicketClientPageTest extends TestCase
             ->assertSee(TicketCategory::DataQuality->label())
             ->assertSee($this->ticket->due_date->translatedFormat('M j, Y'));
 
-        // not allowed: the comment body, the file name, the link, the people, the customer, the context, the activity
+        // not allowed: the comment body, the file name, the link, the people, the company, the context, the activity
         foreach (self::INTERNAL as $secret) {
             $page->assertDontSee($secret);
         }
 
-        $page->assertDontSee('data-customer', false);
+        $page->assertDontSee('data-company', false);
     }
 
     public function test_a_client_follower_gets_no_follow_button_and_no_form_that_writes(): void
@@ -133,7 +134,7 @@ class TicketClientPageTest extends TestCase
             $page->assertSee($visible);
         }
 
-        $page->assertSee('data-customer', false)
+        $page->assertSee('data-company', false)
             ->assertSee(route('tickets.follow', $this->ticket), false) // this member does not follow it yet
             ->assertSee(route('tickets.comments.store', $this->ticket), false)
             ->assertSee('Printer firmware fault')

@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
             TeamSeeder::class,
             UserSeeder::class,
             SprintSeeder::class,
+            CompanySeeder::class,
             TaskSeeder::class,
             TicketSeeder::class,
             NotificationSeeder::class,

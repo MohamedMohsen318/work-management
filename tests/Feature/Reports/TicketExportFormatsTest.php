@@ -85,8 +85,8 @@ class TicketExportFormatsTest extends TestCase
         $this->assertCount(2, $rows);
         $this->assertSame(array_values((new TicketRows)->labels()), $rows[0]);
         $this->assertSame(count(TicketRows::COLUMNS), count($rows[1]));
-        $this->assertSame([$this->ticket->reference, '=1+1', 'Payments'], array_slice($rows[1], 0, 3));
-        $this->assertSame('Payment failed', $rows[1][9]);
+        $this->assertSame([$this->ticket->reference, '=1+1', 'Payments', __('company.general')], array_slice($rows[1], 0, 4));
+        $this->assertSame('Payment failed', $rows[1][10]);
     }
 
     public function test_the_csv_reads_the_same_rows(): void
@@ -97,6 +97,7 @@ class TicketExportFormatsTest extends TestCase
 
         $this->assertStringContainsString($this->ticket->reference, $csv);
         $this->assertStringContainsString("'=1+1", $csv);
-        $this->assertStringStartsWith("\xEF\xBB\xBF\"Ticket ID\",Title,Team,Category,Priority,Status,Assignees,Created,Resolved\n", $csv);
+        $this->assertStringStartsWith("\xEF\xBB\xBF\"Ticket ID\",Title,Team,Company,Category,Priority,Status,Assignees,Created,Resolved\n", $csv);
+        $this->assertStringContainsString(__('company.general'), $csv, 'a general ticket is a labelled cell, never a blank one');
     }
 }

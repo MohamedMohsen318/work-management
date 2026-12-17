@@ -158,6 +158,11 @@ final class PermissionActions
 
         return [
             // ------------------------------------------------------------ tickets
+            'companies.store' => self::action('POST', fn (QaWorld $w) => route('companies.store'), null, 'managers_only'),
+            'companies.update' => self::action('PATCH', fn (QaWorld $w) => route('companies.update', $w->company), null, 'managers_only'),
+            'companies.status' => self::action('PATCH', fn (QaWorld $w) => route('companies.status', $w->company), null, 'managers_only'),
+            'companies.destroy' => self::action('DELETE', fn (QaWorld $w) => route('companies.destroy', $w->company), null, 'managers_only'),
+            'companies.merge' => self::action('POST', fn (QaWorld $w) => route('companies.merge', $w->company), null, 'managers_only'),
             'tickets.index' => self::action('GET', fn (QaWorld $w) => route('tickets.index'), null, 'open'),
             'tickets.show' => self::action('GET', fn (QaWorld $w) => route('tickets.show', $w->ticket), null, 'ticket_view'),
             'tickets.create' => self::action('GET', fn (QaWorld $w) => route('tickets.create'), null, 'members_page'),
@@ -241,6 +246,9 @@ final class PermissionActions
             // Admin only.
             'activity.index' => self::action('GET', fn (QaWorld $w) => route('activity.index'), null, 'admin_only'),
             'components.index' => self::action('GET', fn (QaWorld $w) => route('components.index'), null, 'admin_only'),
+            'companies.index' => self::action('GET', fn (QaWorld $w) => route('companies.index'), null, 'reports_page'),
+            'companies.edit' => self::action('GET', fn (QaWorld $w) => route('companies.edit', $w->company), null, 'reports_page'),
+            'companies.create' => self::action('GET', fn (QaWorld $w) => route('companies.create'), null, 'managers_only'),
             'admin.clients.create' => self::action('GET', fn (QaWorld $w) => route('admin.clients.create'), null, 'admin_only'),
 
             // One person's data: the assignee and admins (UserPolicy::viewAchievement), or the notification's own recipient.

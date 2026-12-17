@@ -9,6 +9,11 @@ return [
         'team_member' => 'Team Member',
         'stakeholder' => 'Stakeholder',
     ],
+    'company_status' => [
+        'active' => 'Active',
+        'paused' => 'Paused',
+        'ended' => 'Ended',
+    ],
     'priority' => [
         'critical' => 'Critical',
         'high' => 'High',
@@ -103,5 +108,6 @@ return [
         'sprint_cancelled' => 'Sprint cancelled',
         'task_completed' => 'Task completed',
         'role_changed' => 'Role changed',
+        'company_changed' => 'Company changed',
     ],
 ];

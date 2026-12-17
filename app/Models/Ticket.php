@@ -33,6 +33,9 @@ class Ticket extends Model
     /** Marks a reference that only exists between the INSERT and assignReference(), inside one transaction. */
     public const PENDING_REFERENCE_PREFIX = '~';
 
+    /** The value of the company filter that means "the general tickets", i.e. no company at all. */
+    public const NO_COMPANY_FILTER = '__none__';
+
     /**
      * status, created_by and the resolution columns are absent on purpose: they change only through
      * openedBy(), transitionTo(), publish(), resolve(), archive() and unarchive().
@@ -41,7 +44,7 @@ class Ticket extends Model
      */
     protected $fillable = [
         'reference', 'title', 'description', 'context', 'team_id', 'category', 'priority',
-        'needs_tech', 'due_date', 'customer',
+        'needs_tech', 'due_date', 'company_id', 'reporter_name',
     ];
 
     /** @return array<string, mixed> */
@@ -154,6 +157,23 @@ class Ticket extends Model
     public static function deadlineOf(CarbonInterface $due): CarbonInterface
     {
         return $due->format('H:i:s') === '00:00:00' ? $due->copy()->endOfDay() : $due->copy();
+    }
+
+    /**
+     * The customer as a company. withTrashed() on purpose: a company is soft-deleted while its archived tickets keep
+     * pointing at it, and a report printed later must still name it.
+     *
+     * @return BelongsTo<Company, $this>
+     */
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class)->withTrashed();
+    }
+
+    /** A ticket with no company: a bug or an outage that belongs to no customer. A real case, not a missing value. */
+    public function isGeneral(): bool
+    {
+        return $this->company_id === null;
     }
 
     /** @return BelongsTo<Team, $this> */
@@ -275,15 +295,32 @@ class Ticket extends Model
     {
         return $query
             ->when($viewer, fn (Builder $q, User $v) => $q->visibleTo($v))
-            ->when($filters['q'] ?? null, function (Builder $q, string $term): void {
-                $q->where(function (Builder $inner) use ($term): void {
+            ->when($filters['q'] ?? null, function (Builder $q, string $term) use ($viewer): void {
+                $q->where(function (Builder $inner) use ($term, $viewer): void {
                     $inner->where('reference', 'like', "%{$term}%")
                         ->orWhere('title', 'like', "%{$term}%")
-                        ->orWhere('description', 'like', "%{$term}%")
-                        ->orWhere('customer', 'like', "%{$term}%");
+                        ->orWhere('description', 'like', "%{$term}%");
+
+                    if ($viewer === null || $viewer->role->canWork()) {
+                        $inner->orWhere('reporter_name', 'like', "%{$term}%")
+                            ->orWhereHas('company', fn (Builder $company) => $company->matchingName($term));
+                    }
                 });
             })
-            ->when($filters['customer'] ?? null, fn (Builder $q, string $v) => $q->where('customer', 'like', "%{$v}%"))
+            // The company filter matches part of a company name, and NO_COMPANY_FILTER selects the general tickets.
+            ->when($filters['company'] ?? null, function (Builder $q, string $v) use ($viewer): void {
+                if ($viewer !== null && ! $viewer->role->canWork()) {
+                    return;
+                }
+
+                if ($v === self::NO_COMPANY_FILTER) {
+                    $q->where('kind', 'general');
+
+                    return;
+                }
+
+                $q->whereHas('company', fn (Builder $company) => $company->matchingName($v));
+            })
             ->when($filters['type'] ?? null, fn (Builder $q, string $v) => $q->where('needs_tech', TicketType::from($v)->needsTech()))
             ->when($filters['team_id'] ?? null, fn (Builder $q, $v) => $q->where('team_id', $v))
             ->when($filters['category'] ?? null, fn (Builder $q, $v) => $q->where('category', $v))

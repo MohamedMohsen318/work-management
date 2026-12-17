@@ -10,6 +10,7 @@ use App\Enums\UserRole;
 use App\Models\Attachment;
 use App\Models\ChecklistItem;
 use App\Models\Comment;
+use App\Models\Company;
 use App\Models\Link;
 use App\Models\Sprint;
 use App\Models\Task;
@@ -57,6 +58,7 @@ use Illuminate\Support\Facades\Storage;
  * @property-read Task $task
  * @property-read ChecklistItem $item
  * @property-read Sprint $sprint
+ * @property-read Company $company
  * @property-read Comment $comment
  * @property-read Attachment $attachment
  * @property-read Link $link
@@ -161,6 +163,7 @@ final class QaWorld
             'outsider', 'follower' => $this->memberOf($this->otherTeam),
             'stakeholder', 'clientFollower' => User::factory()->stakeholder()->create(['team_id' => $this->team->id]),
             'ticket' => $this->newTicket(),
+            'company' => Company::factory()->create(),
             'task' => $this->newTask(),
             'item' => ChecklistItem::query()->forceCreate(['task_id' => $this->task->id, 'title' => 'Check the logs', 'is_done' => false, 'position' => 0]),
             'sprint' => Sprint::factory()->create(['team_id' => $this->team->id, 'created_by' => $this->pm->id]),
