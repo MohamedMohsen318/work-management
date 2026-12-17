@@ -24,12 +24,17 @@ class OverviewAttentionRulesTest extends TestCase
 
     private function ticket(array $attributes = []): Ticket
     {
-        return Ticket::factory()->create($attributes + ['priority' => Priority::Low, 'due_date' => now()->addDays(30)]);
+        // the test's own team: a manager's card only counts what their team holds (paper 3.2.1)
+        return Ticket::factory()->create($attributes + [
+            'team_id' => $this->defaultTeam()->id, 'priority' => Priority::Low, 'due_date' => now()->addDays(30),
+        ]);
     }
 
     private function task(array $attributes = []): Task
     {
-        return Task::factory()->create($attributes + ['priority' => Priority::Low, 'due_date' => now()->addDays(30)->toDateString()]);
+        return Task::factory()->create($attributes + [
+            'team_id' => $this->defaultTeam()->id, 'priority' => Priority::Low, 'due_date' => now()->addDays(30)->toDateString(),
+        ]);
     }
 
     public function test_tickets_tab_takes_open_tickets_that_are_overdue_due_soon_or_critical(): void

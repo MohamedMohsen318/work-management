@@ -54,11 +54,17 @@ class EnumTest extends TestCase
 
     public function test_ticket_status_machine(): void
     {
-        $this->assertTrue(TicketStatus::Open->canTransitionTo(TicketStatus::InProgress));
+        // Paper 4.2: open is the operations queue, so a ticket goes to waiting_for_technical before any work starts,
+        // and every row that leaves a status may resolve except on_hold and reopened.
+        $this->assertTrue(TicketStatus::Open->canTransitionTo(TicketStatus::WaitingForTechnical));
+        $this->assertFalse(TicketStatus::Open->canTransitionTo(TicketStatus::InProgress));
+        $this->assertTrue(TicketStatus::WaitingForTechnical->canTransitionTo(TicketStatus::InProgress));
         $this->assertTrue(TicketStatus::WaitingForCustomerResponse->canTransitionTo(TicketStatus::WaitingForOperations));
         $this->assertTrue(TicketStatus::InProgress->canBeResolved());
         $this->assertSame([TicketStatus::Reopened, TicketStatus::Archived], TicketStatus::Resolved->allowedTransitions());
+        $this->assertTrue(TicketStatus::Open->canTransitionTo(TicketStatus::Resolved));
         $this->assertFalse(TicketStatus::Open->canTransitionTo(TicketStatus::Reopened));
+        $this->assertFalse(TicketStatus::Reopened->canTransitionTo(TicketStatus::Resolved), 'a reopened ticket goes back into progress first');
         $this->assertFalse(TicketStatus::InProgress->canTransitionTo(TicketStatus::InProgress), 'a status never lists itself');
 
         foreach (TicketStatus::cases() as $status) {
