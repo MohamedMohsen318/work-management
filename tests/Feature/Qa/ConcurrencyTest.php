@@ -140,12 +140,12 @@ class ConcurrencyTest extends TestCase
         DB::connection($this->first)->table('tickets')->where('id', $ticket->id)->lockForUpdate()->first();
 
         $this->expectLockWait(fn () => $this->onSecondConnection(fn () => app(TicketShareService::class)->share($ticket, null, 'en')));
-        $this->assertNull(Ticket::query()->find($ticket->id)->share_token, 'A request that gave up must not leave a link behind.');
+        $this->assertNull(Ticket::query()->find($ticket->id)->share_token_hash, 'A request that gave up must not leave a link behind.');
 
         DB::connection($this->first)->commit();
 
         $this->onSecondConnection(fn () => app(TicketShareService::class)->share($ticket, null, 'en'));
-        $this->assertNotNull(Ticket::query()->find($ticket->id)->share_token);
+        $this->assertNotNull(Ticket::query()->find($ticket->id)->share_token_hash);
     }
 
     public function test_two_requests_creating_a_link_leave_exactly_one_working_link(): void
@@ -153,12 +153,12 @@ class ConcurrencyTest extends TestCase
         $ticket = Ticket::factory()->create();
         $service = app(TicketShareService::class);
 
-        $firstToken = $service->share($ticket, null, 'en')->share_token;
-        $secondToken = $this->onSecondConnection(fn () => app(TicketShareService::class)->share($ticket, null, 'en'))->share_token;
+        $first = $service->share($ticket, null, 'en');
+        $second = $this->onSecondConnection(fn () => app(TicketShareService::class)->share($ticket, null, 'en'));
 
-        $this->assertNotSame($firstToken, $secondToken);
-        $this->assertNull($service->findActive($firstToken));
-        $this->assertNotNull($service->findActive($secondToken));
+        $this->assertNotSame($first->token, $second->token);
+        $this->assertNull($service->findActive($first->token));
+        $this->assertNotNull($service->findActive($second->token));
     }
 
     // ---------------------------------------------------------------- ticket status

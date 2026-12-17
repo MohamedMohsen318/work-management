@@ -167,9 +167,9 @@ class TicketCustomerAndTypeTest extends TestCase
     {
         $company = Company::factory()->create(['name' => 'Acme Hidden Co']);
         $ticket = $this->ticket('Shared one', ['company_id' => $company->id]);
-        $ticket = app(TicketShareService::class)->share($ticket, null, 'en');
+        $link = app(TicketShareService::class)->share($ticket, null, 'en');
 
-        $this->get(route('public-ticket', ['token' => $ticket->share_token]))->assertOk()->assertDontSee('Acme Hidden Co');
+        $this->get($link->url())->assertOk()->assertDontSee('Acme Hidden Co');
     }
 
     // --------------------------------------------------------------------- tabs

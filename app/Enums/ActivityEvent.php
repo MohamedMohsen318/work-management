@@ -37,6 +37,10 @@ enum ActivityEvent: string
     case RoleChanged = 'role_changed';
     /** Phase 1: a ticket moved to another company, or to or from the general ticket (document 2.5). */
     case CompanyChanged = 'company_changed';
+    /** Phase 3: the client link was created, replaced or revoked (6.2, G-2). The token is never part of the row. */
+    case ShareCreated = 'share_created';
+    case ShareRotated = 'share_rotated';
+    case ShareRevoked = 'share_revoked';
 
     public static function langKey(): string
     {
@@ -52,7 +56,7 @@ enum ActivityEvent: string
             self::CommentAdded => 'message-circle',
             self::AssigneesChanged, self::FollowerAdded, self::FollowerRemoved => 'users',
             self::AttachmentAdded, self::AttachmentRemoved => 'file',
-            self::LinkAdded, self::LinkRemoved => 'external-link',
+            self::LinkAdded, self::LinkRemoved, self::ShareCreated, self::ShareRotated => 'external-link',
             self::ReminderCreated => 'bell',
             self::PriorityChanged => 'flag',
             default => 'pencil',

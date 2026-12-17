@@ -27,14 +27,14 @@ class MassAssignmentTest extends TestCase
     {
         $world = $this->qaWorld();
         $this->actingAs($world->pm);
-        $columns = ['reference', 'share_token', 'share_expires_at', 'share_locale', 'created_by', 'resolved_by', 'resolution_result', 'resolved_at', 'status', 'deleted_at'];
+        $columns = ['reference', 'share_token_hash', 'share_expires_at', 'share_locale', 'created_by', 'resolved_by', 'resolution_result', 'resolved_at', 'status', 'deleted_at'];
         $before = $world->ticket->fresh()->only($columns);
 
         $this->put(route('tickets.update', $world->ticket), [
             'title' => 'Edited title',
             'id' => 999999,
             'reference' => 'TKT-HACKED',
-            'share_token' => str_repeat('A', 48),
+            'share_token_hash' => str_repeat('A', 64),
             'share_expires_at' => '2099-01-01 00:00:00',
             'share_locale' => 'ar',
             'created_by' => $world->outsider->id,
@@ -62,7 +62,7 @@ class MassAssignmentTest extends TestCase
             'created_by' => $someoneElse->id,
             'status' => TicketStatus::Resolved->value,
             'reference' => 'TKT-1',
-            'share_token' => str_repeat('B', 48),
+            'share_token_hash' => str_repeat('B', 64),
             'resolved_by' => $someoneElse->id,
         ]))->assertSessionHasNoErrors();
 
@@ -71,7 +71,7 @@ class MassAssignmentTest extends TestCase
         $this->assertSame($actor->id, $ticket->created_by);
         $this->assertSame(TicketStatus::Open, $ticket->status);
         $this->assertSame('TKT-'.(1000 + $ticket->id), $ticket->reference);
-        $this->assertNull($ticket->share_token);
+        $this->assertNull($ticket->share_token_hash);
         $this->assertNull($ticket->resolved_by);
     }
 

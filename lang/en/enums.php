@@ -115,5 +115,8 @@ return [
         'task_completed' => 'Task completed',
         'role_changed' => 'Role changed',
         'company_changed' => 'Company changed',
+        'share_created' => 'Client link created',
+        'share_rotated' => 'Client link replaced',
+        'share_revoked' => 'Client link revoked',
     ],
 ];

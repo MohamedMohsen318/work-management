@@ -115,5 +115,8 @@ return [
         'task_completed' => 'اكتملت المهمة',
         'role_changed' => 'تغيّر الدور',
         'company_changed' => 'تغيير الشركة',
+        'share_created' => 'إنشاء رابط العميل',
+        'share_rotated' => 'استبدال رابط العميل',
+        'share_revoked' => 'إلغاء رابط العميل',
     ],
 ];

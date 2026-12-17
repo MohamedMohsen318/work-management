@@ -9,6 +9,7 @@ use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\LogRequestContext;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
+use App\Support\TrustedProxies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -45,6 +46,15 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // global, so error pages and unmatched URLs carry the headers too
         $middleware->append(SecurityHeaders::class);
+
+        // Behind a reverse proxy every visitor looks like the proxy, so the public page's 30-per-minute limit would
+        // block everybody at once (6.2). TRUSTED_PROXIES names the proxy; with nothing set a forwarded address is
+        // ignored rather than believed. The container does not exist yet, so the config file is read directly.
+        $proxies = TrustedProxies::normalise((require __DIR__.'/../config/trustedproxy.php')['proxies'] ?? null);
+
+        if ($proxies !== null) {
+            $middleware->trustProxies(at: $proxies);
+        }
 
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('overview'));

@@ -7,6 +7,8 @@ namespace App\Services;
 use App\Enums\TicketStatus;
 use App\Exceptions\InvalidStatusTransitionException;
 use App\Models\Ticket;
+use App\Models\User;
+use App\Support\ShareLink;
 use Carbon\CarbonInterface;
 
 /** What may leave the building: whether a draft is ready to go live, and the client share link. */
@@ -38,13 +40,13 @@ class TicketPublicationService
         }
     }
 
-    public function share(Ticket $ticket, ?CarbonInterface $expiresOn, string $locale): Ticket
+    public function share(Ticket $ticket, ?CarbonInterface $expiresOn, string $locale, ?User $actor = null, bool $neverExpires = false): ShareLink
     {
-        return $this->shares->share($ticket, $expiresOn, $locale);
+        return $this->shares->share($ticket, $expiresOn, $locale, $actor, $neverExpires);
     }
 
-    public function revoke(Ticket $ticket): Ticket
+    public function revoke(Ticket $ticket, ?User $actor = null): Ticket
     {
-        return $this->shares->revoke($ticket);
+        return $this->shares->revoke($ticket, $actor);
     }
 }

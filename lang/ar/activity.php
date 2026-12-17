@@ -30,5 +30,8 @@ return [
     'sprint_cancelled' => 'ألغى :user السبرنت',
     'task_completed' => 'أكمل :user المهمة',
     'company_changed' => ':user غيّر الشركة إلى :name',
+    'share_created' => ':user أنشأ رابط مشاركة للعميل',
+    'share_rotated' => ':user استبدل رابط مشاركة العميل',
+    'share_revoked' => ':user ألغى رابط مشاركة العميل',
     'role_changed' => 'غيّر :user الدور من :from إلى :to',
 ];

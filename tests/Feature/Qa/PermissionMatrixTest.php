@@ -369,7 +369,7 @@ class PermissionMatrixTest extends TestCase
     public function test_a_denied_change_leaves_the_data_untouched(): void
     {
         $world = $this->qaWorld();
-        $columns = ['title', 'status', 'priority', 'team_id', 'share_token'];
+        $columns = ['title', 'status', 'priority', 'team_id', 'share_token_hash'];
         $before = $world->ticket->only($columns);
         $comment = $world->comment;
         $attachment = $world->attachment;

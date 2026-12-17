@@ -47,6 +47,9 @@ class Ticket extends Model
         'needs_tech', 'due_date', 'company_id', 'reporter_name',
     ];
 
+    /** The token hash is a credential in one-way form: no view, JSON response or log ever needs it. */
+    protected $hidden = ['share_token_hash'];
+
     /** @return array<string, mixed> */
     protected function casts(): array
     {

@@ -32,6 +32,7 @@ class TicketService
         private readonly TicketWorkflowService $workflow,
         private readonly TicketPeopleService $people,
         private readonly ActivityRecorder $activityRecorder,
+        private readonly TicketShareService $shares,
     ) {}
 
     /**
@@ -162,8 +163,15 @@ class TicketService
         $this->people->unfollow($ticket, $user);
     }
 
+    /**
+     * Deleting a ticket kills its client link in the same transaction (paper 6.2, G-4): a restored ticket comes back
+     * without one, because the hash is cleared before the row is soft-deleted.
+     */
     public function delete(Ticket $ticket): void
     {
-        DB::transaction(fn () => $ticket->delete());
+        DB::transaction(function () use ($ticket): void {
+            $this->shares->revoke($ticket);
+            $ticket->delete();
+        });
     }
 }

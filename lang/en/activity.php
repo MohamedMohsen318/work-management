@@ -31,4 +31,7 @@ return [
     'task_completed' => ':user completed the task',
     'role_changed' => ':user changed the role from :from to :to',
     'company_changed' => ':user changed the company to :name',
+    'share_created' => ':user created a client share link',
+    'share_rotated' => ':user replaced the client share link',
+    'share_revoked' => ':user revoked the client share link',
 ];

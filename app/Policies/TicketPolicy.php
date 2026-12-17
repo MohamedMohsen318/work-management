@@ -157,6 +157,18 @@ class TicketPolicy
         return $this->manageShare($user, $ticket);
     }
 
+    /** The same rule under the name the revoke form uses: stopping a link is the ability that started it (3.2). */
+    public function unshare(User $user, Ticket $ticket): bool
+    {
+        return $this->manageShare($user, $ticket);
+    }
+
+    /** Q-14b: a link with no end date is the owner's decision alone; everyone else gets the 90-day default. */
+    public function shareWithoutExpiry(User $user, Ticket $ticket): bool
+    {
+        return $user->role === UserRole::Owner && $this->manageShare($user, $ticket);
+    }
+
     public function manageShare(User $user, Ticket $ticket): bool
     {
         if ($ticket->status->isDraft() || $this->stranded($user, $ticket)) {

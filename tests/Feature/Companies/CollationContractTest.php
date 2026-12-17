@@ -13,9 +13,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * Document 2.1: the company name is compared case-insensitively and accent-insensitively (utf8mb4_unicode_ci), and
- * the token hash of phase 3 is compared exactly (ascii_bin). Only the first half exists in phase 1: share_token_hash
- * arrives with M-4, so this test asserts the company contract now and the token contract in phase 3.
+ * Document 2.1 and 6.2: the company name is compared case-insensitively and accent-insensitively
+ * (utf8mb4_unicode_ci), and the share token hash is compared exactly (ascii_bin). Both halves exist since phase 3
+ * arrived with M-4.
  */
 class CollationContractTest extends TestCase
 {
@@ -122,11 +122,9 @@ class CollationContractTest extends TestCase
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE).PHP_EOL);
     }
 
-    public function test_the_token_hash_column_belongs_to_phase_3_and_is_not_here_yet(): void
+    public function test_the_share_token_hash_is_compared_exactly_and_the_plaintext_column_is_gone(): void
     {
-        $this->assertFalse(
-            DB::getSchemaBuilder()->hasColumn('tickets', 'share_token_hash'),
-            'share_token_hash arrives with M-4 in phase 3; phase 1 must not create it.',
-        );
+        $this->assertSame('ascii_bin', $this->collations('tickets')['share_token_hash'] ?? null, 'M-4: the hash is compared byte for byte (6.2, G-5)');
+        $this->assertFalse(DB::getSchemaBuilder()->hasColumn('tickets', 'share_token'), 'M-4 dropped the plaintext column');
     }
 }

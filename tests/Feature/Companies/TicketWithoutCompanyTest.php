@@ -200,9 +200,9 @@ class TicketWithoutCompanyTest extends TestCase
     public function test_a_general_ticket_can_be_shared_and_its_page_never_shows_the_reporter(): void
     {
         $ticket = Ticket::factory()->create(['title' => 'General one', 'reporter_name' => 'Nour Internal']);
-        $ticket = app(TicketShareService::class)->share($ticket, null, 'en');
+        $link = app(TicketShareService::class)->share($ticket, null, 'en');
 
-        $this->get(route('public-ticket', ['token' => $ticket->share_token]))->assertOk()
+        $this->get($link->url())->assertOk()
             ->assertSee('General one')
             ->assertDontSee('Nour Internal');
     }

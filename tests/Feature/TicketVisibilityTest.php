@@ -148,7 +148,7 @@ class TicketVisibilityTest extends TestCase
     public function test_every_ticket_url_answers_404_outside_the_scope_without_changing_anything(): void
     {
         $w = $this->world;
-        $before = $w->ticket->fresh()->only(['title', 'status', 'priority', 'share_token']);
+        $before = $w->ticket->fresh()->only(['title', 'status', 'priority', 'share_token_hash']);
         $followers = $w->ticket->followers()->pluck('users.id')->sort()->values()->all();
 
         foreach (['outsider', 'outsider'] as $role) {
@@ -175,7 +175,7 @@ class TicketVisibilityTest extends TestCase
             }
         }
 
-        $this->assertSame($before, $w->ticket->fresh()->only(['title', 'status', 'priority', 'share_token']));
+        $this->assertSame($before, $w->ticket->fresh()->only(['title', 'status', 'priority', 'share_token_hash']));
         $this->assertSame($followers, $w->ticket->followers()->pluck('users.id')->sort()->values()->all());
         $this->assertNull($w->ticket->fresh()->deleted_at);
         $this->assertDatabaseHas('links', ['id' => $w->link->id]);
@@ -212,10 +212,10 @@ class TicketVisibilityTest extends TestCase
         $this->get(route('tickets.show', $ticket))->assertOk()->assertSee('data-share-card', false);
 
         $this->post(route('tickets.share', $ticket))->assertSessionHasNoErrors();
-        $this->assertNotNull($ticket->fresh()->share_token);
+        $this->assertNotNull($ticket->fresh()->share_token_hash);
 
         $this->delete(route('tickets.unshare', $ticket))->assertSessionHasNoErrors();
-        $this->assertNull($ticket->fresh()->share_token);
+        $this->assertNull($ticket->fresh()->share_token_hash);
     }
 
     public function test_the_creator_who_is_not_assigned_still_cannot_share_and_the_assignee_still_can(): void
@@ -225,10 +225,10 @@ class TicketVisibilityTest extends TestCase
         $ticket->assignees()->attach($w->outsider);
 
         $this->actingAs($w->follower)->post(route('tickets.share', $ticket))->assertForbidden();
-        $this->assertNull($ticket->fresh()->share_token);
+        $this->assertNull($ticket->fresh()->share_token_hash);
 
         $this->actingAs($w->outsider)->post(route('tickets.share', $ticket))->assertSessionHasNoErrors();
-        $this->assertNotNull($ticket->fresh()->share_token);
+        $this->assertNotNull($ticket->fresh()->share_token_hash);
     }
 
     // ----------------------------------------------- T-04: clients do not follow alone

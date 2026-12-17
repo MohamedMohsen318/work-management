@@ -7,7 +7,10 @@
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="referrer" content="no-referrer">
     <title>@yield('title') · {{ config('app.name') }}</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    {{-- Self-hosted (6.2, G-6): a customer visit must not call a third party, so both families ship with the app. --}}
+    <link rel="preload" as="font" type="font/woff2" href="{{ asset('fonts/inter-latin-400.woff2') }}" crossorigin>
+    <link rel="preload" as="font" type="font/woff2" href="{{ asset('fonts/tajawal-arabic-400.woff2') }}" crossorigin>
+    <link rel="stylesheet" href="{{ asset('css/public-fonts.css') }}">
     @vite(['resources/css/app.css'])
 </head>
 <body class="bg-gray-50 font-sans text-gray-800 antialiased">

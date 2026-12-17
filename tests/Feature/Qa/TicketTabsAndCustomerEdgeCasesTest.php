@@ -248,8 +248,8 @@ class TicketTabsAndCustomerEdgeCasesTest extends TestCase
     {
         $company = Company::factory()->create(['name' => 'Secret Customer Omega']);
         $ticket = $this->ticket('Hostile', true, ['company_id' => $company->id]);
-        $ticket = app(TicketShareService::class)->share($ticket, null, 'en');
+        $link = app(TicketShareService::class)->share($ticket, null, 'en');
 
-        $this->get(route('public-ticket', ['token' => $ticket->share_token]))->assertOk()->assertDontSee('Secret Customer Omega');
+        $this->get($link->url())->assertOk()->assertDontSee('Secret Customer Omega');
     }
 }

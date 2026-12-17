@@ -10,6 +10,7 @@ use App\Enums\TicketStatus;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Services\TicketShareService;
+use App\Support\ShareLink;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -17,39 +18,48 @@ class TicketShareTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function shared(array $attributes = [], string $locale = 'en'): Ticket
+    private function shared(array $attributes = [], string $locale = 'en'): ShareLink
     {
-        $ticket = Ticket::factory()->create($attributes);
-
-        return app(TicketShareService::class)->share($ticket, null, $locale);
+        return app(TicketShareService::class)->share(Ticket::factory()->create($attributes), null, $locale);
     }
 
-    private function publicUrl(Ticket $ticket): string
+    private function publicUrl(ShareLink $link): string
     {
-        return route('public-ticket', ['token' => $ticket->share_token]);
+        return $link->url();
     }
 
     // ------------------------------------------------------------ staff side
 
-    public function test_an_admin_creates_a_link_and_the_ticket_page_shows_it(): void
+    public function test_an_admin_creates_a_link_and_the_page_shows_it_exactly_once(): void
     {
         $this->signIn('admin');
         $ticket = Ticket::factory()->create();
 
         $this->post(route('tickets.share', $ticket))->assertSessionHasNoErrors()->assertSessionHas('success', __('share.flash.created'));
 
+        $flashed = session('share_link');
+        $this->assertIsArray($flashed);
+        $this->assertSame(48, strlen(substr($flashed['url'], -48)));
+
         $ticket->refresh();
-        $this->assertNotNull($ticket->share_token);
+        $this->assertNotNull($ticket->share_token_hash);
         $this->assertSame('en', $ticket->share_locale);
 
+        // The link is shown once, on the page the redirect lands on, and only as a flash: the database has its hash.
         $this->get(route('tickets.show', $ticket))->assertOk()
             ->assertSee('data-share-card', false)
-            ->assertSee($this->publicUrl($ticket), false);
+            ->assertSee('data-share-once', false)
+            ->assertSee($flashed['url'], false);
+
+        $this->get(route('tickets.show', $ticket))->assertOk()
+            ->assertDontSee($flashed['url'], false)
+            ->assertSee('data-share-hint', false)
+            ->assertSee($flashed['hint']);
     }
 
     public function test_an_assignee_can_share_and_stop_sharing(): void
     {
-        // sharing is the owner's, the operations manager's, or the assigned operations member's (paper 4.9)
+        // sharing is the owner's, the operations manager's, or the assigned operations member's (paper 3.2)
         $team = Team::factory()->operations()->create();
         $user = $this->makeUser('operationsMember', $team);
         $ticket = Ticket::factory()->create(['team_id' => $team->id]);
@@ -57,10 +67,10 @@ class TicketShareTest extends TestCase
         $this->actingAs($user);
 
         $this->post(route('tickets.share', $ticket))->assertSessionHasNoErrors();
-        $this->assertNotNull($ticket->refresh()->share_token);
+        $this->assertNotNull($ticket->refresh()->share_token_hash);
 
         $this->delete(route('tickets.unshare', $ticket))->assertSessionHas('success', __('share.flash.revoked'));
-        $this->assertNull($ticket->refresh()->share_token);
+        $this->assertNull($ticket->refresh()->share_token_hash);
     }
 
     public function test_everyone_else_is_refused_and_does_not_see_the_card(): void
@@ -81,7 +91,7 @@ class TicketShareTest extends TestCase
             $this->get(route('tickets.show', $ticket))->assertOk()->assertDontSee('data-share-card', false);
         }
 
-        $this->assertNull($ticket->refresh()->share_token);
+        $this->assertNull($ticket->refresh()->share_token_hash);
     }
 
     public function test_guests_are_sent_to_the_login_page(): void
@@ -100,7 +110,7 @@ class TicketShareTest extends TestCase
         foreach (['not-a-date', '31/12/2030', now()->subDay()->toDateString()] as $bad) {
             $this->post(route('tickets.share', $ticket), ['expires_at' => $bad])->assertSessionHasErrors('expires_at');
         }
-        $this->assertNull($ticket->refresh()->share_token);
+        $this->assertNull($ticket->refresh()->share_token_hash);
 
         $this->post(route('tickets.share', $ticket), ['expires_at' => now()->addDays(3)->toDateString()])->assertSessionHasNoErrors();
         $this->assertSame(now()->addDays(3)->endOfDay()->toDateTimeString(), $ticket->refresh()->share_expires_at->toDateTimeString());
@@ -112,33 +122,34 @@ class TicketShareTest extends TestCase
     public function test_creating_a_new_link_kills_the_old_one(): void
     {
         $this->signIn('admin');
-        $ticket = $this->shared();
-        $old = $this->publicUrl($ticket);
+        $link = $this->shared();
+        $old = $this->publicUrl($link);
 
-        $this->post(route('tickets.share', $ticket))->assertSessionHasNoErrors();
+        $this->post(route('tickets.share', $link->ticket))->assertSessionHasNoErrors();
+        $new = session('share_link')['url'];
 
         $this->get($old)->assertNotFound();
-        $this->get($this->publicUrl($ticket->refresh()))->assertOk();
+        $this->get($new)->assertOk();
     }
 
     public function test_stopping_sharing_makes_the_link_return_404(): void
     {
         $this->signIn('admin');
-        $ticket = $this->shared();
-        $url = $this->publicUrl($ticket);
+        $link = $this->shared();
+        $url = $this->publicUrl($link);
 
-        $this->delete(route('tickets.unshare', $ticket))->assertSessionHasNoErrors();
+        $this->delete(route('tickets.unshare', $link->ticket))->assertSessionHasNoErrors();
 
         $this->get($url)->assertNotFound();
-        $this->get(route('tickets.show', $ticket))->assertSee(__('share.card.not_shared'));
+        $this->get(route('tickets.show', $link->ticket))->assertSee(__('share.card.not_shared'));
     }
 
     public function test_the_card_is_translated_in_arabic_and_names_the_link_language(): void
     {
         $this->signIn('admin')->update(['locale' => 'ar']);
-        $ticket = $this->shared([], 'ar');
+        $link = $this->shared([], 'ar');
 
-        $this->get(route('tickets.show', $ticket))->assertOk()
+        $this->get(route('tickets.show', $link->ticket))->assertOk()
             ->assertSee(__('share.card.title', [], 'ar'))
             ->assertSee(__('share.card.language_note', ['language' => 'العربية'], 'ar'));
     }
@@ -146,17 +157,17 @@ class TicketShareTest extends TestCase
     public function test_an_expired_link_is_flagged_on_the_card(): void
     {
         $this->signIn('admin');
-        $ticket = $this->shared();
-        $ticket->forceFill(['share_expires_at' => now()->subHour()])->saveQuietly();
+        $link = $this->shared();
+        $link->ticket->forceFill(['share_expires_at' => now()->subHour()])->saveQuietly();
 
-        $this->get(route('tickets.show', $ticket))->assertOk()->assertSee('data-share-expired', false);
+        $this->get(route('tickets.show', $link->ticket))->assertOk()->assertSee('data-share-expired', false);
     }
 
     // ----------------------------------------------------------- public page
 
     public function test_a_guest_sees_the_client_summary_without_signing_in(): void
     {
-        $ticket = $this->shared([
+        $link = $this->shared([
             'title' => 'Payments are delayed',
             'status' => TicketStatus::InProgress,
             'priority' => Priority::High,
@@ -164,24 +175,24 @@ class TicketShareTest extends TestCase
             'due_date' => now()->addDays(5),
         ]);
 
-        $this->get($this->publicUrl($ticket))->assertOk()
+        $this->get($this->publicUrl($link))->assertOk()
             ->assertSee('data-public-ticket', false)
-            ->assertSee($ticket->reference)
+            ->assertSee($link->ticket->reference)
             ->assertSee('Payments are delayed')
             ->assertSee(TicketStatus::InProgress->label())
             ->assertSee(Priority::High->label())
             ->assertSee('<strong>client</strong>', false)
             ->assertSee('data-target-date', false)
-            ->assertDontSee(route('tickets.show', $ticket), false)
+            ->assertDontSee(route('tickets.show', $link->ticket), false)
             ->assertDontSee('data-share-card', false)
             ->assertDontSee('csrf-token', false);
     }
 
     public function test_the_page_is_not_indexable_cached_or_leaked_through_the_referrer(): void
     {
-        $ticket = $this->shared();
+        $link = $this->shared();
 
-        $response = $this->get($this->publicUrl($ticket))->assertOk()
+        $response = $this->get($this->publicUrl($link))->assertOk()
             ->assertSee('<meta name="robots" content="noindex, nofollow, noarchive">', false)
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
             ->assertHeader('Referrer-Policy', 'no-referrer');
@@ -208,9 +219,9 @@ class TicketShareTest extends TestCase
         $ticket->comments()->forceCreate(['user_id' => $creator->id, 'body' => 'Internal comment kappa']);
         $ticket->links()->forceCreate(['user_id' => $creator->id, 'title' => 'Internal link lambda', 'url' => 'https://internal.example/doc']);
         $ticket->attachments()->forceCreate(['user_id' => $creator->id, 'disk' => 'attachments', 'path' => 'x/y.pdf', 'original_name' => 'internal-mu.pdf', 'mime_type' => 'application/pdf', 'size' => 10]);
-        $ticket = app(TicketShareService::class)->share($ticket, null, 'en');
+        $link = app(TicketShareService::class)->share($ticket, null, 'en');
 
-        $page = $this->get($this->publicUrl($ticket))->assertOk();
+        $page = $this->get($this->publicUrl($link))->assertOk();
 
         foreach (['Secret Team Zeta', TicketCategory::Configuration->label(), 'Assignee Person Theta', $assignee->email, 'Creator Person Iota', $creator->email,
             'Follower Person Omicron', 'Internal comment kappa', 'Internal link lambda', 'internal.example', 'internal-mu.pdf',
@@ -221,10 +232,10 @@ class TicketShareTest extends TestCase
 
     public function test_a_resolved_ticket_shows_its_result_and_summary(): void
     {
-        $ticket = $this->shared();
-        $ticket->forceFill(['status' => TicketStatus::Resolved, 'resolution_result' => 'fixed', 'resolution_summary' => "Restarted the sync job.\nAll orders recovered.", 'resolved_at' => now()])->saveQuietly();
+        $link = $this->shared();
+        $link->ticket->forceFill(['status' => TicketStatus::Resolved, 'resolution_result' => 'fixed', 'resolution_summary' => "Restarted the sync job.\nAll orders recovered.", 'resolved_at' => now()])->saveQuietly();
 
-        $this->get($this->publicUrl($ticket))->assertOk()
+        $this->get($this->publicUrl($link))->assertOk()
             ->assertSee('data-resolution', false)
             ->assertSee('Restarted the sync job.')
             ->assertSee(__('share.public.resolved_on'));
@@ -232,16 +243,16 @@ class TicketShareTest extends TestCase
 
     public function test_an_open_ticket_does_not_show_a_leftover_resolution(): void
     {
-        $ticket = $this->shared(['status' => TicketStatus::Reopened, 'resolution_result' => 'fixed', 'resolution_summary' => 'Leftover note']);
+        $link = $this->shared(['status' => TicketStatus::Reopened, 'resolution_result' => 'fixed', 'resolution_summary' => 'Leftover note']);
 
-        $this->get($this->publicUrl($ticket))->assertOk()->assertDontSee('data-resolution', false)->assertDontSee('Leftover note');
+        $this->get($this->publicUrl($link))->assertOk()->assertDontSee('data-resolution', false)->assertDontSee('Leftover note');
     }
 
     public function test_the_page_opens_in_the_language_stored_with_the_link(): void
     {
-        $ticket = $this->shared(['due_date' => now()->addDay()], 'ar');
+        $link = $this->shared(['due_date' => now()->addDay()], 'ar');
 
-        $this->get($this->publicUrl($ticket))->assertOk()
+        $this->get($this->publicUrl($link))->assertOk()
             ->assertSee('dir="rtl"', false)
             ->assertSee(__('share.public.target_date', [], 'ar'))
             ->assertHeader('Content-Language', 'ar');
@@ -253,18 +264,17 @@ class TicketShareTest extends TestCase
 
     public function test_the_expiry_is_shown_to_the_client(): void
     {
-        $ticket = $this->shared();
-        app(TicketShareService::class)->share($ticket, now()->addDays(2), 'en');
+        $link = app(TicketShareService::class)->share(Ticket::factory()->create(), now()->addDays(2), 'en');
 
-        $this->get($this->publicUrl($ticket->refresh()))->assertOk()
+        $this->get($this->publicUrl($link))->assertOk()
             ->assertSee(__('share.public.valid_until', ['date' => now()->addDays(2)->translatedFormat('M j, Y')]));
     }
 
     public function test_the_description_is_sanitised_again_on_the_public_page(): void
     {
-        $ticket = $this->shared(['description' => '<p>safe</p><script>alert(1)</script><img src=x onerror=alert(1)>']);
+        $link = $this->shared(['description' => '<p>safe</p><script>alert(1)</script><img src=x onerror=alert(1)>']);
 
-        $this->get($this->publicUrl($ticket))->assertOk()
+        $this->get($this->publicUrl($link))->assertOk()
             ->assertSee('<p>safe</p>', false)
             ->assertDontSee('<script>alert(1)', false)
             ->assertDontSee('onerror=alert', false);
@@ -284,20 +294,20 @@ class TicketShareTest extends TestCase
         $this->get('/s/'.str_repeat('!', 48))->assertNotFound();
 
         $expired = $this->shared();
-        $expired->forceFill(['share_expires_at' => now()->subSecond()])->saveQuietly();
+        $expired->ticket->forceFill(['share_expires_at' => now()->subSecond()])->saveQuietly();
         $this->get($this->publicUrl($expired))->assertNotFound();
 
         $deleted = $this->shared();
-        $deleted->delete();
+        $deleted->ticket->delete();
         $this->get($this->publicUrl($deleted))->assertNotFound();
     }
 
     public function test_a_link_keeps_working_after_the_ticket_is_resolved(): void
     {
-        $ticket = $this->shared();
-        $ticket->forceFill(['status' => TicketStatus::Resolved, 'resolution_result' => 'fixed', 'resolution_summary' => 'Done', 'resolved_at' => now()])->saveQuietly();
+        $link = $this->shared();
+        $link->ticket->forceFill(['status' => TicketStatus::Resolved, 'resolution_result' => 'fixed', 'resolution_summary' => 'Done', 'resolved_at' => now()])->saveQuietly();
 
-        $this->get($this->publicUrl($ticket))->assertOk();
+        $this->get($this->publicUrl($link))->assertOk();
     }
 
     public function test_the_route_is_rate_limited(): void
@@ -313,9 +323,9 @@ class TicketShareTest extends TestCase
 
     public function test_the_reference_does_not_open_the_public_page(): void
     {
-        $ticket = $this->shared();
+        $link = $this->shared();
 
-        $this->get('/s/'.$ticket->reference)->assertNotFound();
+        $this->get('/s/'.$link->ticket->reference)->assertNotFound();
     }
 
     // -------------------------------------------------------------- plumbing
