@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\ActivityEvent;
+use App\Contracts\ActivityRecorder;
+use App\Enums\UserEventAction;
 use App\Enums\UserRole;
 use App\Exceptions\LastAdminException;
 use App\Exceptions\TeamKindMismatchException;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\Log;
 
 class UserService
 {
-    public function __construct(private readonly ActivityLogService $activity) {}
+    public function __construct(private readonly ActivityRecorder $activity) {}
 
     /** @param array<string, mixed> $data name, username, email, password, team_id */
     public function register(array $data, string $locale): User
@@ -79,7 +80,7 @@ class UserService
             $target->update(['role' => $newRole, 'team_id' => $teamId, 'is_active' => $active]);
 
             if ($oldRole !== $newRole) {
-                $this->activity->log($target, ActivityEvent::RoleChanged, ['from' => $oldRole->value, 'to' => $newRole->value], causer: $actor);
+                $this->activity->record($target, UserEventAction::RoleChanged, $actor, ['from' => $oldRole->value, 'to' => $newRole->value]);
             }
 
             return $target;

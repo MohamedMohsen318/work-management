@@ -7,7 +7,7 @@ namespace Tests\Feature;
 use App\Enums\Priority;
 use App\Enums\TicketStatus;
 use App\Models\Ticket;
-use App\Models\TicketStatusHistory;
+use App\Models\TicketActivity;
 use App\Models\User;
 use App\Services\TicketInsightService;
 use Carbon\Carbon;
@@ -130,7 +130,7 @@ class TicketInsightWidgetsTest extends TestCase
         $resolved = Ticket::factory()->status(TicketStatus::Resolved)->create();
 
         foreach ([[$old, 'on_hold', 8], [$edge, 'waiting_for_customer_response', 7], [$recent, 'waiting_for_operations', 6], [$moved, 'on_hold', 20], [$resolved, 'on_hold', 30]] as [$ticket, $status, $days]) {
-            TicketStatusHistory::query()->create(['ticket_id' => $ticket->id, 'to_status' => $status, 'created_at' => now()->subDays($days)]);
+            TicketActivity::query()->create(['ticket_id' => $ticket->id, 'action' => 'status_changed', 'to_status' => $status, 'created_at' => now()->subDays($days)]);
         }
 
         $this->assertSame(2, $this->service()->health()['long_stalled'], 'on hold 8 days + waiting exactly 7 days');

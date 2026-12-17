@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Components;
 
-use App\Enums\ActivityEvent;
+use App\Enums\TicketActivityAction;
 use App\Support\ComponentsGallery\Samples;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -46,8 +46,8 @@ class ActivityFeedTest extends ComponentTestCase
     public function test_texts_are_escaped(): void
     {
         $log = Samples::oneLog()->first();
-        $log->properties = ['excerpt' => '<script>alert(1)</script>'];
-        $log->event = ActivityEvent::CommentAdded;
+        $log->meta = ['excerpt' => '<script>alert(1)</script>'];
+        $log->event = TicketActivityAction::CommentAdded;
 
         $this->assertStringNotContainsString('<script>', $this->render('<x-activity-feed :activities="$logs" />', ['logs' => [$log]]));
     }

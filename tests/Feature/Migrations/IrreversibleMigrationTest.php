@@ -44,7 +44,7 @@ final class IrreversibleMigrationTest extends TestCase
     /** Back to the pre-M-4 schema, with one ticket holding a plaintext token, as a real database would look. */
     private function rewindAndSeedALink(): int
     {
-        $down = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 1]);
+        $down = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 4]);
         $this->assertSame(0, $down['code'], $down['output']);
 
         $db = DB::connection($this->connection);
@@ -84,10 +84,12 @@ final class IrreversibleMigrationTest extends TestCase
         $this->assertNull($row->share_locale);
         $this->assertNull($row->share_token_hash, 'nothing is carried over by hashing');
 
-        $activity = $db->table('activity_logs')->where('subject_id', $ticket)->where('event', 'share_revoked')->get();
+        // M-4 writes its row into activity_logs, and M-6 carries it into ticket_activities before M-7 drops the old
+        // table, so the row a reader can still see is the one in ticket_activities.
+        $activity = $db->table('ticket_activities')->where('ticket_id', $ticket)->where('action', 'share_revoked')->get();
         $this->assertCount(1, $activity);
-        $this->assertNull($activity->first()->causer_id, 'a system actor');
-        $this->assertSame('deploy', json_decode((string) $activity->first()->properties, true)['reason']);
+        $this->assertNull($activity->first()->actor_id, 'a system actor');
+        $this->assertSame('deploy', json_decode((string) $activity->first()->meta, true)['reason']);
     }
 
     public function test_down_returns_the_schema_and_leaves_every_link_dead(): void
@@ -97,7 +99,7 @@ final class IrreversibleMigrationTest extends TestCase
         $up = ScratchDatabase::artisan('migrate', ['--database' => $this->connection, '--force' => true]);
         $this->assertSame(0, $up['code'], $up['output']);
 
-        $down = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 1]);
+        $down = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 4]);
         $this->assertSame(0, $down['code'], $down['output']);
 
         $db = DB::connection($this->connection);

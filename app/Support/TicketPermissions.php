@@ -72,7 +72,7 @@ final readonly class TicketPermissions
         $internal = $permissions->viewInternal;
 
         if ($internal) {
-            $ticket->load(['company', 'team', 'creator', 'assignees', 'followers', 'attachments.uploader', 'links', 'comments.author', 'activities.causer', 'statusHistories']);
+            $ticket->load(['company', 'team', 'creator', 'assignees', 'followers', 'attachments.uploader', 'links', 'comments.author', 'activities.actor']);
         }
 
         $lookup = app(TicketLookupService::class);

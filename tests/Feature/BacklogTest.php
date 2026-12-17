@@ -44,7 +44,7 @@ class BacklogTest extends TestCase
             ->assertSessionHasNoErrors()->assertSessionHas('success');
 
         $this->assertSame(3, Task::query()->where('sprint_id', $sprint->id)->count());
-        $this->assertDatabaseHas('activity_logs', ['subject_id' => $tasks[0]->id, 'event' => 'moved_to_sprint', 'causer_id' => $pm->id]);
+        $this->assertDatabaseHas('task_activities', ['task_id' => $tasks[0]->id, 'action' => 'moved_to_sprint', 'actor_id' => $pm->id]);
     }
 
     public function test_a_single_foreign_task_blocks_the_whole_move_and_nothing_changes(): void
@@ -60,7 +60,7 @@ class BacklogTest extends TestCase
 
         $this->assertNull($mine->fresh()->sprint_id, 'the valid task must not move either (transaction rolled back)');
         $this->assertNull($foreign->fresh()->sprint_id);
-        $this->assertDatabaseMissing('activity_logs', ['event' => 'moved_to_sprint']);
+        $this->assertDatabaseMissing('task_activities', ['action' => 'moved_to_sprint']);
     }
 
     public function test_closed_sprints_do_not_accept_tasks(): void
@@ -105,7 +105,7 @@ class BacklogTest extends TestCase
             $this->fail('A closed sprint must not accept a task.');
         } catch (SprintStateException) {
             $this->assertNull($task->fresh()->sprint_id);
-            $this->assertDatabaseMissing('activity_logs', ['subject_id' => $task->id, 'event' => 'moved_to_sprint']);
+            $this->assertDatabaseMissing('task_activities', ['task_id' => $task->id, 'action' => 'moved_to_sprint']);
         }
     }
 
@@ -141,7 +141,7 @@ class BacklogTest extends TestCase
 
         $this->post(route('backlog.move'), ['task_ids' => [$task->id], 'destination' => 'backlog'])->assertSessionHasErrors('destination');
         $this->assertNull($task->fresh()->sprint_id);
-        $this->assertDatabaseMissing('activity_logs', ['subject_id' => $task->id, 'event' => 'moved_to_backlog']);
+        $this->assertDatabaseMissing('task_activities', ['task_id' => $task->id, 'action' => 'moved_to_backlog']);
     }
 
     public function test_validation_requires_tasks_and_a_sprint(): void

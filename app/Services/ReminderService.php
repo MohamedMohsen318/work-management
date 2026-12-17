@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\ActivityEvent;
+use App\Contracts\ActivityRecorder;
 use App\Enums\NotificationType;
 use App\Events\ReminderCreated;
 use App\Models\Reminder;
@@ -12,6 +12,7 @@ use App\Models\Task;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Notifications\WorkItemNotification;
+use App\Support\SubjectAction;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Log;
 class ReminderService
 {
     public function __construct(
-        private readonly ActivityLogService $activity,
+        private readonly ActivityRecorder $activity,
         private readonly NotificationService $notifications,
     ) {}
 
@@ -44,9 +45,9 @@ class ReminderService
                 ]));
             }
 
-            $this->activity->log($remindable, ActivityEvent::ReminderCreated, [
+            $this->activity->record($remindable, SubjectAction::of($remindable, 'reminder_created'), $creator, [
                 'recipients' => $reminders->pluck('user_id')->all(), 'remind_at' => $remindAt->toIso8601String(),
-            ], causer: $creator);
+            ]);
 
             $reminders->each(fn (Reminder $r) => ReminderCreated::dispatch($r));
 

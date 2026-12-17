@@ -153,13 +153,13 @@ class TicketInsightService
         return $due->lt($now->copy()->startOfDay()->addDays(self::SOON_DAYS + 1)) ? 'soon' : 'on_time';
     }
 
-    /** Waiting tickets whose current status is at least LONG_STALLED_DAYS old (taken from the status history). */
+    /** Waiting tickets whose current status is at least LONG_STALLED_DAYS old (taken from the activity rows). */
     private function longStalled(?User $viewer = null): int
     {
         return $this->tickets($viewer)->open()
             ->whereIn('status', $this->waitingStatuses())
             ->whereRaw(
-                '(select max(h.created_at) from ticket_status_histories h where h.ticket_id = tickets.id and h.to_status = tickets.status) <= ?',
+                '(select max(a.created_at) from ticket_activities a where a.ticket_id = tickets.id and a.to_status = tickets.status) <= ?',
                 [now()->subDays(self::LONG_STALLED_DAYS)],
             )
             ->count();

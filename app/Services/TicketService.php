@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Contracts\ActivityRecorder;
-use App\Enums\ActivityEvent;
 use App\Enums\ResolutionResult;
+use App\Enums\TicketActivityAction;
 use App\Enums\TicketStatus;
 use App\Events\WorkItemPriorityChanged;
 use App\Models\Company;
@@ -25,7 +25,6 @@ use Illuminate\Support\Facades\Log;
 class TicketService
 {
     public function __construct(
-        private readonly ActivityLogService $activity,
         private readonly AttachmentService $attachments,
         private readonly TicketAttachmentGuard $attachmentGuard,
         private readonly LinkService $links,
@@ -100,6 +99,8 @@ class TicketService
             }
 
             $oldCompanyId = $locked->company_id;
+            $oldTeamId = $locked->team_id;
+            $oldNeedsTech = $locked->needs_tech;
 
             $locked->fill(Arr::only($data, ['title', 'description', 'team_id', 'category', 'priority', 'due_date', 'needs_tech', 'context', 'company_id', 'reporter_name']))->save();
 
@@ -107,15 +108,31 @@ class TicketService
             if (array_key_exists('company_id', $data) && (int) $oldCompanyId !== (int) $locked->company_id) {
                 $to = $this->companyName($locked->company_id);
 
-                $this->activityRecorder->record($locked, ActivityEvent::CompanyChanged, $actor, [
+                $this->activityRecorder->record($locked, TicketActivityAction::CompanyChanged, $actor, [
                     'from' => $this->companyName($oldCompanyId),
                     'to' => $to,
                     'name' => $to ?? __('company.general'),
                 ]);
             }
 
+            // Paper 5.5: the two columns that used to ride on the generic diff are their own events.
+            if ((int) $oldTeamId !== (int) $locked->team_id) {
+                $this->activityRecorder->record($locked, TicketActivityAction::TeamChanged, $actor, [
+                    'from' => $oldTeamId === null ? null : (string) $oldTeamId,
+                    'to' => $locked->team_id === null ? null : (string) $locked->team_id,
+                    'name' => (string) ($locked->team()->value('name') ?? ''),
+                ]);
+            }
+
+            if ((bool) $oldNeedsTech !== (bool) $locked->needs_tech) {
+                $this->activityRecorder->record($locked, TicketActivityAction::Reclassified, $actor, [
+                    'from' => $oldNeedsTech ? 'tech' : 'operations',
+                    'to' => $locked->needs_tech ? 'tech' : 'operations',
+                ]);
+            }
+
             if ($locked->priority !== $oldPriority) {
-                $this->activity->log($locked, ActivityEvent::PriorityChanged, ['from' => $oldPriority->value, 'to' => $locked->priority->value], causer: $actor);
+                $this->activityRecorder->record($locked, TicketActivityAction::PriorityChanged, $actor, ['from' => $oldPriority->value, 'to' => $locked->priority->value]);
                 WorkItemPriorityChanged::dispatch($locked, $oldPriority->value, $locked->priority->value, $actor);
             }
 

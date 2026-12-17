@@ -6,9 +6,9 @@ namespace App\Services\Reports;
 
 use App\Enums\TaskStatus;
 use App\Enums\TicketStatus;
-use App\Models\ActivityLog;
 use App\Models\Task;
-use App\Models\TicketStatusHistory;
+use App\Models\TaskActivity;
+use App\Models\TicketActivity;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
@@ -90,16 +90,15 @@ final class AchievementReportBuilder
     /** @param array{CarbonImmutable, CarbonImmutable} $period */
     private function reopened(AchievementQuery $query, array $period): int
     {
-        $tickets = TicketStatusHistory::query()
+        $tickets = TicketActivity::query()
             ->where('to_status', TicketStatus::Reopened->value)
             ->whereBetween('created_at', $period)
             ->whereIn('ticket_id', $query->tickets()->select('tickets.id'))
             ->count();
 
-        $tasks = ActivityLog::query()
-            ->where('subject_type', (new Task)->getMorphClass())
-            ->whereIn('subject_id', $query->tasks()->select('tasks.id'))
-            ->where('properties->from', TaskStatus::Completed->value)
+        $tasks = TaskActivity::query()
+            ->whereIn('task_id', $query->tasks()->select('tasks.id'))
+            ->where('meta->from', TaskStatus::Completed->value)
             ->whereBetween('created_at', $period)
             ->count();
 

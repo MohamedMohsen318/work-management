@@ -80,7 +80,7 @@ class TaskController extends Controller
         $task->loadMissing('assignees');
         $this->authorize('view', $task);
 
-        $task->load(['team', 'sprint', 'checklistItems', 'attachments.uploader', 'links', 'comments.author', 'activities.causer', 'creator']);
+        $task->load(['team', 'sprint', 'checklistItems', 'attachments.uploader', 'links', 'comments.author', 'creator']);
 
         return view('tasks.show', [
             'task' => $task,

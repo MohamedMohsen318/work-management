@@ -294,7 +294,7 @@
                     {{ __('ui.common.activity') }}
                 </h2>
 
-                <x-activity-feed :activities="$ticket->activities->take(15)" />
+                <x-activity-feed :activities="$ticket->timeline(15)" />
 
             </section>
             @endif

@@ -22,7 +22,7 @@ class TicketTimeServiceTest extends TestCase
         $previous = null;
 
         foreach ($timeline as [$status, $minutes]) {
-            $ticket->statusHistories()->create(['from_status' => $previous, 'to_status' => $status, 'owner' => $status->workflowOwner(), 'created_at' => $start->copy()->addMinutes($minutes)]);
+            $ticket->activities()->create(['action' => 'status_changed', 'from_status' => $previous?->value, 'to_status' => $status->value, 'to_workflow_owner' => $status->workflowOwner()?->value, 'created_at' => $start->copy()->addMinutes($minutes)]);
             $previous = $status;
         }
 
@@ -30,7 +30,7 @@ class TicketTimeServiceTest extends TestCase
             $ticket->forceFill(['resolved_at' => $start->copy()->addMinutes($resolvedAfterMinutes)])->save();
         }
 
-        return $ticket->load('statusHistories');
+        return $ticket->load('activities');
     }
 
     public function test_time_is_attributed_to_the_party_holding_the_ticket(): void

@@ -8,7 +8,7 @@ use App\Enums\TaskStatus;
 use App\Enums\TicketStatus;
 use App\Enums\WorkflowOwner;
 use App\Exceptions\HandoffNoteRequiredException;
-use App\Models\TicketStatusHistory;
+use App\Models\TicketActivity;
 use App\Services\TicketPeopleService;
 use App\Services\TicketService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -44,20 +44,20 @@ class HandoffRoundTripTest extends TestCase
         $this->assertSame(TicketStatus::WaitingForTechnical, $ticket->status);
         $this->assertSame((int) $technical->id, (int) $ticket->team_id);
         $this->assertSame(WorkflowOwner::Tech, $ticket->status->owner());
-        $this->assertSame(1, $ticket->activities()->where('event', 'status_changed')->count(), 'one status row for the handoff');
+        $this->assertSame(1, $ticket->activities()->where('action', 'status_changed')->count(), 'one status row for the handoff');
 
-        $handoff = $ticket->activities()->where('event', 'status_changed')->latest('id')->first();
-        $this->assertSame('Access is ready, printer on floor 2', $handoff->properties['note']);
-        $this->assertSame((int) $operations->id, (int) $handoff->properties['from_team_id']);
-        $this->assertSame((int) $technical->id, (int) $handoff->properties['to_team_id']);
+        $handoff = $ticket->activities()->where('action', 'status_changed')->latest('id')->first();
+        $this->assertSame('Access is ready, printer on floor 2', $handoff->meta['note']);
+        $this->assertSame((int) $operations->id, (int) $handoff->meta['from_team_id']);
+        $this->assertSame((int) $technical->id, (int) $handoff->meta['to_team_id']);
 
         // 2. Pickup: the technical manager is the only role that can move it to in_progress.
         $service->changeStatus($ticket->fresh(), TicketStatus::InProgress, $technicalManager);
         $ticket->refresh();
 
         $this->assertSame(TicketStatus::InProgress, $ticket->status);
-        $pickup = $ticket->activities()->where('event', 'status_changed')->latest('id')->first();
-        $this->assertSame((int) $technicalManager->id, $pickup->properties['picked_up_by'], 'the pickup is recorded (Q-20)');
+        $pickup = $ticket->activities()->where('action', 'status_changed')->latest('id')->first();
+        $this->assertSame((int) $technicalManager->id, $pickup->meta['picked_up_by'], 'the pickup is recorded (Q-20)');
 
         // 3. A technical task, and the primary assignee is the person who picked it up.
         app(TicketService::class);
@@ -80,7 +80,7 @@ class HandoffRoundTripTest extends TestCase
         $this->assertSame((int) $technical->id, (int) $task->fresh()->team_id, 'the task stayed with technical');
 
         // 5. Every move is in the history table, in order.
-        $owners = TicketStatusHistory::query()->where('ticket_id', $ticket->id)->orderBy('id')->pluck('owner')->all();
+        $owners = TicketActivity::query()->where('ticket_id', $ticket->id)->whereNotNull('to_status')->orderBy('id')->pluck('to_workflow_owner')->all();
         $this->assertSame([WorkflowOwner::Tech, WorkflowOwner::Tech, WorkflowOwner::Operations], $owners);
     }
 

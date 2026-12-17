@@ -185,7 +185,7 @@ final class QaWorld
                 'user_id' => $this->creator->id,
                 'type' => NotificationType::cases()[0]->value,
                 'title' => 'Assigned to you',
-                'data' => ['subject_type' => 'ticket', 'subject_id' => $this->ticket->id],
+                'data' => ['ticket_id' => $this->ticket->id],
             ]),
             default => throw new \InvalidArgumentException("QaWorld has no fixture called [{$name}]"),
         };

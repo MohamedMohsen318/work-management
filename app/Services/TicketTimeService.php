@@ -9,7 +9,7 @@ use App\Models\Ticket;
 use App\Support\DurationFormatter;
 
 /**
- * Computes how long a ticket spent with each party (Tech / Operations / Customer) by replaying its status history.
+ * Computes how long a ticket spent with each party (Tech / Operations / Customer) by replaying its activity rows.
  * The owner of the *last* open interval keeps accumulating until the ticket is resolved (or "now").
  */
 class TicketTimeService
@@ -19,17 +19,18 @@ class TicketTimeService
     {
         $totals = [WorkflowOwner::Tech->value => 0, WorkflowOwner::Operations->value => 0, WorkflowOwner::Customer->value => 0];
 
-        $histories = $ticket->relationLoaded('statusHistories') ? $ticket->statusHistories : $ticket->statusHistories()->get();
-        $rows = $histories->values();
+        $rows = $ticket->activities()->reorder()->whereNotNull('to_status')->orderBy('created_at')->orderBy('id')->get()->values();
         $closedAt = $ticket->resolved_at ?? now();
 
         foreach ($rows as $index => $row) {
-            if ($row->owner === null) {
+            $owner = $row->to_workflow_owner;
+
+            if ($owner === null) {
                 continue;
             }
 
             $end = $rows->get($index + 1)?->created_at ?? $closedAt;
-            $totals[$row->owner->value] += max(0, (int) $row->created_at->diffInSeconds($end, false));
+            $totals[$owner->value] += max(0, (int) $row->created_at->diffInSeconds($end, false));
         }
 
         return $totals;

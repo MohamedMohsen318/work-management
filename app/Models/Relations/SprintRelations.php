@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Models\Relations;
 
-use App\Models\ActivityLog;
+use App\Models\SprintActivity;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\User;
+use App\Support\Timeline;
+use App\Support\TimelineEntry;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Collection;
 
 trait SprintRelations
 {
@@ -32,9 +34,19 @@ trait SprintRelations
         return $this->hasMany(Task::class);
     }
 
-    /** @return MorphMany<ActivityLog, $this> */
-    public function activities(): MorphMany
+    /** @return HasMany<SprintActivity, $this> */
+    public function activities(): HasMany
     {
-        return $this->morphMany(ActivityLog::class, 'subject')->latest('created_at');
+        return $this->hasMany(SprintActivity::class)->latest('created_at')->latest('id');
+    }
+
+    /**
+     * The sprint's activity feed, newest first.
+     *
+     * @return Collection<int, TimelineEntry>
+     */
+    public function timeline(int $limit = 8): Collection
+    {
+        return app(Timeline::class)->forSprint($this, $limit);
     }
 }

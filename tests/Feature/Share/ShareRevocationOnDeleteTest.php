@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Share;
 
-use App\Enums\ActivityEvent;
-use App\Models\ActivityLog;
+use App\Enums\TicketActivityAction;
 use App\Models\Ticket;
+use App\Models\TicketActivity;
 use App\Services\TicketService;
 use App\Services\TicketShareService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -31,10 +31,9 @@ class ShareRevocationOnDeleteTest extends TestCase
         $this->assertNull($trashed->share_expires_at);
         $this->assertNull(app(TicketShareService::class)->findActive($link->token));
 
-        $this->assertTrue(ActivityLog::query()
-            ->where('subject_type', $ticket->getMorphClass())
-            ->where('subject_id', $ticket->id)
-            ->where('event', ActivityEvent::ShareRevoked->value)
+        $this->assertTrue(TicketActivity::query()
+            ->where('ticket_id', $ticket->id)
+            ->where('action', TicketActivityAction::ShareRevoked->value)
             ->exists());
     }
 
@@ -57,9 +56,8 @@ class ShareRevocationOnDeleteTest extends TestCase
 
         app(TicketService::class)->delete($ticket);
 
-        $this->assertSame(0, ActivityLog::query()
-            ->where('subject_id', $ticket->id)
-            ->whereIn('event', [ActivityEvent::ShareRevoked->value, ActivityEvent::ShareCreated->value])
+        $this->assertSame(0, TicketActivity::query()->where('ticket_id', $ticket->id)
+            ->whereIn('action', [TicketActivityAction::ShareRevoked->value, TicketActivityAction::ShareCreated->value])
             ->count());
     }
 }

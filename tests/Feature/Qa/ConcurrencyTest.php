@@ -191,13 +191,13 @@ class ConcurrencyTest extends TestCase
         $actor = $this->makeUser('operationsManager', $team);
         $ticket = Ticket::factory()->create(['status' => TicketStatus::Open, 'team_id' => $team->id]);
         $staleCopy = Ticket::query()->findOrFail($ticket->id); // what the second request loaded before the first finished
-        $historyBefore = $ticket->statusHistories()->count();
+        $historyBefore = $ticket->activities()->whereNotNull('to_status')->count();
 
         app(TicketService::class)->changeStatus($ticket, TicketStatus::OnHold, $actor);
         $this->onSecondConnection(fn () => app(TicketService::class)->changeStatus($staleCopy, TicketStatus::OnHold, $actor));
 
         $this->assertSame(TicketStatus::OnHold, Ticket::query()->find($ticket->id)->status);
-        $this->assertSame($historyBefore + 1, $ticket->statusHistories()->count());
+        $this->assertSame($historyBefore + 1, $ticket->activities()->whereNotNull('to_status')->count());
     }
 
     // ---------------------------------------------------------------- sprints

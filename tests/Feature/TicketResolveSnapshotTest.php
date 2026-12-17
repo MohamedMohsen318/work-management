@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Enums\ActivityEvent;
-use App\Models\ActivityLog;
+use App\Enums\TicketActivityAction;
 use App\Models\Ticket;
+use App\Models\TicketActivity;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\QaWorld;
@@ -42,9 +42,9 @@ class TicketResolveSnapshotTest extends TestCase
     /** @return list<ActivityLog> newest first */
     private function resolvedRows(Ticket $ticket): array
     {
-        return ActivityLog::query()
-            ->where('subject_type', $ticket->getMorphClass())->where('subject_id', $ticket->id)
-            ->where('event', ActivityEvent::Resolved->value)
+        return TicketActivity::query()
+            ->where('ticket_id', $ticket->id)
+            ->where('action', TicketActivityAction::Resolved->value)
             ->latest('id')->get()->all();
     }
 
@@ -63,8 +63,8 @@ class TicketResolveSnapshotTest extends TestCase
 
         $rows = $this->resolvedRows($ticket);
         $this->assertCount(1, $rows);
-        $this->assertSame($this->pair($this->w->assignee, $this->w->teammate), $rows[0]->properties['assignees']);
-        $this->assertSame('fixed', $rows[0]->properties['result']); // the existing keys are still there
+        $this->assertSame($this->pair($this->w->assignee, $this->w->teammate), $rows[0]->meta['assignees']);
+        $this->assertSame('fixed', $rows[0]->meta['result']); // the existing keys are still there
     }
 
     public function test_changing_the_assignees_afterwards_does_not_change_the_snapshot(): void
@@ -77,7 +77,7 @@ class TicketResolveSnapshotTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertSame([$this->w->teammate->id], $ticket->assignees()->pluck('users.id')->all());
-        $this->assertSame($this->pair($this->w->assignee), $this->resolvedRows($ticket)[0]->properties['assignees']);
+        $this->assertSame($this->pair($this->w->assignee), $this->resolvedRows($ticket)[0]->meta['assignees']);
     }
 
     public function test_resolving_keeps_the_assignees_on_the_ticket(): void
@@ -102,7 +102,7 @@ class TicketResolveSnapshotTest extends TestCase
 
         $rows = $this->resolvedRows($ticket);
         $this->assertCount(2, $rows);
-        $this->assertSame($this->pair($this->w->teammate), $rows[0]->properties['assignees'], 'the newest row is the one that counts');
-        $this->assertSame($this->pair($this->w->assignee), $rows[1]->properties['assignees']);
+        $this->assertSame($this->pair($this->w->teammate), $rows[0]->meta['assignees'], 'the newest row is the one that counts');
+        $this->assertSame($this->pair($this->w->assignee), $rows[1]->meta['assignees']);
     }
 }

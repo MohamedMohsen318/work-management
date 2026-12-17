@@ -7,12 +7,12 @@ namespace Tests\Feature;
 use App\Enums\Priority;
 use App\Enums\TaskStatus;
 use App\Enums\TicketStatus;
-use App\Models\ActivityLog;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\OverviewService;
+use App\Support\TimelineEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -106,7 +106,7 @@ class DashboardTest extends TestCase
     /** @return list<string> "ticket:12" style keys of the items the activity rows are about */
     private function subjects(Collection $activity): array
     {
-        return $activity->map(fn (ActivityLog $log): string => $log->subject_type.':'.$log->subject_id)->unique()->values()->all();
+        return $activity->map(fn (TimelineEntry $entry): string => (string) $entry->subject)->unique()->values()->all();
     }
 
     #[Group('dashboard-counters')]

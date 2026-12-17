@@ -19,7 +19,7 @@ class NotificationTest extends TestCase
     {
         return UserNotification::query()->create($attributes + [
             'user_id' => $user->id, 'type' => NotificationType::Assigned, 'title' => 'You were assigned', 'body' => 'Alex assigned you.',
-            'data' => ['reference' => 'TKT-1', 'ref_title' => 'Something', 'url' => '/tickets/TKT-1', 'subject_type' => 'ticket', 'subject_id' => 0],
+            'data' => ['reference' => 'TKT-1', 'ref_title' => 'Something', 'url' => '/tickets/TKT-1', 'ticket_id' => 0],
         ]);
     }
 
@@ -41,7 +41,7 @@ class NotificationTest extends TestCase
     {
         $me = $this->signIn();
         $ticket = Ticket::factory()->create(['title' => 'Payment gateway error', 'team_id' => $me->team_id]);
-        $notification = $this->notificationFor($me, ['data' => ['reference' => $ticket->reference, 'ref_title' => $ticket->title, 'url' => route('tickets.show', $ticket), 'subject_type' => 'ticket', 'subject_id' => $ticket->id]]);
+        $notification = $this->notificationFor($me, ['data' => ['reference' => $ticket->reference, 'ref_title' => $ticket->title, 'url' => route('tickets.show', $ticket), 'ticket_id' => $ticket->id]]);
 
         $this->get(route('notifications.show', $notification))->assertOk()->assertSeeText('Payment gateway error')->assertSeeText($ticket->reference);
 

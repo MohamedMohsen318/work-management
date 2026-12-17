@@ -33,7 +33,7 @@ class TaskTest extends TestCase
         $this->assertSame(['Design', 'Implement'], $task->checklistItems->pluck('title')->all());
         $this->assertCount(1, $task->links);
         $this->assertDatabaseHas('user_notifications', ['user_id' => $assignee->id, 'type' => 'assigned']);
-        $this->assertDatabaseHas('activity_logs', ['subject_id' => $task->id, 'event' => 'created', 'causer_id' => $actor->id]);
+        $this->assertDatabaseHas('task_activities', ['task_id' => $task->id, 'action' => 'created', 'actor_id' => $actor->id]);
     }
 
     public function test_a_task_cannot_be_created_in_a_sprint_of_another_team(): void
@@ -81,7 +81,7 @@ class TaskTest extends TestCase
         $this->assertSame(TaskStatus::Completed, $task->status);
         $this->assertNotNull($task->completed_at);
         $this->assertSame(100, $task->checklistPercent());
-        $this->assertDatabaseHas('activity_logs', ['subject_id' => $task->id, 'event' => 'task_completed']);
+        $this->assertDatabaseHas('task_activities', ['task_id' => $task->id, 'action' => 'completed']);
     }
 
     public function test_reopening_a_completed_task_clears_completed_at(): void

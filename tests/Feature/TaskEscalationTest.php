@@ -80,7 +80,7 @@ class TaskEscalationTest extends TestCase
         $this->assertSame(Priority::High, $task->priority);
         Notification::assertSentTo($this->assignee, WorkItemNotification::class);
         Notification::assertSentTo($this->manager, WorkItemNotification::class);
-        $this->assertDatabaseHas('activity_logs', ['subject_id' => $task->id, 'event' => 'priority_changed', 'causer_id' => null]);
+        $this->assertDatabaseHas('task_activities', ['task_id' => $task->id, 'action' => 'priority_changed', 'actor_id' => null]);
     }
 
     public function test_running_twice_changes_nothing_the_second_time(): void
@@ -113,7 +113,7 @@ class TaskEscalationTest extends TestCase
         $this->escalate();
 
         $this->assertSame(Priority::Critical, $task->fresh()->priority);
-        $this->assertDatabaseMissing('activity_logs', ['subject_id' => $task->id, 'event' => 'priority_changed']);
+        $this->assertDatabaseMissing('task_activities', ['task_id' => $task->id, 'action' => 'priority_changed']);
     }
 
     public function test_drafts_finished_and_undated_tasks_and_future_tasks_are_ignored(): void

@@ -46,7 +46,7 @@ class SprintTest extends TestCase
         $sprint = Sprint::query()->firstOrFail();
         $this->assertSame(SprintStatus::Planned, $sprint->status);
         $this->assertNull($sprint->active_team_id);
-        $this->assertDatabaseHas('activity_logs', ['subject_id' => $sprint->id, 'event' => 'created']);
+        $this->assertDatabaseHas('sprint_activities', ['sprint_id' => $sprint->id, 'action' => 'created']);
     }
 
     public function test_sprint_rules_are_validated_in_arabic(): void
@@ -133,8 +133,8 @@ class SprintTest extends TestCase
         $this->assertSame($next->id, $open->fresh()->sprint_id);
         $this->assertSame($current->id, $open->fresh()->carried_over_from_sprint_id);
         $this->assertSame('Waiting for IdP', $blocked->fresh()->carry_over_reason);
-        $this->assertDatabaseHas('activity_logs', ['subject_id' => $current->id, 'event' => 'sprint_completed']);
-        $this->assertDatabaseHas('activity_logs', ['subject_id' => $open->id, 'event' => 'moved_to_sprint']);
+        $this->assertDatabaseHas('sprint_activities', ['sprint_id' => $current->id, 'action' => 'sprint_completed']);
+        $this->assertDatabaseHas('task_activities', ['task_id' => $open->id, 'action' => 'moved_to_sprint']);
         $this->assertDatabaseHas('user_notifications', ['user_id' => $teammate->id, 'type' => 'sprint_completed']);
         $this->assertDatabaseMissing('user_notifications', ['user_id' => $pm->id, 'type' => 'sprint_completed']);
     }
@@ -149,7 +149,7 @@ class SprintTest extends TestCase
         $this->assertNull($open->fresh()->sprint_id);
         $this->assertNull($blocked->fresh()->sprint_id);
         $this->assertSame($current->id, $open->fresh()->carried_over_from_sprint_id);
-        $this->assertDatabaseHas('activity_logs', ['subject_id' => $open->id, 'event' => 'moved_to_backlog']);
+        $this->assertDatabaseHas('task_activities', ['task_id' => $open->id, 'action' => 'moved_to_backlog']);
     }
 
     public function test_a_failed_completion_is_rolled_back_completely(): void
@@ -163,7 +163,7 @@ class SprintTest extends TestCase
         $this->assertSame(SprintStatus::Active, $current->fresh()->status);
         $this->assertSame($current->id, $open->fresh()->sprint_id);
         $this->assertNull($open->fresh()->carried_over_from_sprint_id);
-        $this->assertDatabaseMissing('activity_logs', ['event' => 'sprint_completed']);
+        $this->assertDatabaseMissing('sprint_activities', ['action' => 'sprint_completed']);
     }
 
     public function test_choosing_next_sprint_without_a_destination_is_refused_when_there_is_unfinished_work(): void

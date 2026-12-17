@@ -78,7 +78,7 @@
             @endcan
         </section>
 
-        <section class="card"><h2 class="card-title">{{ __('ui.common.activity') }}</h2><x-activity-feed :activities="$task->activities->take(15)" /></section>
+        <section class="card"><h2 class="card-title">{{ __('ui.common.activity') }}</h2><x-activity-feed :activities="$task->timeline(15)" /></section>
     </div>
 
     <form method="POST" action="{{ route('tasks.update', $task) }}" class="card space-y-3 h-fit" novalidate x-data="{ status: @js(old('status', $task->status->value)) }">

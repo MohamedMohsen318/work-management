@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\ActivityEvent;
 use App\Models\Ticket;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -74,7 +73,7 @@ return new class extends Migration
                         'subject_type' => Ticket::class,
                         'subject_id' => $ticket->id,
                         'causer_id' => null,
-                        'event' => ActivityEvent::ShareRevoked->value,
+                        'event' => 'share_revoked',
                         'description' => null,
                         'properties' => json_encode(['reason' => 'deploy', 'previous_expiry' => $ticket->share_expires_at], JSON_THROW_ON_ERROR),
                         'created_at' => $now,

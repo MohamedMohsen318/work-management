@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\ActivityEvent;
+use App\Contracts\ActivityRecorder;
 use App\Exceptions\FileStorageException;
 use App\Models\Attachment;
 use App\Models\Task;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Support\SubjectAction;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -23,7 +24,7 @@ class AttachmentService
     public const DISK = 'attachments';
 
     public function __construct(
-        private readonly ActivityLogService $activity,
+        private readonly ActivityRecorder $activity,
         private readonly TaskAttachmentGuard $taskGuard,
         private readonly TicketAttachmentGuard $ticketGuard,
     ) {}
@@ -55,9 +56,9 @@ class AttachmentService
             throw $e;
         }
 
-        $this->activity->log($attachable, ActivityEvent::AttachmentAdded, [
+        $this->activity->record($attachable, SubjectAction::of($attachable, 'attachment_added'), $actor, [
             'attachment_id' => $attachment->id, 'name' => $attachment->original_name, 'size' => $attachment->size,
-        ], causer: $actor);
+        ]);
 
         return $attachment;
     }
@@ -94,7 +95,7 @@ class AttachmentService
         $attachment->delete(); // AttachmentObserver removes the physical file
 
         if ($subject !== null) {
-            $this->activity->log($subject, ActivityEvent::AttachmentRemoved, ['name' => $name], causer: $actor);
+            $this->activity->record($subject, SubjectAction::of($subject, 'attachment_removed'), $actor, ['name' => $name]);
         }
     }
 

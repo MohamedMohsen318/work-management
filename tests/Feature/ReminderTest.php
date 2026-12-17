@@ -29,7 +29,7 @@ class ReminderTest extends TestCase
         $this->assertSame(2, Reminder::query()->count());
         $this->assertDatabaseHas('user_notifications', ['user_id' => $mate->id, 'type' => 'reminder_created']);
         $this->assertDatabaseMissing('user_notifications', ['user_id' => $creator->id, 'type' => 'reminder_created']);
-        $this->assertDatabaseHas('activity_logs', ['subject_id' => $ticket->id, 'event' => 'reminder_created']);
+        $this->assertDatabaseHas('ticket_activities', ['ticket_id' => $ticket->id, 'action' => 'reminder_created']);
     }
 
     public function test_reminders_must_be_in_the_future(): void

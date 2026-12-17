@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\ActivityEvent;
+use App\Contracts\ActivityRecorder;
+use App\Enums\TicketActivityAction;
 use App\Enums\UserRole;
 use App\Events\UserAssigned;
 use App\Exceptions\AssigneeTeamMismatchException;
@@ -20,7 +21,7 @@ use Illuminate\Validation\ValidationException;
 class TicketPeopleService
 {
     public function __construct(
-        private readonly ActivityLogService $activity,
+        private readonly ActivityRecorder $activity,
         private readonly TicketScope $scope,
     ) {}
 
@@ -97,10 +98,10 @@ class TicketPeopleService
             return;
         }
 
-        $this->activity->log($ticket, ActivityEvent::AssigneesChanged, [
+        $this->activity->record($ticket, TicketActivityAction::AssigneesChanged, $actor, [
             'added' => $this->names($changes['attached']),
             'removed' => $this->names($changes['detached']),
-        ], causer: $actor);
+        ]);
 
         if (! $ticket->status->isDraft()) {
             User::query()->whereIn('id', $changes['attached'])->get()
@@ -118,11 +119,11 @@ class TicketPeopleService
         }
 
         if ($changes['attached'] !== []) {
-            $this->activity->log($ticket, ActivityEvent::FollowerAdded, ['added' => $this->names($changes['attached']), 'removed' => []], causer: $actor);
+            $this->activity->record($ticket, TicketActivityAction::FollowerAdded, $actor, ['added' => $this->names($changes['attached']), 'removed' => []]);
         }
 
         if ($changes['detached'] !== []) {
-            $this->activity->log($ticket, ActivityEvent::FollowerRemoved, ['removed' => $this->names($changes['detached'])], causer: $actor);
+            $this->activity->record($ticket, TicketActivityAction::FollowerRemoved, $actor, ['removed' => $this->names($changes['detached'])]);
         }
     }
 
@@ -131,7 +132,7 @@ class TicketPeopleService
         DB::transaction(function () use ($ticket, $user): void {
             if ($ticket->followers()->whereKey($user->getKey())->doesntExist()) {
                 $ticket->followers()->attach($user->getKey());
-                $this->activity->log($ticket, ActivityEvent::FollowerAdded, ['user' => $user->name], causer: $user);
+                $this->activity->record($ticket, TicketActivityAction::FollowerAdded, $user, ['user' => $user->name]);
             }
         });
     }
@@ -140,7 +141,7 @@ class TicketPeopleService
     {
         DB::transaction(function () use ($ticket, $user): void {
             if ($ticket->followers()->detach($user->getKey()) > 0) {
-                $this->activity->log($ticket, ActivityEvent::FollowerRemoved, ['user' => $user->name, 'removed' => [$user->name]], causer: $user);
+                $this->activity->record($ticket, TicketActivityAction::FollowerRemoved, $user, ['user' => $user->name, 'removed' => [$user->name]]);
             }
         });
     }
@@ -168,13 +169,13 @@ class TicketPeopleService
     public function pickedUpBy(Ticket $ticket): ?int
     {
         $row = $ticket->activities()
-            ->where('event', ActivityEvent::StatusChanged->value)
+            ->whereIn('action', [TicketActivityAction::StatusChanged->value, TicketActivityAction::Reopened->value])
             ->latest('id')
             ->limit(50)
             ->get()
-            ->first(fn ($activity): bool => ($activity->properties['picked_up_by'] ?? null) !== null);
+            ->first(fn ($activity): bool => ($activity->meta['picked_up_by'] ?? null) !== null);
 
-        $id = $row?->properties['picked_up_by'] ?? null;
+        $id = $row?->meta['picked_up_by'] ?? null;
 
         return is_numeric($id) ? (int) $id : null;
     }

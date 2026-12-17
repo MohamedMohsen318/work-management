@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\ActivityEvent;
 use App\Events\UserMentioned;
 use App\Models\Comment;
 use App\Models\Task;
@@ -12,23 +11,17 @@ use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class CommentService
 {
-    public function __construct(private readonly ActivityLogService $activity) {}
-
     public function add(Ticket|Task $subject, string $body, User $actor): Comment
     {
         return DB::transaction(function () use ($subject, $body, $actor): Comment {
             $comment = $subject->comments()->create(['user_id' => $actor->getKey(), 'body' => $body]);
             $mentioned = $this->mentionedUsers($body, $actor, $subject);
 
-            $this->activity->log($subject, ActivityEvent::CommentAdded, [
-                'comment_id' => $comment->id,
-                'excerpt' => Str::limit($body, 120),
-                'mentions' => $mentioned->pluck('id')->all(),
-            ], causer: $actor);
+            // Paper 2.6.1: a comment writes no activity row. The timeline is a read-time merge of the two tables, so
+            // the reader still sees one line, and the audit keeps the comment itself.
 
             foreach ($mentioned as $user) {
                 UserMentioned::dispatch($comment, $user);

@@ -4,15 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\ActivityEvent;
+use App\Contracts\ActivityRecorder;
 use App\Models\Link;
 use App\Models\Task;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Support\SubjectAction;
 
 class LinkService
 {
-    public function __construct(private readonly ActivityLogService $activity) {}
+    public function __construct(private readonly ActivityRecorder $activity) {}
 
     public function add(Ticket|Task $linkable, string $url, ?string $title, User $actor): Link
     {
@@ -22,7 +23,7 @@ class LinkService
             'title' => $title !== null && $title !== '' ? $title : (parse_url($url, PHP_URL_HOST) ?: $url),
         ]);
 
-        $this->activity->log($linkable, ActivityEvent::LinkAdded, ['url' => $url], causer: $actor);
+        $this->activity->record($linkable, SubjectAction::of($linkable, 'link_added'), $actor, ['url' => $url]);
 
         return $link;
     }
@@ -44,7 +45,7 @@ class LinkService
         $link->delete();
 
         if ($subject !== null) {
-            $this->activity->log($subject, ActivityEvent::LinkRemoved, ['url' => $url], causer: $actor);
+            $this->activity->record($subject, SubjectAction::of($subject, 'link_removed'), $actor, ['url' => $url]);
         }
     }
 }

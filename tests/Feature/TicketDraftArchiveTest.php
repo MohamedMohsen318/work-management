@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Enums\ActivityEvent;
 use App\Enums\ResolutionResult;
+use App\Enums\TicketActivityAction;
 use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
 use App\Events\UserAssigned;
@@ -13,6 +13,7 @@ use App\Events\WorkItemStatusChanged;
 use App\Exceptions\InvalidStatusTransitionException;
 use App\Models\Team;
 use App\Models\Ticket;
+use App\Models\TicketActivity;
 use App\Models\User;
 use App\Services\TicketService;
 use App\Services\TicketStatusCardsService;
@@ -61,7 +62,7 @@ class TicketDraftArchiveTest extends TestCase
         $this->assertSame(TicketStatus::Draft, $ticket->status);
         $this->assertSame('', $ticket->description);
         $this->assertNull($ticket->due_date);
-        $this->assertDatabaseHas('ticket_status_histories', ['ticket_id' => $ticket->id, 'to_status' => 'draft', 'owner' => null]);
+        $this->assertDatabaseHas('ticket_activities', ['ticket_id' => $ticket->id, 'to_status' => 'draft', 'to_workflow_owner' => null, 'action' => 'status_changed']);
         Event::assertNotDispatched(UserAssigned::class);
         $this->get(route('tickets.show', $ticket))->assertOk();
     }
@@ -131,7 +132,7 @@ class TicketDraftArchiveTest extends TestCase
             ->assertRedirect(route('tickets.show', $draft))->assertSessionHas('error');
 
         $this->assertSame(TicketStatus::Draft, $draft->fresh()->status);
-        $this->assertDatabaseCount('ticket_status_histories', 0);
+        $this->assertSame(0, TicketActivity::query()->whereNotNull('to_status')->count());
     }
 
     public function test_publishing_a_complete_draft_opens_it_and_tells_the_assignees(): void
@@ -145,7 +146,7 @@ class TicketDraftArchiveTest extends TestCase
         $this->patch(route('tickets.status', $draft), ['status' => 'open'])->assertSessionHasNoErrors();
 
         $this->assertSame(TicketStatus::Open, $draft->fresh()->status);
-        $this->assertDatabaseHas('ticket_status_histories', ['ticket_id' => $draft->id, 'from_status' => 'draft', 'to_status' => 'open', 'owner' => 'operations']);
+        $this->assertDatabaseHas('ticket_activities', ['ticket_id' => $draft->id, 'from_status' => 'draft', 'to_status' => 'open', 'to_workflow_owner' => 'operations', 'action' => 'status_changed']);
         Event::assertDispatched(UserAssigned::class, fn (UserAssigned $event): bool => $event->assignee->is($assignee));
         Event::assertNotDispatched(WorkItemStatusChanged::class);
     }
@@ -181,9 +182,9 @@ class TicketDraftArchiveTest extends TestCase
         $this->assertSame(TicketStatus::Archived, $ticket->status);
         $this->assertSame(ResolutionResult::Fixed, $ticket->resolution_result);
         $this->assertNotNull($ticket->resolved_at);
-        $this->assertDatabaseHas('ticket_status_histories', ['ticket_id' => $ticket->id, 'from_status' => 'resolved', 'to_status' => 'archived', 'owner' => null, 'changed_by' => $user->id]);
-        $this->assertDatabaseHas('activity_logs', ['subject_id' => $ticket->id, 'event' => ActivityEvent::StatusChanged->value]);
-        $this->assertDatabaseMissing('activity_logs', ['subject_id' => $ticket->id, 'event' => ActivityEvent::Reopened->value]);
+        $this->assertDatabaseHas('ticket_activities', ['ticket_id' => $ticket->id, 'from_status' => 'resolved', 'to_status' => 'archived', 'to_workflow_owner' => null, 'actor_id' => $user->id, 'action' => 'status_changed']);
+        $this->assertDatabaseHas('ticket_activities', ['ticket_id' => $ticket->id, 'action' => TicketActivityAction::StatusChanged->value]);
+        $this->assertDatabaseMissing('ticket_activities', ['ticket_id' => $ticket->id, 'action' => TicketActivityAction::Reopened->value]);
     }
 
     public function test_archived_tickets_leave_the_default_list_and_show_under_the_archived_filter(): void

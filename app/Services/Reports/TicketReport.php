@@ -7,11 +7,11 @@ namespace App\Services\Reports;
 use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
 use App\Enums\WorkflowOwner;
-use App\Models\ActivityLog;
 use App\Models\Comment;
 use App\Models\Company;
 use App\Models\Task;
 use App\Models\Ticket;
+use App\Models\TicketActivity;
 use App\Models\User;
 use App\Services\TicketTimeService;
 use App\Support\Percent;
@@ -111,7 +111,7 @@ final class TicketReport
     /** @return array{tech: float, operations: float, customer: float} average hours per resolved ticket */
     private function hoursByOwner(ReportFilters $f, ?User $viewer = null): array
     {
-        $tickets = $this->resolved($f, $viewer)->with('statusHistories')->orderByDesc('id')->limit(1000)->get();
+        $tickets = $this->resolved($f, $viewer)->orderByDesc('id')->limit(1000)->get();
         $sum = [WorkflowOwner::Tech->value => 0, WorkflowOwner::Operations->value => 0, WorkflowOwner::Customer->value => 0];
 
         foreach ($tickets as $ticket) {
@@ -132,50 +132,74 @@ final class TicketReport
     /** Average minutes between a ticket being created and its first status change. */
     private function firstActionMinutes(ReportFilters $f, ?User $viewer = null): int
     {
-        $tickets = $this->created($f, $viewer)->with('statusHistories')->orderByDesc('id')->limit(1000)->get();
+        $tickets = $this->created($f, $viewer)->orderByDesc('id')->limit(1000)->get();
 
-        $minutes = $tickets->map(function (Ticket $t): ?float {
-            $first = $t->statusHistories->skip(1)->first();
+        // The first row is the creation itself (from null to the initial status), so the second one is the first move.
+        $moves = TicketActivity::query()->whereIn('ticket_id', $tickets->pluck('id'))->whereNotNull('to_status')
+            ->orderBy('created_at')->orderBy('id')->get(['ticket_id', 'created_at'])
+            ->groupBy('ticket_id')->map(fn (Collection $rows): mixed => $rows->get(1)?->created_at);
 
-            return $first ? $t->created_at->diffInMinutes($first->created_at, false) : null;
+        $minutes = $tickets->map(function (Ticket $t) use ($moves): ?float {
+            $first = $moves[$t->getKey()] ?? null;
+
+            return $first !== null ? $t->created_at->diffInMinutes($first, false) : null;
         })->filter(fn (?float $m): bool => $m !== null && $m >= 0);
 
         return (int) round($minutes->avg() ?? 0);
     }
 
-    /** Average minutes between an @mention and the mentioned user's next comment on the same item. */
+    /**
+     * Average minutes between an @mention and the mentioned user's next comment on the same item.
+     *
+     * A comment writes no activity row (paper 2.6.1), so the mentions are read from the comments themselves: the
+     * handles are parsed from the body at read time until phase 5 stores them as rows of their own.
+     */
     private function mentionResponseMinutes(ReportFilters $f, ?User $viewer = null): int
     {
-        $mentions = ActivityLog::query()->where('event', 'comment_added')->whereBetween('created_at', [$f->from, $f->to])
+        $comments = Comment::query()->whereBetween('created_at', [$f->from, $f->to])
             // A team report only measures mentions on that team's tickets and tasks.
             ->when($f->teamId !== null, fn (Builder $q) => $q->where(fn (Builder $any) => $any
-                ->where(fn (Builder $t) => $t->where('subject_type', 'ticket')->whereIn('subject_id', Ticket::query()->where('team_id', $f->teamId)->select('id')))
-                ->orWhere(fn (Builder $t) => $t->where('subject_type', 'task')->whereIn('subject_id', Task::query()->where('team_id', $f->teamId)->select('id')))))
-            ->orderByDesc('id')->limit(500)->get()
-            ->filter(fn (ActivityLog $l): bool => ! empty($l->properties['mentions'] ?? []));
+                ->where(fn (Builder $t) => $t->where('commentable_type', 'ticket')->whereIn('commentable_id', Ticket::query()->where('team_id', $f->teamId)->select('id')))
+                ->orWhere(fn (Builder $t) => $t->where('commentable_type', 'task')->whereIn('commentable_id', Task::query()->where('team_id', $f->teamId)->select('id')))))
+            ->orderBy('created_at')->orderBy('id')->get();
 
-        if ($mentions->isEmpty()) {
+        $mentions = [];
+
+        foreach ($comments as $comment) {
+            preg_match_all('/(?<![\w@])@([A-Za-z0-9][A-Za-z0-9._-]*)/', (string) $comment->body, $matches);
+            $handles = collect($matches[1])->map(fn (string $handle): string => strtolower(rtrim($handle, '.-_')))
+                ->unique()->values()->all();
+
+            if ($handles !== []) {
+                $mentions[$comment->getKey()] = $handles;
+            }
+        }
+
+        if ($mentions === []) {
             return 0;
         }
 
-        // A ticket and a task can share an id, so the comments are fetched by type AND id, never by id alone.
-        $comments = Comment::query()
-            ->where(function (Builder $any) use ($mentions): void {
-                foreach ($mentions->groupBy('subject_type') as $type => $logs) {
-                    $any->orWhere(fn (Builder $q) => $q->where('commentable_type', $type)->whereIn('commentable_id', $logs->pluck('subject_id')->unique()->all()));
-                }
-            })
-            ->orderBy('created_at')->get()
-            ->groupBy(fn (Comment $c): string => $c->commentable_type.':'.$c->commentable_id);
+        $users = User::query()->whereIn('username', collect($mentions)->flatten()->unique()->all())->pluck('id', 'username');
+        $byItem = $comments->groupBy(fn (Comment $c): string => $c->commentable_type.':'.$c->commentable_id);
 
         $durations = [];
-        foreach ($mentions as $log) {
-            foreach ($log->properties['mentions'] as $userId) {
-                $reply = ($comments[$log->subject_type.':'.$log->subject_id] ?? collect())
-                    ->first(fn (Comment $c): bool => (int) $c->user_id === (int) $userId && $c->created_at->greaterThan($log->created_at));
 
-                if ($reply) {
-                    $durations[] = $log->created_at->diffInMinutes($reply->created_at);
+        foreach ($comments as $comment) {
+            $item = $comment->commentable_type.':'.$comment->commentable_id;
+
+            foreach ($mentions[$comment->getKey()] ?? [] as $handle) {
+                $userId = $users[$handle] ?? null;
+
+                if ($userId === null) {
+                    continue;
+                }
+
+                $reply = ($byItem[$item] ?? collect())->first(
+                    fn (Comment $c): bool => (int) $c->user_id === (int) $userId && $c->created_at->greaterThan($comment->created_at),
+                );
+
+                if ($reply !== null) {
+                    $durations[] = $comment->created_at->diffInMinutes($reply->created_at);
                 }
             }
         }

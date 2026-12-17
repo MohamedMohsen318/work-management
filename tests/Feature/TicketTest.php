@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Enums\ActivityEvent;
 use App\Enums\NotificationType;
 use App\Enums\ResolutionResult;
+use App\Enums\TicketActivityAction;
 use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
 use App\Events\UserAssigned;
-use App\Models\ActivityLog;
 use App\Models\Attachment;
 use App\Models\Team;
 use App\Models\Ticket;
+use App\Models\TicketActivity;
 use App\Models\User;
 use App\Services\AttachmentService;
 use App\Services\TicketService;
@@ -63,17 +63,17 @@ class TicketTest extends TestCase
         $this->assertTrue($ticket->followers->contains($actor), 'the creator follows the ticket automatically');
         $this->assertCount(1, $ticket->links, 'blank links are ignored');
         $this->assertCount(2, $ticket->attachments);
-        $this->assertCount(1, $ticket->statusHistories);
+        $this->assertCount(1, $ticket->activities()->whereNotNull('to_status')->get());
 
         foreach ($ticket->attachments as $file) {
             Storage::disk(AttachmentService::DISK)->assertExists($file->path);
         }
 
-        $events = ActivityLog::query()->where('subject_id', $ticket->id)->pluck('event')->map->value->all();
-        $this->assertContains(ActivityEvent::Created->value, $events);
-        $this->assertContains(ActivityEvent::AssigneesChanged->value, $events);
-        $this->assertContains(ActivityEvent::AttachmentAdded->value, $events);
-        $this->assertContains(ActivityEvent::LinkAdded->value, $events);
+        $events = TicketActivity::query()->where('ticket_id', $ticket->id)->pluck('action')->map->value->all();
+        $this->assertContains(TicketActivityAction::Created->value, $events);
+        $this->assertContains(TicketActivityAction::AssigneesChanged->value, $events);
+        $this->assertContains(TicketActivityAction::AttachmentAdded->value, $events);
+        $this->assertContains(TicketActivityAction::LinkAdded->value, $events);
     }
 
     public function test_assigning_a_ticket_notifies_the_assignee_but_not_the_actor(): void
@@ -157,8 +157,8 @@ class TicketTest extends TestCase
 
         $this->patch(route('tickets.status', $ticket), ['status' => 'in_progress'])->assertSessionHasNoErrors();
         $this->assertSame(TicketStatus::InProgress, $ticket->fresh()->status);
-        $this->assertDatabaseHas('ticket_status_histories', ['ticket_id' => $ticket->id, 'to_status' => 'in_progress', 'owner' => 'tech', 'changed_by' => $user->id]);
-        $this->assertDatabaseHas('activity_logs', ['subject_id' => $ticket->id, 'event' => ActivityEvent::StatusChanged->value]);
+        $this->assertDatabaseHas('ticket_activities', ['ticket_id' => $ticket->id, 'to_status' => 'in_progress', 'to_workflow_owner' => 'tech', 'actor_id' => $user->id, 'action' => 'status_changed']);
+        $this->assertDatabaseHas('ticket_activities', ['ticket_id' => $ticket->id, 'action' => TicketActivityAction::StatusChanged->value]);
     }
 
     public function test_invalid_transitions_are_refused_with_a_flash_error_and_nothing_changes(): void
@@ -170,7 +170,7 @@ class TicketTest extends TestCase
             ->assertRedirect(route('tickets.show', $ticket))->assertSessionHas('error');
 
         $this->assertSame(TicketStatus::Resolved, $ticket->fresh()->status);
-        $this->assertDatabaseCount('ticket_status_histories', 0);
+        $this->assertSame(0, TicketActivity::query()->whereNotNull('to_status')->count());
     }
 
     public function test_resolving_requires_the_resolve_action_with_result_and_summary(): void
@@ -202,7 +202,7 @@ class TicketTest extends TestCase
         $this->assertSame(TicketStatus::Reopened, $ticket->status);
         $this->assertNull($ticket->resolution_result);
         $this->assertNull($ticket->resolved_at);
-        $this->assertDatabaseHas('activity_logs', ['subject_id' => $ticket->id, 'event' => ActivityEvent::Reopened->value]);
+        $this->assertDatabaseHas('ticket_activities', ['ticket_id' => $ticket->id, 'action' => TicketActivityAction::Reopened->value]);
     }
 
     public function test_priority_change_is_audited_and_notifies_the_assignees(): void
@@ -214,7 +214,7 @@ class TicketTest extends TestCase
 
         $this->put(route('tickets.update', $ticket), ['priority' => 'critical'])->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('activity_logs', ['subject_id' => $ticket->id, 'event' => ActivityEvent::PriorityChanged->value, 'causer_id' => $actor->id]);
+        $this->assertDatabaseHas('ticket_activities', ['ticket_id' => $ticket->id, 'action' => TicketActivityAction::PriorityChanged->value, 'actor_id' => $actor->id]);
         $this->assertDatabaseHas('user_notifications', ['user_id' => $assignee->id, 'type' => NotificationType::PriorityChanged->value]);
     }
 
@@ -238,7 +238,8 @@ class TicketTest extends TestCase
         $this->assertDatabaseCount('comments', 1);
         $this->assertDatabaseHas('user_notifications', ['user_id' => $mentioned->id, 'type' => NotificationType::Mentioned->value]);
         $this->assertDatabaseMissing('user_notifications', ['user_id' => $author->id]);
-        $this->assertSame([$mentioned->id], ActivityLog::query()->where('event', 'comment_added')->firstOrFail()->properties['mentions']);
+        // A comment writes no activity row any more (paper 2.6.1); the mention lives in the notification.
+        $this->assertDatabaseMissing('ticket_activities', ['action' => 'comment_added']);
     }
 
     public function test_follow_and_unfollow(): void
@@ -318,9 +319,9 @@ class TicketTest extends TestCase
             'category' => TicketCategory::Bug->value, 'priority' => 'low',
         ], $actor);
 
-        $row = $ticket->activities()->where('event', 'created')->firstOrFail();
+        $row = $ticket->activities()->where('action', 'created')->firstOrFail();
         $this->assertSame('TKT-'.(1000 + $ticket->id), $ticket->reference);
-        $this->assertSame($ticket->reference, $row->properties['reference']);
+        $this->assertSame($ticket->reference, $row->meta['reference']);
     }
 
     public function test_removing_a_follower_is_logged_as_a_removal(): void
@@ -334,9 +335,9 @@ class TicketTest extends TestCase
 
         app(TicketService::class)->update($ticket, ['follower_ids' => []], $actor);
 
-        $row = $ticket->activities()->where('event', 'follower_removed')->firstOrFail();
-        $this->assertSame([$mate->name], $row->properties['removed']);
-        $this->assertSame(0, $ticket->activities()->where('event', 'follower_added')->count());
+        $row = $ticket->activities()->where('action', 'follower_removed')->firstOrFail();
+        $this->assertSame([$mate->name], $row->meta['removed']);
+        $this->assertSame(0, $ticket->activities()->where('action', 'follower_added')->count());
     }
 
     public function test_ticket_page_shows_the_time_spent_with_each_party(): void
@@ -345,7 +346,7 @@ class TicketTest extends TestCase
         $ticket = Ticket::factory()->resolved()->create(['resolved_at' => now()]);
         $base = now()->subHours(40)->subMinutes(15);
         foreach ([[null, 'open', 'operations', 0], ['open', 'in_progress', 'tech', 2], ['in_progress', 'waiting_for_customer_response', 'customer', 6], ['waiting_for_customer_response', 'waiting_for_operations', 'operations', 18.25], ['waiting_for_operations', 'resolved', null, 40.25]] as [$from, $to, $owner, $hours]) {
-            $ticket->statusHistories()->create(['from_status' => $from, 'to_status' => $to, 'owner' => $owner, 'created_at' => $base->copy()->addMinutes((int) ($hours * 60))]);
+            $ticket->activities()->create(['action' => 'status_changed', 'from_status' => $from, 'to_status' => $to, 'to_workflow_owner' => $owner, 'created_at' => $base->copy()->addMinutes((int) ($hours * 60))]);
         }
         $ticket->forceFill(['resolved_at' => $base->copy()->addHours(40)->addMinutes(15)])->save();
 

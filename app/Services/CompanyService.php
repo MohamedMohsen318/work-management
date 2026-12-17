@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Contracts\ActivityRecorder;
-use App\Enums\ActivityEvent;
 use App\Enums\CompanyStatus;
+use App\Enums\TicketActivityAction;
 use App\Enums\TicketStatus;
 use App\Exceptions\CompanyRuleException;
 use App\Models\Company;
@@ -155,7 +155,7 @@ class CompanyService
             $source->delete();
 
             foreach (Ticket::withTrashed()->whereKey($ticketIds)->get() as $ticket) {
-                $this->activity->record($ticket, ActivityEvent::CompanyChanged, $actor, [
+                $this->activity->record($ticket, TicketActivityAction::CompanyChanged, $actor, [
                     'from' => $source->name,
                     'to' => $target->name,
                     'name' => $target->name,

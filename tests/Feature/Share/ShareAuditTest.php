@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Share;
 
-use App\Enums\ActivityEvent;
-use App\Models\ActivityLog;
+use App\Enums\TicketActivityAction;
 use App\Models\Ticket;
+use App\Models\TicketActivity;
 use App\Models\User;
 use App\Services\TicketShareService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -20,10 +20,9 @@ class ShareAuditTest extends TestCase
 
     private function rows(Ticket $ticket): Collection
     {
-        return ActivityLog::query()
-            ->where('subject_type', $ticket->getMorphClass())
-            ->where('subject_id', $ticket->getKey())
-            ->whereIn('event', [ActivityEvent::ShareCreated->value, ActivityEvent::ShareRotated->value, ActivityEvent::ShareRevoked->value])
+        return TicketActivity::query()
+            ->where('ticket_id', $ticket->getKey())
+            ->whereIn('action', [TicketActivityAction::ShareCreated->value, TicketActivityAction::ShareRotated->value, TicketActivityAction::ShareRevoked->value])
             ->orderBy('id')
             ->get();
     }
@@ -37,8 +36,8 @@ class ShareAuditTest extends TestCase
 
         $rows = $this->rows($ticket);
         $this->assertCount(1, $rows);
-        $this->assertSame(ActivityEvent::ShareCreated, $rows->first()->event);
-        $this->assertSame($actor->id, $rows->first()->causer_id);
+        $this->assertSame(TicketActivityAction::ShareCreated, $rows->first()->action);
+        $this->assertSame($actor->id, $rows->first()->actor_id);
     }
 
     public function test_replacing_a_link_writes_share_rotated(): void
@@ -49,8 +48,8 @@ class ShareAuditTest extends TestCase
         $this->post(route('tickets.share', $ticket))->assertSessionHasNoErrors();
         $this->post(route('tickets.share', $ticket))->assertSessionHasNoErrors();
 
-        $events = $this->rows($ticket)->pluck('event')->all();
-        $this->assertSame([ActivityEvent::ShareCreated, ActivityEvent::ShareRotated], $events);
+        $events = $this->rows($ticket)->pluck('action')->all();
+        $this->assertSame([TicketActivityAction::ShareCreated, TicketActivityAction::ShareRotated], $events);
     }
 
     public function test_revoking_writes_share_revoked(): void
@@ -62,8 +61,8 @@ class ShareAuditTest extends TestCase
         $this->delete(route('tickets.unshare', $ticket))->assertSessionHasNoErrors();
 
         $last = $this->rows($ticket)->last();
-        $this->assertSame(ActivityEvent::ShareRevoked, $last->event);
-        $this->assertSame($actor->id, $last->causer_id);
+        $this->assertSame(TicketActivityAction::ShareRevoked, $last->action);
+        $this->assertSame($actor->id, $last->actor_id);
     }
 
     public function test_no_activity_row_carries_the_token(): void
@@ -73,7 +72,7 @@ class ShareAuditTest extends TestCase
         app(TicketShareService::class)->revoke($link->ticket);
 
         foreach ($this->rows($link->ticket) as $row) {
-            $this->assertStringNotContainsString($link->token, json_encode($row->properties, JSON_THROW_ON_ERROR));
+            $this->assertStringNotContainsString($link->token, json_encode($row->meta, JSON_THROW_ON_ERROR));
         }
     }
 
@@ -83,12 +82,11 @@ class ShareAuditTest extends TestCase
         $ticket = Ticket::factory()->create();
 
         // exactly what M-4 writes for a ticket that held a link when the phase was applied
-        ActivityLog::query()->create([
-            'subject_type' => $ticket->getMorphClass(),
-            'subject_id' => $ticket->getKey(),
-            'causer_id' => null,
-            'event' => ActivityEvent::ShareRevoked,
-            'properties' => ['reason' => 'deploy'],
+        TicketActivity::query()->create([
+            'ticket_id' => $ticket->getKey(),
+            'actor_id' => null,
+            'action' => TicketActivityAction::ShareRevoked,
+            'meta' => ['reason' => 'deploy'],
         ]);
 
         $this->assertTrue(app(TicketShareService::class)->needsReissue($ticket->fresh()));
@@ -111,7 +109,7 @@ class ShareAuditTest extends TestCase
 
         app(TicketShareService::class)->revoke($link->ticket);
 
-        $this->assertNull($this->rows($ticket)->last()->causer_id, 'nobody was signed in, so the row names no causer');
-        $this->assertNotInstanceOf(User::class, $this->rows($ticket)->last()->causer);
+        $this->assertNull($this->rows($ticket)->last()->actor_id, 'nobody was signed in, so the row names no causer');
+        $this->assertNotInstanceOf(User::class, $this->rows($ticket)->last()->actor);
     }
 }

@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Contracts\ActivityRecorder;
 use App\Enums\TaskStatus;
 use App\Models\Task;
 use App\Models\User;
-use App\Services\ActivityLogService;
 use App\Services\SprintService;
+use App\Support\Timeline;
 use Illuminate\Support\Collection;
 use Tests\TestCase;
 
@@ -17,7 +18,7 @@ class SprintProgressRulesTest extends TestCase
 {
     private function service(): SprintService
     {
-        return new SprintService(new ActivityLogService);
+        return new SprintService(app(ActivityRecorder::class), new Timeline);
     }
 
     /** @param  list<TaskStatus>  $statuses

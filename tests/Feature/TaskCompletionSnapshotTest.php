@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\TaskStatus;
-use App\Models\ActivityLog;
 use App\Models\Task;
+use App\Models\TaskActivity;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\TaskService;
@@ -36,9 +36,9 @@ class TaskCompletionSnapshotTest extends TestCase
         $this->second = $this->makeUser(null, $this->team, ['name' => 'Second Person']);
     }
 
-    private function completionLog(Task $task): ActivityLog
+    private function completionLog(Task $task): TaskActivity
     {
-        return ActivityLog::query()->where('subject_id', $task->id)->where('event', 'task_completed')->firstOrFail();
+        return TaskActivity::query()->where('task_id', $task->id)->where('action', 'completed')->firstOrFail();
     }
 
     private function inProgressTask(): Task
@@ -55,7 +55,7 @@ class TaskCompletionSnapshotTest extends TestCase
 
         $this->post(route('tasks.complete', $task))->assertSessionHasNoErrors();
 
-        $stored = collect($this->completionLog($task)->properties['assignees'])->sortBy('id')->values()->all();
+        $stored = collect($this->completionLog($task)->meta['assignees'])->sortBy('id')->values()->all();
         $this->assertSame([
             ['id' => $this->first->id, 'name' => 'First Person'],
             ['id' => $this->second->id, 'name' => 'Second Person'],
@@ -70,7 +70,7 @@ class TaskCompletionSnapshotTest extends TestCase
         $newcomer = $this->makeUser(null, $this->team, ['name' => 'Newcomer']);
         $task->assignees()->sync([$newcomer->id]);
 
-        $ids = collect($this->completionLog($task)->properties['assignees'])->pluck('id')->sort()->values()->all();
+        $ids = collect($this->completionLog($task)->meta['assignees'])->pluck('id')->sort()->values()->all();
         $this->assertSame([$this->first->id, $this->second->id], $ids);
     }
 
@@ -80,7 +80,7 @@ class TaskCompletionSnapshotTest extends TestCase
 
         app(TaskService::class)->changeStatus($task, TaskStatus::Completed, $this->admin);
 
-        $this->assertCount(2, $this->completionLog($task)->properties['assignees']);
+        $this->assertCount(2, $this->completionLog($task)->meta['assignees']);
     }
 
     public function test_a_task_without_assignees_stores_an_empty_list(): void
@@ -89,7 +89,7 @@ class TaskCompletionSnapshotTest extends TestCase
 
         app(TaskService::class)->complete($task, $this->admin);
 
-        $this->assertSame([], $this->completionLog($task)->properties['assignees']);
+        $this->assertSame([], $this->completionLog($task)->meta['assignees']);
     }
 
     public function test_other_status_changes_do_not_carry_the_list(): void
@@ -98,8 +98,8 @@ class TaskCompletionSnapshotTest extends TestCase
 
         app(TaskService::class)->changeStatus($task, TaskStatus::ReadyForReview, $this->admin);
 
-        $log = ActivityLog::query()->where('subject_id', $task->id)->where('event', 'status_changed')->firstOrFail();
-        $this->assertArrayNotHasKey('assignees', $log->properties);
+        $log = TaskActivity::query()->where('task_id', $task->id)->where('action', 'status_changed')->firstOrFail();
+        $this->assertArrayNotHasKey('assignees', $log->meta);
     }
 
     public function test_reopening_and_completing_again_stores_a_new_snapshot(): void
@@ -112,9 +112,9 @@ class TaskCompletionSnapshotTest extends TestCase
         $task->assignees()->sync([$this->second->id]);
         $service->complete($task->fresh(), $this->admin);
 
-        $logs = ActivityLog::query()->where('subject_id', $task->id)->where('event', 'task_completed')->orderBy('id')->get();
+        $logs = TaskActivity::query()->where('task_id', $task->id)->where('action', 'completed')->orderBy('id')->get();
         $this->assertCount(2, $logs);
-        $this->assertCount(2, $logs[0]->properties['assignees']);
-        $this->assertCount(1, $logs[1]->properties['assignees']);
+        $this->assertCount(2, $logs[0]->meta['assignees']);
+        $this->assertCount(1, $logs[1]->meta['assignees']);
     }
 }

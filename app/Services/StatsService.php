@@ -10,7 +10,7 @@ use App\Enums\TicketStatus;
 use App\Models\Sprint;
 use App\Models\Task;
 use App\Models\Ticket;
-use App\Models\TicketStatusHistory;
+use App\Models\TicketActivity;
 use App\Models\User;
 use App\Support\Percent;
 use Carbon\CarbonInterface;
@@ -89,14 +89,17 @@ class StatsService
         return [TicketStatus::WaitingForOperations->value, TicketStatus::WaitingForCustomerResponse->value, TicketStatus::OnHold->value];
     }
 
-    /** Number of tickets that were in a waiting status at $moment (replayed from the status history). */
+    /**
+     * Number of tickets that were in a waiting status at $moment, replayed from the ticket activity rows: every move
+     * writes exactly one row carrying the status it landed in (paper 4.5), so the replay reads one table.
+     */
     private function waitingAt(CarbonInterface $moment, ?User $viewer = null): int
     {
-        return TicketStatusHistory::query()->where('created_at', '<=', $moment)->orderBy('id')
+        return TicketActivity::query()->where('created_at', '<=', $moment)->whereNotNull('to_status')->orderBy('id')
             ->when($viewer, fn ($q, User $v) => $q->whereIn('ticket_id', Ticket::query()->visibleTo($v)->select('tickets.id')))
             ->get(['ticket_id', 'to_status'])
-            ->groupBy('ticket_id')->map(fn ($rows) => $rows->last()->to_status->value)
-            ->filter(fn (string $status): bool => in_array($status, $this->waiting(), true))->count();
+            ->groupBy('ticket_id')->map(fn ($rows) => $rows->last()->to_status?->value)
+            ->filter(fn (?string $status): bool => $status !== null && in_array($status, $this->waiting(), true))->count();
     }
 
     /** @return array{value:int, delta:?string} */

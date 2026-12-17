@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Support\ComponentsGallery;
 
-use App\Enums\ActivityEvent;
 use App\Enums\TicketStatus;
 use App\Enums\UserRole;
-use App\Models\ActivityLog;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\TaskInsightService;
 use App\Services\TicketInsightService;
+use App\Support\Timeline;
+use App\Support\TimelineEntry;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -44,37 +44,37 @@ final class Samples
         return self::users()->mapWithKeys(fn (User $u): array => [$u->id => $u->name])->all();
     }
 
-    /** @return Collection<int, ActivityLog> newest first, a mix of events, with and without a causer */
+    /** @return Collection<int, TimelineEntry> newest first, a mix of actions, with and without an actor */
     public static function logs(): Collection
     {
         $users = self::users();
         $at = CarbonImmutable::parse('2026-12-08 09:30:00');
 
         return collect([
-            self::log(1, ActivityEvent::Created, $users[0], [], $at),
-            self::log(2, ActivityEvent::StatusChanged, $users[1], ['from' => 'open', 'to' => 'in_progress'], $at->addHours(2)),
-            self::log(3, ActivityEvent::PriorityChanged, $users[2], ['from' => 'medium', 'to' => 'critical'], $at->addHours(5)),
-            self::log(4, ActivityEvent::CommentAdded, $users[3], ['excerpt' => __('components_gallery.data.comment_excerpt')], $at->addDay()),
-            self::log(5, ActivityEvent::AttachmentAdded, $users[4], ['name' => 'spec-v2.pdf'], $at->addDay()->addHours(3)),
-            self::log(6, ActivityEvent::Resolved, null, ['result' => 'fixed'], $at->addDays(2)),
+            self::entry('created', [], $users[0], $at),
+            self::entry('status_changed', ['from' => 'open', 'to' => 'in_progress'], $users[1], $at->addHours(2)),
+            self::entry('priority_changed', ['from' => 'medium', 'to' => 'critical'], $users[2], $at->addHours(5)),
+            self::entry('comment_added', ['excerpt' => __('components_gallery.data.comment_excerpt')], $users[3], $at->addDay()),
+            self::entry('attachment_added', ['name' => 'spec-v2.pdf'], $users[4], $at->addDay()->addHours(3)),
+            self::entry('resolved', ['result' => 'fixed'], null, $at->addDays(2)),
         ])->reverse()->values();
     }
 
-    /** @return Collection<int, ActivityLog> */
+    /** @return Collection<int, TimelineEntry> */
     public static function oneLog(): Collection
     {
         return self::logs()->take(1)->values();
     }
 
-    /** @return Collection<int, ActivityLog> a comment whose excerpt is written right-to-left and a long one */
+    /** @return Collection<int, TimelineEntry> a comment whose excerpt is written right-to-left and a long one */
     public static function textLogs(): Collection
     {
         $user = self::users()[0];
         $at = CarbonImmutable::parse('2026-12-09 14:05:00');
 
         return collect([
-            self::log(7, ActivityEvent::CommentAdded, $user, ['excerpt' => __('components_gallery.data.comment_ar')], $at),
-            self::log(8, ActivityEvent::CommentAdded, $user, ['excerpt' => __('components_gallery.data.comment_long')], $at->addMinutes(7)),
+            self::entry('comment_added', ['excerpt' => __('components_gallery.data.comment_ar')], $user, $at),
+            self::entry('comment_added', ['excerpt' => __('components_gallery.data.comment_long')], $user, $at->addMinutes(7)),
         ]);
     }
 
@@ -170,21 +170,15 @@ final class Samples
         return $user;
     }
 
-    /** @param array<string, mixed> $properties */
-    private static function log(int $id, ActivityEvent $event, ?User $causer, array $properties, CarbonImmutable $at): ActivityLog
+    /** @param array<string, mixed> $meta */
+    private static function entry(string $action, array $meta, ?User $actor, CarbonImmutable $at): TimelineEntry
     {
-        $log = new ActivityLog;
-        $log->forceFill([
-            'id' => $id,
-            'subject_type' => 'ticket',
-            'subject_id' => 100 + $id,
-            'causer_id' => $causer?->id,
-            'event' => $event,
-            'properties' => $properties,
-            'created_at' => $at,
-        ]);
-        $log->setRelation('causer', $causer);
-
-        return $log;
+        return new TimelineEntry(
+            kind: 'activity',
+            at: $at,
+            icon: Timeline::ICONS[$action] ?? 'pencil',
+            text: app(Timeline::class)->describe($action, $meta, $actor?->name),
+            actor: $actor?->name,
+        );
     }
 }

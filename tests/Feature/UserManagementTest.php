@@ -31,7 +31,7 @@ class UserManagementTest extends TestCase
         $this->patch(route('users.update', $target), ['role' => 'technical_team_manager', 'team_id' => $target->team_id, 'is_active' => '1'])->assertSessionHasNoErrors();
 
         $this->assertSame(UserRole::TechnicalTeamManager, $target->fresh()->role);
-        $this->assertDatabaseHas('activity_logs', ['subject_id' => $target->id, 'subject_type' => 'user', 'event' => 'role_changed', 'causer_id' => $admin->id]);
+        $this->assertDatabaseHas('user_events', ['user_id' => $target->id, 'action' => 'role_changed', 'actor_id' => $admin->id]);
     }
 
     public function test_admin_cannot_edit_their_own_account(): void

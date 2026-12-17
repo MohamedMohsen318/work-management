@@ -4,19 +4,21 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\ActivityEvent;
+use App\Contracts\ActivityRecorder;
 use App\Enums\CompleteSprintMode;
+use App\Enums\SprintActivityAction;
 use App\Enums\SprintStatus;
+use App\Enums\TaskActivityAction;
 use App\Enums\TaskStatus;
 use App\Events\SprintCompleted;
 use App\Exceptions\ActiveSprintExistsException;
 use App\Exceptions\SprintStateException;
 use App\Exceptions\TeamMismatchException;
-use App\Models\ActivityLog;
 use App\Models\Sprint;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\Percent;
+use App\Support\Timeline;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
@@ -26,7 +28,7 @@ use Illuminate\Support\Facades\Log;
 
 class SprintService
 {
-    public function __construct(protected readonly ActivityLogService $activity) {}
+    public function __construct(protected readonly ActivityRecorder $activity, protected readonly Timeline $timeline) {}
 
     /** @param  array<string, mixed>  $data  name, team_id, goal, status, start_date, end_date */
     public function create(array $data, User $actor): Sprint
@@ -94,7 +96,7 @@ class SprintService
                 throw new ActiveSprintExistsException($locked->team_id);
             }
 
-            $this->activity->log($locked, ActivityEvent::SprintActivated, [], causer: $actor);
+            $this->activity->record($locked, SprintActivityAction::SprintActivated, $actor);
 
             return $locked;
         });
@@ -113,7 +115,7 @@ class SprintService
             $returned = $locked->tasks()->unfinished()->where('status', '!=', TaskStatus::Draft->value)->update(['sprint_id' => null, 'carried_over_from_sprint_id' => $locked->id]);
             $locked->update(['status' => SprintStatus::Cancelled, 'completed_at' => now(), 'completed_by' => $actor->getKey()]);
 
-            $this->activity->log($locked, ActivityEvent::SprintCancelled, ['returned_to_backlog' => $returned], causer: $actor);
+            $this->activity->record($locked, SprintActivityAction::SprintCancelled, $actor, ['returned_to_backlog' => $returned]);
 
             return $locked;
         });
@@ -161,9 +163,10 @@ class SprintService
                     'carry_over_reason' => $reason,
                 ]);
 
-                $this->activity->log($task, $destination ? ActivityEvent::MovedToSprint : ActivityEvent::MovedToBacklog, [
+                $this->activity->record($task, $destination ? TaskActivityAction::MovedToSprint : TaskActivityAction::MovedToBacklog, $actor, [
                     'from_sprint' => $locked->name, 'to_sprint' => $destination?->name, 'reason' => $reason,
-                ], causer: $actor);
+                    'sprint_id' => $destination?->id,
+                ]);
             }
 
             $counts = $locked->tasks()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
@@ -175,9 +178,9 @@ class SprintService
 
             $locked->update(['status' => SprintStatus::Completed, 'completed_at' => now(), 'completed_by' => $actor->getKey()]);
 
-            $this->activity->log($locked, ActivityEvent::SprintCompleted, $summary + [
+            $this->activity->record($locked, SprintActivityAction::SprintCompleted, $actor, $summary + [
                 'mode' => $mode->value, 'destination' => $destination?->name,
-            ], causer: $actor);
+            ]);
 
             SprintCompleted::dispatch($locked, $actor, $summary);
 
@@ -325,11 +328,11 @@ class SprintService
     /**
      * The latest entries of the sprint's activity feed (the card on the sprint details page), newest first.
      *
-     * @return Collection<int, ActivityLog>
+     * @return Collection<int, TimelineEntry>
      */
     public function recentActivity(Sprint $sprint, int $limit = 8): Collection
     {
-        return $sprint->activities()->with('causer')->limit($limit)->get();
+        return $this->timeline->forSprint($sprint, $limit);
     }
 
     /**

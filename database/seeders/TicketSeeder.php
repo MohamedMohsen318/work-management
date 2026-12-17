@@ -11,7 +11,7 @@ use App\Enums\TicketStatus;
 use App\Models\Company;
 use App\Models\Team;
 use App\Models\Ticket;
-use App\Models\TicketStatusHistory;
+use App\Models\TicketActivity;
 use App\Models\User;
 use App\Services\AttachmentService;
 use App\Services\CommentService;
@@ -208,19 +208,29 @@ class TicketSeeder extends Seeder
             if ($resolvedAt !== null) {
                 $history[] = $this->row($ticket, $previous, TicketStatus::Resolved, $resolvedAt);
             }
-            TicketStatusHistory::query()->insert($history);
+            TicketActivity::query()->insert($history);
         }
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * One row of the synthetic timeline: the same row the workflow service writes for a real move (paper 4.5), so the
+     * seeded data exercises the same reader the application uses.
+     *
+     * @return array<string, mixed>
+     */
     private function row(Ticket $ticket, ?TicketStatus $from, TicketStatus $to, Carbon $at): array
     {
         return [
             'ticket_id' => $ticket->id,
+            'actor_id' => null,
+            'action' => 'status_changed',
             'from_status' => $from?->value,
             'to_status' => $to->value,
-            'owner' => $to->workflowOwner()?->value,
-            'changed_by' => null,
+            'from_workflow_owner' => $from?->workflowOwner()?->value,
+            'to_workflow_owner' => $to->workflowOwner()?->value,
+            'from_team_id' => null,
+            'to_team_id' => null,
+            'meta' => json_encode(['from' => $from?->value, 'to' => $to->value], JSON_THROW_ON_ERROR),
             'created_at' => $at,
         ];
     }

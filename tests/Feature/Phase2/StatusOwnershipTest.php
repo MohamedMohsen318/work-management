@@ -8,7 +8,7 @@ use App\Enums\TeamKind;
 use App\Enums\TicketStatus;
 use App\Enums\UserRole;
 use App\Enums\WorkflowOwner;
-use App\Models\TicketStatusHistory;
+use App\Models\TicketActivity;
 use App\Services\TicketService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\Phase2World;
@@ -99,11 +99,11 @@ class StatusOwnershipTest extends TestCase
             'Access is ready, please investigate',
         );
 
-        $history = TicketStatusHistory::query()->where('ticket_id', $ticket->id)->latest('id')->firstOrFail();
+        $history = TicketActivity::query()->where('ticket_id', $ticket->id)->whereNotNull('to_status')->latest('id')->firstOrFail();
 
         $this->assertSame(TicketStatus::Open, $history->from_status);
         $this->assertSame(TicketStatus::WaitingForTechnical, $history->to_status);
-        $this->assertSame(WorkflowOwner::Tech, $history->owner, 'the history row records who holds the clock after the move');
+        $this->assertSame(WorkflowOwner::Tech, $history->to_workflow_owner, 'the history row records who holds the clock after the move');
         $this->assertSame((int) $technical->id, (int) $ticket->fresh()->team_id, 'the team follows the status');
     }
 }

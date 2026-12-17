@@ -56,7 +56,7 @@ class LocaleAndPagesTest extends TestCase
         $sprint = Sprint::factory()->active()->create(['team_id' => $team->id, 'created_by' => $user->id]);
         $task = Task::factory()->create(['team_id' => $team->id, 'sprint_id' => $sprint->id, 'created_by' => $user->id]);
         $ticket = Ticket::factory()->create(['team_id' => $team->id, 'created_by' => $user->id]);
-        $notification = UserNotification::query()->create(['user_id' => $user->id, 'type' => 'assigned', 'title' => 't', 'body' => 'b', 'data' => ['subject_type' => 'ticket', 'subject_id' => $ticket->id, 'reference' => $ticket->reference]]);
+        $notification = UserNotification::query()->create(['user_id' => $user->id, 'type' => 'assigned', 'title' => 't', 'body' => 'b', 'data' => ['ticket_id' => $ticket->id, 'reference' => $ticket->reference]]);
 
         foreach (['en', 'ar'] as $locale) {
             $user->update(['locale' => $locale]);

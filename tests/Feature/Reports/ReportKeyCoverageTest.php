@@ -7,7 +7,6 @@ namespace Tests\Feature\Reports;
 use App\Enums\Priority;
 use App\Enums\TaskStatus;
 use App\Enums\TicketStatus;
-use App\Models\ActivityLog;
 use App\Models\Comment;
 use App\Models\Sprint;
 use App\Models\Task;
@@ -47,15 +46,16 @@ class ReportKeyCoverageTest extends TestCase
 
     private function history(Ticket $ticket, TicketStatus $status, string $at): void
     {
-        $ticket->statusHistories()->create(['from_status' => null, 'to_status' => $status, 'owner' => $status->workflowOwner(), 'created_at' => $this->at($at)]);
+        $ticket->activities()->create(['action' => 'status_changed', 'from_status' => null, 'to_status' => $status->value, 'to_workflow_owner' => $status->workflowOwner()?->value, 'created_at' => $this->at($at)]);
     }
 
-    public function test_mention_response_is_the_minutes_to_the_mentioned_users_reply_even_when_the_id_is_stored_as_text(): void
+    public function test_mention_response_is_the_minutes_to_the_mentioned_users_reply(): void
     {
         $ticket = Ticket::factory()->create(['team_id' => $this->team->id]);
-        $user = User::factory()->create();
-        ActivityLog::query()->create(['subject_type' => 'ticket', 'subject_id' => $ticket->id, 'event' => 'comment_added', 'properties' => ['mentions' => [(string) $user->id]], 'created_at' => $this->at('2026-12-05 10:00')]);
-        Comment::factory()->create(['commentable_type' => 'ticket', 'commentable_id' => $ticket->id, 'user_id' => $user->id, 'created_at' => $this->at('2026-12-05 10:30')]);
+        $author = User::factory()->create();
+        $user = User::factory()->create(['username' => 'sara.khalid']);
+        Comment::factory()->create(['commentable_type' => 'ticket', 'commentable_id' => $ticket->id, 'user_id' => $author->id, 'body' => 'ping @sara.khalid', 'created_at' => $this->at('2026-12-05 10:00')]);
+        Comment::factory()->create(['commentable_type' => 'ticket', 'commentable_id' => $ticket->id, 'user_id' => $user->id, 'body' => 'on it', 'created_at' => $this->at('2026-12-05 10:30')]);
 
         $this->assertSame(['value' => 30, 'delta' => null], app(ReportService::class)->tickets($this->filters())['kpis']['mention_response']);
     }
@@ -63,9 +63,10 @@ class ReportKeyCoverageTest extends TestCase
     public function test_a_reply_on_a_task_with_the_same_id_is_not_a_reply_on_the_ticket(): void
     {
         $ticket = Ticket::factory()->create(['team_id' => $this->team->id]);
-        $user = User::factory()->create();
-        ActivityLog::query()->create(['subject_type' => 'ticket', 'subject_id' => $ticket->id, 'event' => 'comment_added', 'properties' => ['mentions' => [$user->id]], 'created_at' => $this->at('2026-12-05 10:00')]);
-        Comment::factory()->create(['commentable_type' => 'task', 'commentable_id' => $ticket->id, 'user_id' => $user->id, 'created_at' => $this->at('2026-12-05 10:10')]);
+        $author = User::factory()->create();
+        $user = User::factory()->create(['username' => 'sara.khalid']);
+        Comment::factory()->create(['commentable_type' => 'ticket', 'commentable_id' => $ticket->id, 'user_id' => $author->id, 'body' => 'ping @sara.khalid', 'created_at' => $this->at('2026-12-05 10:00')]);
+        Comment::factory()->create(['commentable_type' => 'task', 'commentable_id' => $ticket->id, 'user_id' => $user->id, 'body' => 'on it', 'created_at' => $this->at('2026-12-05 10:10')]);
 
         $this->assertSame(0, app(ReportService::class)->tickets($this->filters())['kpis']['mention_response']['value']);
     }

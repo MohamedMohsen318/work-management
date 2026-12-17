@@ -62,7 +62,7 @@ class DraftTaskTest extends TestCase
         $this->put(route('tasks.update', $task), ['status' => 'to_do'])->assertSessionHasNoErrors();
 
         $this->assertSame(TaskStatus::ToDo, $task->fresh()->status);
-        $this->assertDatabaseHas('activity_logs', ['subject_id' => $task->id, 'event' => 'status_changed', 'causer_id' => $pm->id]);
+        $this->assertDatabaseHas('task_activities', ['task_id' => $task->id, 'action' => 'status_changed', 'actor_id' => $pm->id]);
     }
 
     public function test_a_draft_can_be_cancelled(): void
@@ -111,7 +111,7 @@ class DraftTaskTest extends TestCase
             app(TaskService::class)->changeStatus($task, TaskStatus::Completed, $user);
         } finally {
             $this->assertSame(TaskStatus::Draft, $task->fresh()->status);
-            $this->assertDatabaseMissing('activity_logs', ['subject_id' => $task->id, 'event' => 'task_completed']);
+            $this->assertDatabaseMissing('task_activities', ['task_id' => $task->id, 'action' => 'completed']);
         }
     }
 

@@ -70,10 +70,10 @@ final class TicketCompanyBackfillTest extends TestCase
     private function rollbackPhase(): void
     {
         // M-3 (five roles and team kinds) and M-4 (the share token hash) sit on top of the pair, so undoing the pair
-        // is four steps.
-        $result = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 4]);
+        // is seven steps.
+        $result = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 7]);
 
-        $this->assertSame(0, $result['code'], "migrate:rollback --step=4 failed:\n".$result['output']);
+        $this->assertSame(0, $result['code'], "migrate:rollback --step=7 failed:\n".$result['output']);
     }
 
     private function db(): ConnectionInterface

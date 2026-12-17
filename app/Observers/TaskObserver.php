@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace App\Observers;
 
-use App\Enums\ActivityEvent;
+use App\Contracts\ActivityRecorder;
+use App\Enums\TaskActivityAction;
 use App\Enums\TaskStatus;
 use App\Models\Task;
-use App\Services\ActivityLogService;
+use App\Support\ActivityDiff;
 
 class TaskObserver
 {
     private const AUDITED = ['title', 'description', 'due_date', 'team_id'];
 
-    public function __construct(private readonly ActivityLogService $activity) {}
+    public function __construct(private readonly ActivityRecorder $activity) {}
 
     /** Keeps the derived timestamps consistent no matter how the status was changed. */
     public function saving(Task $task): void
@@ -38,16 +39,20 @@ class TaskObserver
 
     public function created(Task $task): void
     {
-        $this->activity->log($task, ActivityEvent::Created, ['reference' => $task->reference, 'title' => $task->title]);
+        $this->activity->record($task, TaskActivityAction::Created, null, ['reference' => $task->reference, 'title' => $task->title]);
     }
 
     public function updated(Task $task): void
     {
-        $this->activity->logChanges($task, self::AUDITED);
+        $changes = ActivityDiff::changes($task, self::AUDITED);
+
+        if ($changes !== []) {
+            $this->activity->record($task, TaskActivityAction::Updated, null, ['changes' => $changes]);
+        }
     }
 
     public function deleted(Task $task): void
     {
-        $this->activity->log($task, ActivityEvent::Deleted, ['reference' => $task->reference]);
+        $this->activity->record($task, TaskActivityAction::Deleted, null, ['reference' => $task->reference]);
     }
 }

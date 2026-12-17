@@ -58,7 +58,7 @@ class QueueAfterCommitTest extends TestCase
             titleKey: 'notifications.assigned.title.ticket',
             bodyKey: 'notifications.assigned.body.ticket',
             bodyParams: ['actor' => 'Someone'],
-            data: ['reference' => $ticket->reference, 'ref_title' => $ticket->title, 'url' => route('tickets.show', $ticket), 'subject_type' => 'ticket', 'subject_id' => $ticket->id],
+            data: ['reference' => $ticket->reference, 'ref_title' => $ticket->title, 'url' => route('tickets.show', $ticket), 'ticket_id' => $ticket->id],
         );
     }
 

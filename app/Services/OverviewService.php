@@ -7,12 +7,15 @@ namespace App\Services;
 use App\Enums\Priority;
 use App\Enums\TaskStatus;
 use App\Enums\UserRole;
-use App\Models\ActivityLog;
 use App\Models\Sprint;
 use App\Models\Task;
+use App\Models\TaskActivity;
 use App\Models\Ticket;
+use App\Models\TicketActivity;
 use App\Models\User;
 use App\Support\Percent;
+use App\Support\Timeline;
+use App\Support\TimelineEntry;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -48,7 +51,7 @@ class OverviewService
     /** Ticket statuses that never count as work, now or in the comparison with a week ago (same rule as Ticket::open). */
     private const NOT_COUNTED_TICKET_STATUSES = ['draft', 'archived'];
 
-    public function __construct(private readonly SprintService $sprints) {}
+    public function __construct(private readonly SprintService $sprints, private readonly Timeline $timeline) {}
 
     /**
      * @return array{
@@ -94,7 +97,7 @@ class OverviewService
      *     tickets: Collection<int, Ticket>,
      *     tasks: Collection<int, Task>,
      *     deadlines: Collection<int, array{type: string, model: Ticket|Task, reference: string, title: string, due: CarbonInterface}>,
-     *     activity: Collection<int, ActivityLog>
+     *     activity: Collection<int, TimelineEntry>
      * }
      */
     public function personal(User $user): array
@@ -228,30 +231,43 @@ class OverviewService
     }
 
     /**
-     * Newest activity on the tickets and tasks the viewer may see. The query narrows it with the same visibleTo
-     * scopes as every list; the policies then decide row by row (TicketPolicy::viewInternal keeps ticket activity
-     * away from a client and a draft away from everybody but its owner and the managers).
+     * Newest activity on the tickets and tasks the viewer may see. The four activity tables are per subject now
+     * (paper 2.6.1), so the feed asks the two that carry work items and applies the same policies row by row:
+     * TicketPolicy::viewInternal keeps a draft away from everybody but its owner and the managers.
      *
-     * @return Collection<int, ActivityLog>
+     * @return Collection<int, TimelineEntry>
      */
     private function recentActivity(User $user): Collection
     {
-        return ActivityLog::query()
-            ->where(fn (Builder $any) => $any
-                ->where(fn (Builder $q) => $q->where('subject_type', (new Ticket)->getMorphClass())
-                    ->whereIn('subject_id', Ticket::query()->visibleTo($user)->select('tickets.id')))
-                ->orWhere(fn (Builder $q) => $q->where('subject_type', (new Task)->getMorphClass())
-                    ->whereIn('subject_id', Task::query()->visibleTo($user)->select('tasks.id'))))
-            ->with(['causer', 'subject'])
-            ->latest('created_at')->latest('id')
-            ->limit(self::ACTIVITY_LIMIT * 4)
-            ->get()
-            ->filter(fn (ActivityLog $log): bool => match (true) {
-                $log->subject instanceof Ticket => Gate::forUser($user)->allows('viewInternal', $log->subject),
-                $log->subject instanceof Task => Gate::forUser($user)->allows('view', $log->subject),
-                default => false,
-            })
+        $limit = self::ACTIVITY_LIMIT * 4;
+
+        $ticketRows = TicketActivity::query()
+            ->whereIn('ticket_id', Ticket::query()->visibleTo($user)->select('tickets.id'))
+            ->with('actor')->latest('created_at')->latest('id')->limit($limit)->get();
+
+        $taskRows = TaskActivity::query()
+            ->whereIn('task_id', Task::query()->visibleTo($user)->select('tasks.id'))
+            ->with('actor')->latest('created_at')->latest('id')->limit($limit)->get();
+
+        $tickets = Ticket::query()->whereKey($ticketRows->pluck('ticket_id')->unique()->all())->get()->keyBy(fn (Ticket $t): int => (int) $t->getKey());
+        $tasks = Task::query()->whereKey($taskRows->pluck('task_id')->unique()->all())->get()->keyBy(fn (Task $t): int => (int) $t->getKey());
+
+        $visibleTickets = $ticketRows->filter(function (TicketActivity $row) use ($tickets, $user): bool {
+            $ticket = $tickets[$row->ticket_id] ?? null;
+
+            return $ticket instanceof Ticket && Gate::forUser($user)->allows('viewInternal', $ticket);
+        });
+
+        $visibleTasks = $taskRows->filter(function (TaskActivity $row) use ($tasks, $user): bool {
+            $task = $tasks[$row->task_id] ?? null;
+
+            return $task instanceof Task && Gate::forUser($user)->allows('view', $task);
+        });
+
+        return $visibleTickets->concat($visibleTasks)
+            ->sortByDesc(fn ($row): int => $row->created_at->getTimestamp())
             ->take(self::ACTIVITY_LIMIT)
+            ->map(fn ($row): TimelineEntry => $this->timeline->entry($row))
             ->values();
     }
 

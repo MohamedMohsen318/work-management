@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Contracts\ActivityRecorder;
-use App\Enums\ActivityEvent;
 use App\Enums\Priority;
 use App\Enums\ResolutionResult;
+use App\Enums\TicketActivityAction;
 use App\Enums\TicketStatus;
-use App\Models\ActivityLog;
 use App\Models\Ticket;
+use App\Models\TicketActivity;
 use App\Models\User;
 use App\Support\ShareLink;
 use Carbon\CarbonInterface;
@@ -61,7 +61,7 @@ class TicketShareService
                 'share_locale' => $this->supportedLocale($locale),
             ]);
 
-            $this->recorder->record($locked, $replaced ? ActivityEvent::ShareRotated : ActivityEvent::ShareCreated, $actor, [
+            $this->recorder->record($locked, $replaced ? TicketActivityAction::ShareRotated : TicketActivityAction::ShareCreated, $actor, [
                 'expires_at' => $expiresAt?->toIso8601String(),
                 'hint' => substr($token, -self::HINT_LENGTH),
             ]);
@@ -89,7 +89,7 @@ class TicketShareService
                 'share_locale' => null,
             ]);
 
-            $this->recorder->record($locked, ActivityEvent::ShareRevoked, $actor, ['hint' => $hint]);
+            $this->recorder->record($locked, TicketActivityAction::ShareRevoked, $actor, ['hint' => $hint, 'reason' => 'manual']);
 
             return $locked->refresh();
         });
@@ -124,11 +124,10 @@ class TicketShareService
             return false;
         }
 
-        return ActivityLog::query()
-            ->where('subject_type', $ticket->getMorphClass())
-            ->where('subject_id', $ticket->getKey())
-            ->where('event', ActivityEvent::ShareRevoked->value)
-            ->where('properties->reason', 'deploy')
+        return TicketActivity::query()
+            ->where('ticket_id', $ticket->getKey())
+            ->where('action', TicketActivityAction::ShareRevoked->value)
+            ->where('meta->reason', 'deploy')
             ->exists();
     }
 

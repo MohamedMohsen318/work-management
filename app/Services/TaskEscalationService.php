@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\ActivityEvent;
+use App\Contracts\ActivityRecorder;
 use App\Enums\NotificationType;
 use App\Enums\Priority;
+use App\Enums\TaskActivityAction;
 use App\Enums\TaskStatus;
 use App\Enums\UserRole;
 use App\Models\Task;
@@ -34,7 +35,7 @@ class TaskEscalationService
     public const LEVEL_2_AFTER_DAYS = 3;
 
     public function __construct(
-        private readonly ActivityLogService $activity,
+        private readonly ActivityRecorder $activity,
         private readonly NotificationService $notifications,
     ) {}
 
@@ -112,15 +113,15 @@ class TaskEscalationService
 
             $task->forceFill(['escalation_level' => $target, 'escalated_at' => now(), 'priority' => $newPriority])->save();
 
-            $this->activity->log($task, ActivityEvent::Updated, [
+            $this->activity->record($task, TaskActivityAction::Updated, null, [
                 'changes' => ['escalation_level' => ['old' => $current, 'new' => $target]],
                 'auto' => true, 'days_overdue' => $days,
-            ], causer: null);
+            ]);
 
             if ($newPriority !== $oldPriority) {
-                $this->activity->log($task, ActivityEvent::PriorityChanged, [
+                $this->activity->record($task, TaskActivityAction::PriorityChanged, null, [
                     'from' => $oldPriority->value, 'to' => $newPriority->value, 'auto' => true, 'reason' => 'overdue_escalation',
-                ], causer: null);
+                ]);
             }
 
             $notify = [$task, $target, $days, $newPriority];

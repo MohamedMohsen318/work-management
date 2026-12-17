@@ -12,6 +12,8 @@ use App\Enums\TicketType;
 use App\Exceptions\InvalidStatusTransitionException;
 use App\Models\Traits\TicketVisibility;
 use App\Observers\TicketObserver;
+use App\Support\Timeline;
+use App\Support\TimelineEntry;
 use Carbon\CarbonInterface;
 use Database\Factories\TicketFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -23,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 
 #[ObservedBy([TicketObserver::class])]
 class Ticket extends Model
@@ -209,12 +212,6 @@ class Ticket extends Model
         return $this->belongsToMany(User::class, 'ticket_follower')->withTimestamps();
     }
 
-    /** @return HasMany<TicketStatusHistory, $this> */
-    public function statusHistories(): HasMany
-    {
-        return $this->hasMany(TicketStatusHistory::class)->orderBy('created_at')->orderBy('id');
-    }
-
     /** @return HasMany<Task, $this> */
     public function tasks(): HasMany
     {
@@ -245,10 +242,20 @@ class Ticket extends Model
         return $this->morphMany(Reminder::class, 'remindable');
     }
 
-    /** @return MorphMany<ActivityLog, $this> */
-    public function activities(): MorphMany
+    /** @return HasMany<TicketActivity, $this> */
+    public function activities(): HasMany
     {
-        return $this->morphMany(ActivityLog::class, 'subject')->latest('created_at')->latest('id');
+        return $this->hasMany(TicketActivity::class)->latest('created_at')->latest('id');
+    }
+
+    /**
+     * The timeline: activity rows and comments merged at read time (paper 2.6.1), newest first.
+     *
+     * @return Collection<int, TimelineEntry>
+     */
+    public function timeline(int $limit = 15): Collection
+    {
+        return app(Timeline::class)->forTicket($this, $limit);
     }
 
     /**

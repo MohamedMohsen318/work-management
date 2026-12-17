@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
-use App\Enums\ActivityEvent;
 use App\Enums\CompleteSprintMode;
 use App\Enums\NotificationType;
 use App\Enums\Priority;
 use App\Enums\ResolutionResult;
 use App\Enums\SprintStatus;
 use App\Enums\TaskStatus;
+use App\Enums\TicketActivityAction;
 use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
 use App\Enums\UserRole;
@@ -28,7 +28,7 @@ class EnumTest extends TestCase
             'role' => [UserRole::class], 'priority' => [Priority::class], 'workflow owner' => [WorkflowOwner::class],
             'ticket category' => [TicketCategory::class], 'ticket status' => [TicketStatus::class], 'task status' => [TaskStatus::class], 'sprint status' => [SprintStatus::class],
             'resolution' => [ResolutionResult::class], 'complete mode' => [CompleteSprintMode::class],
-            'notification type' => [NotificationType::class], 'activity event' => [ActivityEvent::class],
+            'notification type' => [NotificationType::class], 'activity event' => [TicketActivityAction::class],
         ];
     }
 

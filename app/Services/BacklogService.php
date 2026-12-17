@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\ActivityEvent;
+use App\Contracts\ActivityRecorder;
 use App\Enums\Priority;
+use App\Enums\TaskActivityAction;
 use App\Exceptions\SprintStateException;
 use App\Models\Sprint;
 use App\Models\Task;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 class BacklogService
 {
     public function __construct(
-        private readonly ActivityLogService $activity,
+        private readonly ActivityRecorder $activity,
         private readonly SprintService $sprints,
     ) {}
 
@@ -43,7 +44,7 @@ class BacklogService
 
             foreach ($tasks as $task) {
                 $task->update(['sprint_id' => $sprint->id]);
-                $this->activity->log($task, ActivityEvent::MovedToSprint, ['to_sprint' => $sprint->name], causer: $actor);
+                $this->activity->record($task, TaskActivityAction::MovedToSprint, $actor, ['to_sprint' => $sprint->name, 'sprint_id' => $sprint->getKey()]);
             }
 
             return $tasks->count();
@@ -55,7 +56,7 @@ class BacklogService
         return DB::transaction(function () use ($task, $actor): Task {
             $from = $task->sprint?->name;
             $task->update(['sprint_id' => null]);
-            $this->activity->log($task, ActivityEvent::MovedToBacklog, ['from_sprint' => $from], causer: $actor);
+            $this->activity->record($task, TaskActivityAction::MovedToBacklog, $actor, ['from_sprint' => $from]);
 
             return $task;
         });

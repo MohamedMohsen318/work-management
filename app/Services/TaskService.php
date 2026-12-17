@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\ActivityEvent;
+use App\Contracts\ActivityRecorder;
+use App\Enums\TaskActivityAction;
 use App\Enums\TaskStatus;
 use App\Events\UserAssigned;
 use App\Events\WorkItemPriorityChanged;
@@ -29,7 +30,7 @@ use Throwable;
 class TaskService
 {
     public function __construct(
-        protected readonly ActivityLogService $activity,
+        protected readonly ActivityRecorder $activity,
         protected readonly AttachmentService $attachments,
         protected readonly LinkService $links,
         protected readonly SprintService $sprints,
@@ -164,13 +165,13 @@ class TaskService
             $locked->save();
 
             if ($locked->sprint_id !== $oldSprintId) {
-                $this->activity->log($locked, $locked->sprint_id ? ActivityEvent::MovedToSprint : ActivityEvent::MovedToBacklog, [
-                    'to_sprint' => $locked->sprint?->name,
-                ], causer: $actor);
+                $this->activity->record($locked, $locked->sprint_id ? TaskActivityAction::MovedToSprint : TaskActivityAction::MovedToBacklog, $actor, [
+                    'to_sprint' => $locked->sprint?->name, 'sprint_id' => $locked->sprint_id,
+                ]);
             }
 
             if ($locked->priority !== $oldPriority) {
-                $this->activity->log($locked, ActivityEvent::PriorityChanged, ['from' => $oldPriority->value, 'to' => $locked->priority->value], causer: $actor);
+                $this->activity->record($locked, TaskActivityAction::PriorityChanged, $actor, ['from' => $oldPriority->value, 'to' => $locked->priority->value]);
                 WorkItemPriorityChanged::dispatch($locked, $oldPriority->value, $locked->priority->value, $actor);
             }
 
@@ -245,7 +246,7 @@ class TaskService
     {
         return DB::transaction(function () use ($task, $title, $actor): ChecklistItem {
             $item = $task->checklistItems()->create(['title' => $title, 'position' => (int) $task->checklistItems()->max('position') + 1]);
-            $this->activity->log($task, ActivityEvent::ChecklistUpdated, ['added' => $title], causer: $actor);
+            $this->activity->record($task, TaskActivityAction::ChecklistUpdated, $actor, ['added' => $title]);
 
             return $item;
         });
@@ -255,7 +256,7 @@ class TaskService
     {
         return DB::transaction(function () use ($item, $done, $actor): ChecklistItem {
             $item->update(['is_done' => $done, 'completed_at' => $done ? now() : null]);
-            $this->activity->log($item->task, ActivityEvent::ChecklistUpdated, ['item' => $item->title, 'done' => $done], causer: $actor);
+            $this->activity->record($item->task, TaskActivityAction::ChecklistUpdated, $actor, ['item' => $item->title, 'done' => $done]);
 
             return $item;
         });
@@ -264,7 +265,7 @@ class TaskService
     public function removeChecklistItem(ChecklistItem $item, User $actor): void
     {
         DB::transaction(function () use ($item, $actor): void {
-            $this->activity->log($item->task, ActivityEvent::ChecklistUpdated, ['removed' => $item->title], causer: $actor);
+            $this->activity->record($item->task, TaskActivityAction::ChecklistUpdated, $actor, ['removed' => $item->title]);
             $item->delete();
         });
     }
@@ -308,10 +309,10 @@ class TaskService
         }
         $task->save(); // TaskObserver keeps completed_at / blocked_at consistent
 
-        $this->activity->log($task, $to === TaskStatus::Completed ? ActivityEvent::TaskCompleted : ActivityEvent::StatusChanged, [
+        $this->activity->record($task, $to === TaskStatus::Completed ? TaskActivityAction::Completed : TaskActivityAction::StatusChanged, $actor, [
             'from' => $from->value, 'to' => $to->value, 'reason' => $blockedReason,
             ...$this->completionSnapshot($task, $to),
-        ], causer: $actor);
+        ]);
 
         WorkItemStatusChanged::dispatch($task, $from->value, $to->value, $actor);
     }
@@ -341,10 +342,10 @@ class TaskService
             return;
         }
 
-        $this->activity->log($task, ActivityEvent::AssigneesChanged, [
+        $this->activity->record($task, TaskActivityAction::AssigneesChanged, $actor, [
             'added' => User::query()->whereIn('id', $changes['attached'])->pluck('name')->all(),
             'removed' => User::query()->withTrashed()->whereIn('id', $changes['detached'])->pluck('name')->all(),
-        ], causer: $actor);
+        ]);
 
         User::query()->whereIn('id', $changes['attached'])->get()->each(
             fn (User $assignee) => UserAssigned::dispatch($task, $assignee, $actor),
@@ -385,6 +386,6 @@ class TaskService
         $removed = $existing->keys()->diff($keep);
         $task->checklistItems()->whereIn('id', $removed->all())->delete();
 
-        $this->activity->log($task, ActivityEvent::ChecklistUpdated, ['items' => count($keep), 'removed' => $removed->count()], causer: $actor);
+        $this->activity->record($task, TaskActivityAction::ChecklistUpdated, $actor, ['items' => count($keep), 'removed' => $removed->count()]);
     }
 }

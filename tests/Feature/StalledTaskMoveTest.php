@@ -53,7 +53,7 @@ class StalledTaskMoveTest extends TestCase
         $this->assertSame($this->next->id, $task->sprint_id);
         $this->assertSame(TaskStatus::Blocked, $task->status);
         $this->assertSame('Waiting for the vendor', $task->blocked_reason);
-        $this->assertDatabaseHas('activity_logs', ['subject_id' => $task->id, 'event' => 'moved_to_sprint', 'causer_id' => $pm->id]);
+        $this->assertDatabaseHas('task_activities', ['task_id' => $task->id, 'action' => 'moved_to_sprint', 'actor_id' => $pm->id]);
     }
 
     public function test_a_stalled_task_goes_back_to_the_backlog_and_stays_blocked(): void
@@ -66,7 +66,7 @@ class StalledTaskMoveTest extends TestCase
         $task = $this->stalled->fresh();
         $this->assertNull($task->sprint_id);
         $this->assertSame(TaskStatus::Blocked, $task->status);
-        $this->assertDatabaseHas('activity_logs', ['subject_id' => $task->id, 'event' => 'moved_to_backlog', 'causer_id' => $pm->id]);
+        $this->assertDatabaseHas('task_activities', ['task_id' => $task->id, 'action' => 'moved_to_backlog', 'actor_id' => $pm->id]);
     }
 
     public function test_a_sprint_of_another_team_is_refused_and_nothing_changes(): void
@@ -77,7 +77,7 @@ class StalledTaskMoveTest extends TestCase
         $this->post(route('tasks.stalled.move', $this->stalled), ['sprint_id' => $foreign->id])->assertSessionHas('error');
 
         $this->assertSame($this->current->id, $this->stalled->fresh()->sprint_id);
-        $this->assertDatabaseMissing('activity_logs', ['subject_id' => $this->stalled->id, 'event' => 'moved_to_sprint']);
+        $this->assertDatabaseMissing('task_activities', ['task_id' => $this->stalled->id, 'action' => 'moved_to_sprint']);
     }
 
     public function test_a_closed_sprint_is_refused(): void
@@ -98,7 +98,7 @@ class StalledTaskMoveTest extends TestCase
         $this->post(route('tasks.stalled.move', $this->stalled), ['sprint_id' => $cancelled->id])->assertSessionHas('error');
 
         $this->assertSame($this->current->id, $this->stalled->fresh()->sprint_id);
-        $this->assertDatabaseMissing('activity_logs', ['subject_id' => $this->stalled->id, 'event' => 'moved_to_sprint']);
+        $this->assertDatabaseMissing('task_activities', ['task_id' => $this->stalled->id, 'action' => 'moved_to_sprint']);
     }
 
     public function test_the_move_decides_on_the_sprint_as_it_is_in_the_database_not_on_the_copy_the_caller_holds(): void
@@ -134,7 +134,7 @@ class StalledTaskMoveTest extends TestCase
             $this->fail('A closed sprint must not accept a task.');
         } catch (SprintStateException) {
             $this->assertNull($backlogTask->fresh()->sprint_id);
-            $this->assertDatabaseMissing('activity_logs', ['subject_id' => $backlogTask->id, 'event' => 'moved_to_sprint']);
+            $this->assertDatabaseMissing('task_activities', ['task_id' => $backlogTask->id, 'action' => 'moved_to_sprint']);
         }
     }
 
@@ -175,7 +175,7 @@ class StalledTaskMoveTest extends TestCase
         $this->post(route('tasks.stalled.move', $this->stalled), ['sprint_id' => $this->current->id])->assertSessionHas('error');
 
         $this->assertSame($this->current->id, $this->stalled->fresh()->sprint_id);
-        $this->assertDatabaseMissing('activity_logs', ['subject_id' => $this->stalled->id, 'event' => 'moved_to_sprint']);
+        $this->assertDatabaseMissing('task_activities', ['task_id' => $this->stalled->id, 'action' => 'moved_to_sprint']);
     }
 
     public function test_only_a_blocked_task_inside_a_sprint_can_be_moved_from_this_screen(): void

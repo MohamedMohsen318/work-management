@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Enums\ActivityEvent;
 use App\Enums\CompleteSprintMode;
 use App\Enums\TaskStatus;
-use App\Models\ActivityLog;
 use App\Models\Sprint;
+use App\Models\SprintActivity;
 use App\Models\Task;
+use App\Models\TaskActivity;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\OverviewService;
@@ -143,7 +143,7 @@ class SprintProgressTest extends TestCase
         $this->assertSame($sprint->id, $open->fresh()->carried_over_from_sprint_id);
         $this->assertSame($sprint->id, $draft->fresh()->sprint_id, 'a draft is not carried over: it stays in the sprint');
         $this->assertNull($draft->fresh()->carried_over_from_sprint_id);
-        $this->assertDatabaseMissing('activity_logs', ['subject_id' => $draft->id, 'event' => 'moved_to_backlog']);
+        $this->assertDatabaseMissing('task_activities', ['task_id' => $draft->id, 'action' => 'moved_to_backlog']);
     }
 
     public function test_the_completion_dialog_shows_what_completing_will_really_do(): void
@@ -193,7 +193,7 @@ class SprintProgressTest extends TestCase
         $sprint = $this->sprintWith(['completed' => 1]);
         [$open] = $this->tasks($sprint, TaskStatus::InProgress);
         [$draft] = $this->tasks($sprint, TaskStatus::Draft);
-        $logsOf = fn (Task $t): int => ActivityLog::query()->where('subject_type', $t->getMorphClass())->where('subject_id', $t->id)->count();
+        $logsOf = fn (Task $t): int => TaskActivity::query()->where('task_id', $t->id)->count();
         $draftLogsBefore = $logsOf($draft);
 
         app(SprintService::class)->cancel($sprint, $this->manager);
@@ -205,8 +205,8 @@ class SprintProgressTest extends TestCase
         // Creating the draft already wrote its own "created" row (TaskObserver), so "no entry" means: cancel() added none.
         $this->assertSame($draftLogsBefore, $logsOf($draft), 'no activity-log entry for a move that does not happen');
 
-        $log = ActivityLog::query()->where('subject_type', $sprint->getMorphClass())->where('subject_id', $sprint->id)->where('event', ActivityEvent::SprintCancelled->value)->firstOrFail();
-        $this->assertSame(1, $log->properties['returned_to_backlog'], 'only the real in-progress task is reported as returned');
+        $log = SprintActivity::query()->where('sprint_id', $sprint->id)->where('action', 'sprint_cancelled')->firstOrFail();
+        $this->assertSame(1, $log->meta['returned_to_backlog'], 'only the real in-progress task is reported as returned');
     }
 
     public function test_the_sprints_list_counters_follow_the_same_definition(): void

@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\ActivityEvent;
+use App\Contracts\ActivityRecorder;
 use App\Enums\ResolutionResult;
 use App\Enums\TaskStatus;
 use App\Enums\TeamKind;
+use App\Enums\TicketActivityAction;
 use App\Enums\TicketStatus;
 use App\Enums\UserRole;
 use App\Enums\WorkflowOwner;
@@ -18,11 +19,10 @@ use App\Exceptions\HandoffWithOpenTasksException;
 use App\Exceptions\InvalidStatusTransitionException;
 use App\Exceptions\ReturnWithActiveTasksException;
 use App\Exceptions\TeamKindMismatchException;
-use App\Models\ActivityLog;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\Ticket;
-use App\Models\TicketStatusHistory;
+use App\Models\TicketActivity;
 use App\Models\User;
 use App\Support\TeamKinds;
 use Illuminate\Support\Facades\DB;
@@ -42,7 +42,7 @@ use Illuminate\Support\Str;
 class TicketWorkflowService
 {
     public function __construct(
-        private readonly ActivityLogService $activity,
+        private readonly ActivityRecorder $activity,
         private readonly TicketPublicationService $publication,
         private readonly TicketPeopleService $people,
     ) {}
@@ -78,7 +78,6 @@ class TicketWorkflowService
             ];
 
             $this->move($locked, $from, $to, $targetTeam);
-            $this->recordHistory($locked, $from, $to, $actor);
             $this->announce($locked, $from, $to, $actor, $before, $note);
 
             return $locked;
@@ -100,11 +99,10 @@ class TicketWorkflowService
 
             $locked->resolve($result, $summary, $actor);
 
-            $this->recordHistory($locked, $from, TicketStatus::Resolved, $actor);
-            $this->activity->log($locked, ActivityEvent::Resolved, [
+            $this->recordHistory($locked, $from, TicketStatus::Resolved, $actor, [
                 'result' => $result->value, 'summary' => Str::limit($summary, 200),
                 ...$this->resolutionSnapshot($locked),
-            ], causer: $actor);
+            ], TicketActivityAction::Resolved);
 
             WorkItemStatusChanged::dispatch($locked, $from->value, TicketStatus::Resolved->value, $actor);
 
@@ -114,15 +112,27 @@ class TicketWorkflowService
         });
     }
 
-    public function recordHistory(Ticket $ticket, ?TicketStatus $from, TicketStatus $to, User $actor): void
-    {
-        TicketStatusHistory::query()->create([
-            'ticket_id' => $ticket->getKey(),
-            'from_status' => $from,
-            'to_status' => $to,
-            'owner' => $to->owner(),
-            'changed_by' => $actor->getKey(),
-            'created_at' => now(),
+    /**
+     * The one row a move writes (paper 4.5). It replaces the old history row and the old status_changed activity row
+     * at once, which is why a move no longer shows twice in the timeline: the status pair, both workflow owners, both
+     * teams, the actor and the note all live on the same row.
+     *
+     * @param  array<string, mixed>  $meta
+     */
+    public function recordHistory(
+        Ticket $ticket,
+        ?TicketStatus $from,
+        TicketStatus $to,
+        User $actor,
+        array $meta = [],
+        ?TicketActivityAction $action = null,
+    ): void {
+        $this->activity->record($ticket, $action ?? TicketActivityAction::StatusChanged, $actor, [
+            'from' => $from?->value,
+            'to' => $to->value,
+            'from_owner' => $from?->owner()?->value,
+            'to_owner' => $to->owner()?->value,
+            ...$meta,
         ]);
     }
 
@@ -291,9 +301,7 @@ class TicketWorkflowService
         $after = ['owner' => $to->owner(), 'team_id' => (int) $ticket->team_id];
         $people = $this->movePeople($ticket, $to->holdingKind(), $actor);
 
-        $this->activity->log($ticket, $this->reopens($from, $to) ? ActivityEvent::Reopened : ActivityEvent::StatusChanged, [
-            'from' => $from->value,
-            'to' => $to->value,
+        $this->recordHistory($ticket, $from, $to, $actor, [
             'from_owner' => $before['owner']?->value,
             'to_owner' => $after['owner']?->value,
             'from_team_id' => $before['team_id'],
@@ -302,7 +310,7 @@ class TicketWorkflowService
             'note' => $note === null ? null : Str::limit($note, 200),
             'demoted' => $people['demoted'],
             'promoted' => $people['promoted'],
-        ], causer: $actor);
+        ], $this->reopens($from, $to) ? TicketActivityAction::Reopened : TicketActivityAction::StatusChanged);
 
         if ($from->isDraft()) { // publishing is not a status change: the people on the ticket hear they were assigned
             $ticket->assignees()->get()->each(fn (User $assignee) => UserAssigned::dispatch($ticket, $assignee, $actor));
@@ -364,16 +372,15 @@ class TicketWorkflowService
      */
     private function lastDemoted(Ticket $ticket): array
     {
-        $rows = ActivityLog::query()
-            ->where('subject_type', $ticket->getMorphClass())
-            ->where('subject_id', $ticket->getKey())
-            ->where('event', ActivityEvent::StatusChanged->value)
+        $rows = TicketActivity::query()
+            ->where('ticket_id', $ticket->getKey())
+            ->whereIn('action', [TicketActivityAction::StatusChanged->value, TicketActivityAction::Reopened->value])
             ->latest('id')
             ->limit(50)
             ->get();
 
         foreach ($rows as $row) {
-            $demoted = $row->properties['demoted'] ?? [];
+            $demoted = $row->meta['demoted'] ?? [];
 
             if (is_array($demoted) && $demoted !== []) {
                 return array_values(array_map('intval', $demoted));

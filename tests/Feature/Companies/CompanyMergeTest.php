@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Companies;
 
-use App\Enums\ActivityEvent;
+use App\Enums\TicketActivityAction;
 use App\Enums\TicketStatus;
-use App\Models\ActivityLog;
 use App\Models\Company;
 use App\Models\CompanyMerge;
 use App\Models\Ticket;
+use App\Models\TicketActivity;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -76,14 +76,13 @@ class CompanyMergeTest extends TestCase
             ->post(route('companies.merge', $from), ['into_company_id' => $into->id])
             ->assertSessionHasNoErrors();
 
-        $log = ActivityLog::query()
-            ->where('subject_type', 'ticket')
-            ->where('subject_id', $ticket->id)
-            ->where('event', ActivityEvent::CompanyChanged->value)
+        $log = TicketActivity::query()
+            ->where('ticket_id', $ticket->id)
+            ->where('action', TicketActivityAction::CompanyChanged->value)
             ->firstOrFail();
 
-        $this->assertSame('Acme Co', $log->properties['from']);
-        $this->assertSame('Globex', $log->properties['to']);
+        $this->assertSame('Acme Co', $log->meta['from']);
+        $this->assertSame('Globex', $log->meta['to']);
     }
 
     public function test_a_company_cannot_be_merged_into_itself(): void

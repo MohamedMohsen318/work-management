@@ -6,7 +6,6 @@ namespace App\Http\Controllers;
 
 use App\Enums\NotificationType;
 use App\Http\Requests\NotificationFilterRequest;
-use App\Models\ActivityLog;
 use App\Models\Task;
 use App\Models\Ticket;
 use App\Models\UserNotification;
@@ -56,9 +55,8 @@ class NotificationController extends Controller
             'notification' => $notification,
             'visible' => $visible,
             'subject' => $visible ? $subject : null,
-            'timeline' => $visible && $subject !== null
-                ? ActivityLog::query()->where('subject_type', $subject->getMorphClass())->where('subject_id', $subject->getKey())->with('causer')->latest('created_at')->latest('id')->limit(6)->get()
-                : collect(),
+            // The timeline is the read-time merge of the item's activity rows and its comments (paper 2.6.1).
+            'timeline' => $visible && $subject !== null ? $subject->timeline(6) : collect(),
         ]);
     }
 
