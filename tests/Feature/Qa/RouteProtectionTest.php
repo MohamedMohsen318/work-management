@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Qa;
 
+use App\Http\Controllers\TicketController;
 use App\Http\Middleware\EnsureNotGuest;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Models\User;
 use App\Support\DemoGuest;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route;
@@ -144,7 +146,7 @@ class RouteProtectionTest extends TestCase
     public function test_the_inactive_check_runs_before_the_demo_guest_check(): void
     {
         // Resolving the HTTP kernel registers the configured web middleware with the router.
-        $this->app->make(\Illuminate\Contracts\Http\Kernel::class);
+        $this->app->make(Kernel::class);
 
         $route = Routes::named('tickets.index');
         $stack = app('router')->gatherRouteMiddleware($route);
@@ -197,7 +199,7 @@ class RouteProtectionTest extends TestCase
     {
         // Guards the scan: a method with no authorisation at all must be reported.
         $this->assertFalse($this->sourceDecides(new \ReflectionMethod(self::class, 'decidesWhoMayUseIt')));
-        $this->assertTrue($this->sourceDecides(new \ReflectionMethod(\App\Http\Controllers\TicketController::class, 'destroy')));
+        $this->assertTrue($this->sourceDecides(new \ReflectionMethod(TicketController::class, 'destroy')));
     }
 
     private function decidesWhoMayUseIt(Route $route): bool

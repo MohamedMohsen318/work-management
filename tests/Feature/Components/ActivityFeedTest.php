@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Components;
 
+use App\Enums\ActivityEvent;
 use App\Support\ComponentsGallery\Samples;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -46,7 +47,7 @@ class ActivityFeedTest extends ComponentTestCase
     {
         $log = Samples::oneLog()->first();
         $log->properties = ['excerpt' => '<script>alert(1)</script>'];
-        $log->event = \App\Enums\ActivityEvent::CommentAdded;
+        $log->event = ActivityEvent::CommentAdded;
 
         $this->assertStringNotContainsString('<script>', $this->render('<x-activity-feed :activities="$logs" />', ['logs' => [$log]]));
     }

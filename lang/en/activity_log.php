@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Change log',
     'subtitle' => 'Every change in the system (dates are Cairo time)',

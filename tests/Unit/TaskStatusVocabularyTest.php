@@ -57,7 +57,7 @@ class TaskStatusVocabularyTest extends TestCase
         }
     }
 
-    public function test_valuesOf_gives_the_raw_values(): void
+    public function test_values_of_gives_the_raw_values(): void
     {
         $this->assertSame(['completed', 'cancelled'], TaskStatus::valuesOf(TaskStatus::finished()));
     }

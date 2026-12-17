@@ -51,7 +51,7 @@ final class TicketPdfExporter implements ReportExporter
      */
     public function chunks(Builder $query): \Generator
     {
-        $rows = new TicketRows();
+        $rows = new TicketRows;
         $labels = $rows->labels();
         $empty = true;
 

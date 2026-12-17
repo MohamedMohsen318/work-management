@@ -37,8 +37,8 @@ final class AchievementXlsxExporter implements ReportExporter
 
     public function writeTo(AchievementReport $report, string $path): void
     {
-        $presenter = new AchievementPresenter();
-        $writer = new Writer();
+        $presenter = new AchievementPresenter;
+        $writer = new Writer;
         $writer->openToFile($path);
 
         try {
@@ -74,7 +74,7 @@ final class AchievementXlsxExporter implements ReportExporter
         $sheet->setName($name);
 
         if (App::currentLocale() === 'ar') {
-            $sheet->setSheetView((new SheetView())->setRightToLeft(true));
+            $sheet->setSheetView((new SheetView)->setRightToLeft(true));
         }
     }
 

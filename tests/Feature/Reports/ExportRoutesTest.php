@@ -101,7 +101,7 @@ class ExportRoutesTest extends TestCase
         $response = $this->get(route('reports.tickets.export.file', ['format' => 'xlsx', 'team_id' => $team->id]));
         $response->assertOk()->assertDownload();
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         $this->assertTrue($zip->open($response->baseResponse->getFile()->getPathname()));
         $xml = $zip->getFromName('xl/worksheets/sheet1.xml').$zip->getFromName('xl/sharedStrings.xml');
         $zip->close();

@@ -38,7 +38,7 @@ final class AchievementPdfExporter implements ReportExporter
         $rtl = App::currentLocale() === 'ar';
         $mpdf = MpdfFactory::make();
 
-        $html = view('reports.pdf', ['report' => $report, 'rtl' => $rtl, 'presenter' => new AchievementPresenter()])->render();
+        $html = view('reports.pdf', ['report' => $report, 'rtl' => $rtl, 'presenter' => new AchievementPresenter])->render();
 
         // mPDF refuses HTML longer than pcre.backtrack_limit: raise it for this document only.
         $original = (string) ini_get('pcre.backtrack_limit');

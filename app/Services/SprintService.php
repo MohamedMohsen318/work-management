@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Enums\ActivityEvent;
@@ -10,6 +12,7 @@ use App\Events\SprintCompleted;
 use App\Exceptions\ActiveSprintExistsException;
 use App\Exceptions\SprintStateException;
 use App\Exceptions\TeamMismatchException;
+use App\Models\ActivityLog;
 use App\Models\Sprint;
 use App\Models\Task;
 use App\Models\User;
@@ -322,7 +325,7 @@ class SprintService
     /**
      * The latest entries of the sprint's activity feed (the card on the sprint details page), newest first.
      *
-     * @return Collection<int, \App\Models\ActivityLog>
+     * @return Collection<int, ActivityLog>
      */
     public function recentActivity(Sprint $sprint, int $limit = 8): Collection
     {

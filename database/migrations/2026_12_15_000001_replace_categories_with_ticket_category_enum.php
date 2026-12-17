@@ -46,7 +46,7 @@ return new class extends Migration
             throw new RuntimeException(
                 "The categories table was not replaced. These tickets hold a category the enum does not know:\n"
                 .implode("\n", $unknown)
-                ."\nAdd the name to App\Enums\TicketCategory and to MAP in this migration, then run it again. Nothing was changed."
+                ."\nAdd the name to App\Enums\TicketCategory and to MAP in this migration, then run it again. Nothing was changed.",
             );
         }
 

@@ -109,7 +109,6 @@ class DashboardTest extends TestCase
         return $activity->map(fn (ActivityLog $log): string => $log->subject_type.':'.$log->subject_id)->unique()->values()->all();
     }
 
-
     #[Group('dashboard-counters')]
     public function test_the_counters_count_only_open_work_assigned_to_the_viewer(): void
     {
@@ -150,7 +149,6 @@ class DashboardTest extends TestCase
         $this->assertSame(0, $personal['counters']['overdue']);
         $this->assertCount(3, $personal['deadlines']);
     }
-
 
     #[Group('dashboard-counters')]
     public function test_my_tickets_and_my_tasks_show_five_rows_each_nearest_deadline_first(): void
@@ -201,7 +199,6 @@ class DashboardTest extends TestCase
         $this->assertSame(['ticket', 'task', 'ticket', 'task'], $deadlines->pluck('type')->all());
     }
 
-
     #[Group('dashboard-scopes')]
     public function test_recent_activity_covers_only_the_items_the_member_may_see(): void
     {
@@ -249,7 +246,6 @@ class DashboardTest extends TestCase
         $this->assertSame($activity->sortByDesc('id')->pluck('id')->all(), $activity->pluck('id')->all());
     }
 
-
     #[Group('dashboard-counters')]
     public function test_a_manager_counts_the_work_assigned_to_them_in_any_team(): void
     {
@@ -264,7 +260,6 @@ class DashboardTest extends TestCase
         $this->assertSame(2, $personal['counters']['due_soon']);
         $this->assertCount(2, $personal['deadlines']);
     }
-
 
     #[Group('dashboard-scopes')]
     public function test_a_client_follower_gets_no_internal_counters_or_lists(): void
@@ -298,7 +293,6 @@ class DashboardTest extends TestCase
         $this->assertSame(['draft' => 0, 'archived' => 1], $response->viewData('statusCards'));
         $this->assertFalse($response->viewData('mine')['internal']);
     }
-
 
     #[Group('dashboard-rendering')]
     public function test_the_status_cards_use_the_existing_service_numbers(): void
@@ -353,7 +347,6 @@ class DashboardTest extends TestCase
             ->assertSeeText(trans('dashboard.mine.title', [], 'ar'))
             ->assertSeeText(trans('dashboard.mine.open_tickets', [], 'ar'));
     }
-
 
     #[Group('dashboard-rendering')]
     public function test_the_two_dashboard_language_files_have_the_same_keys_and_placeholders(): void

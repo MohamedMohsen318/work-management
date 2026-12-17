@@ -43,7 +43,7 @@ class ExportLimitsTest extends TestCase
             }
         };
 
-        return new ExportRunner((new ExporterRegistry())->register($standIn));
+        return new ExportRunner((new ExporterRegistry)->register($standIn));
     }
 
     private function subject(int $rows): ExportSubject

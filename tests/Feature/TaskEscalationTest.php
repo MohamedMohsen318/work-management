@@ -12,6 +12,7 @@ use App\Models\Team;
 use App\Models\User;
 use App\Notifications\WorkItemNotification;
 use App\Services\TaskEscalationService;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -163,7 +164,7 @@ class TaskEscalationTest extends TestCase
     public function test_the_job_is_scheduled_hourly(): void
     {
         // Found by its cron expression; the job class is proven by running the event and seeing what it queues.
-        $events = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
+        $events = collect(app(Schedule::class)->events())
             ->filter(fn ($e): bool => $e->expression === '0 * * * *');
 
         $this->assertCount(1, $events);

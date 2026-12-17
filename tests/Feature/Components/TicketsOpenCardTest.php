@@ -6,6 +6,7 @@ namespace Tests\Feature\Components;
 
 use App\Enums\Priority;
 use App\Models\Ticket;
+use App\Services\TicketInsightService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -53,7 +54,7 @@ class TicketsOpenCardTest extends ComponentTestCase
 
         $wrapper = $this->render('<x-tickets.open-card />');
         $shared = $this->render('<x-stat-card :href="route(\'tickets.index\')" :label="__(\'ticket_insights.open_card.title\')" :value="$s[\'total\']" icon="ticket" tone="good" :hint="__(\'ticket_insights.open_card.hint\', $s)" />', [
-            's' => app(\App\Services\TicketInsightService::class)->openCard(auth()->user()),
+            's' => app(TicketInsightService::class)->openCard(auth()->user()),
         ]);
 
         $this->assertSame($this->normalised($shared), $this->normalised($wrapper));

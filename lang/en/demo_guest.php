@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Visitor account (read only)',
     'note' => 'Look around freely. This account cannot create, change or delete anything.',

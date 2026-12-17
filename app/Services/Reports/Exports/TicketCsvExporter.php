@@ -15,7 +15,7 @@ final class TicketCsvExporter
     /** @param Builder<Ticket> $query */
     public function stream(Builder $query): void
     {
-        $rows = new TicketRows();
+        $rows = new TicketRows;
         $out = fopen('php://output', 'w');
         fwrite($out, "\xEF\xBB\xBF");
         fputcsv($out, array_values(TicketRows::CSV_HEADERS), ',', '"', '\\');

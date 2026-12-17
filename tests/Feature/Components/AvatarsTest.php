@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Components;
 
+use App\Models\User;
 use App\Support\ComponentsGallery\Samples;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -73,6 +74,6 @@ class AvatarsTest extends ComponentTestCase
     public function test_ids_wrap_around_the_palette_and_missing_ids_use_the_first_colour(): void
     {
         $this->assertStringContainsString('bg-lime-soft', $this->render('<x-avatars :users="$u" />', ['u' => [$this->person(6, 'Six Six')]]));
-        $this->assertStringContainsString('bg-lime-soft', $this->render('<x-avatars :users="$u" />', ['u' => [new \App\Models\User(['name' => 'No Id'])]]));
+        $this->assertStringContainsString('bg-lime-soft', $this->render('<x-avatars :users="$u" />', ['u' => [new User(['name' => 'No Id'])]]));
     }
 }

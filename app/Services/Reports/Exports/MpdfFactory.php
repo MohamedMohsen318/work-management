@@ -28,7 +28,7 @@ final class MpdfFactory
 
         $mpdf->SetDirectionality(App::currentLocale() === 'ar' ? 'rtl' : 'ltr');
         $mpdf->SetHTMLFooter(
-            '<div style="text-align: center; font-size: 10pt;">'.e(__('reports.page')).' {PAGENO} / {nbpg}</div>'
+            '<div style="text-align: center; font-size: 10pt;">'.e(__('reports.page')).' {PAGENO} / {nbpg}</div>',
         );
 
         return $mpdf;

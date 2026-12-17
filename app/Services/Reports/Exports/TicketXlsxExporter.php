@@ -32,8 +32,8 @@ final class TicketXlsxExporter implements ReportExporter
             throw new \InvalidArgumentException('The ticket Excel file exports tickets.');
         }
 
-        $rows = new TicketRows();
-        $writer = new Writer();
+        $rows = new TicketRows;
+        $writer = new Writer;
         $writer->openToFile($path);
 
         try {
@@ -41,7 +41,7 @@ final class TicketXlsxExporter implements ReportExporter
             $sheet->setName(__('report_export.sheet'));
 
             if (App::currentLocale() === 'ar') {
-                $sheet->setSheetView((new SheetView())->setRightToLeft(true));
+                $sheet->setSheetView((new SheetView)->setRightToLeft(true));
             }
 
             $writer->addRow($this->row($rows->labels()));

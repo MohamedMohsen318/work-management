@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'New client account',
     'subtitle' => 'Registration is by invitation only. Create the account here and hand the credentials to the client.',

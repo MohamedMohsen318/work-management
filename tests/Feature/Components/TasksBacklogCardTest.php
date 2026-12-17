@@ -6,6 +6,7 @@ namespace Tests\Feature\Components;
 
 use App\Enums\TaskStatus;
 use App\Models\Task;
+use App\Services\TaskInsightService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\LoadsTaskAreaRoutes;
@@ -48,7 +49,7 @@ class TasksBacklogCardTest extends ComponentTestCase
         $this->signIn('admin');
         Task::factory()->status(TaskStatus::Draft)->create();
 
-        $stats = app(\App\Services\TaskInsightService::class)->forViewer(auth()->user())->backlogCard();
+        $stats = app(TaskInsightService::class)->forViewer(auth()->user())->backlogCard();
         $wrapper = $this->render('<x-tasks.backlog-card />');
         $shared = $this->render('<x-stat-card :href="route(\'backlog.index\')" :label="__(\'task_planning.backlog_card.title\')" :value="$s[\'total\']" icon="clipboard-check" tone="good" :hint="__(\'task_planning.backlog_card.hint\', $s)" />', ['s' => $stats]);
 

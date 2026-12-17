@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'team' => 'You can only use your own team for a ticket.',
     'assignee' => ':name cannot be assigned: the assignee must be an active working member of the ticket\'s team.',

@@ -15,7 +15,7 @@ final class ExporterRegistry
 
     public function __construct()
     {
-        foreach ([new TicketPdfExporter(), new TicketXlsxExporter(), new AchievementPdfExporter(), new AchievementXlsxExporter()] as $exporter) {
+        foreach ([new TicketPdfExporter, new TicketXlsxExporter, new AchievementPdfExporter, new AchievementXlsxExporter] as $exporter) {
             $this->register($exporter);
         }
     }

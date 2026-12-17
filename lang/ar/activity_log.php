@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'سجل التغييرات',
     'subtitle' => 'كل التغييرات في النظام (التواريخ بتوقيت القاهرة)',

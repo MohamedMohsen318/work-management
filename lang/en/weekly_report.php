@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'subject' => ':app: weekly report, :from to :to',
     'greeting' => 'Hello :name,',

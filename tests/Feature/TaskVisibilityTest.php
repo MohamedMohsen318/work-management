@@ -10,6 +10,7 @@ use App\Models\Task;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\TaskInsightService;
+use App\Services\TaskStatsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\LoadsTaskAreaRoutes;
 use Tests\Support\QaWorld;
@@ -125,9 +126,9 @@ class TaskVisibilityTest extends TestCase
         Task::factory()->count(5)->create(['team_id' => $w->otherTeam->id, 'status' => TaskStatus::InProgress]);
 
         $this->actingAs($w->teammate)->get(route('tasks.index'))->assertOk();
-        $this->assertSame(2, $this->app->make(\App\Services\TaskStatsService::class)->for($w->teammate)['active']['value']);
-        $this->assertSame(7, $this->app->make(\App\Services\TaskStatsService::class)->for($w->pm)['active']['value']);
-        $this->assertSame(0, $this->app->make(\App\Services\TaskStatsService::class)->for($w->stakeholder)['active']['value']);
+        $this->assertSame(2, $this->app->make(TaskStatsService::class)->for($w->teammate)['active']['value']);
+        $this->assertSame(7, $this->app->make(TaskStatsService::class)->for($w->pm)['active']['value']);
+        $this->assertSame(0, $this->app->make(TaskStatsService::class)->for($w->stakeholder)['active']['value']);
     }
 
     // ---------------------------------------------------- 404 outside, 403 inside

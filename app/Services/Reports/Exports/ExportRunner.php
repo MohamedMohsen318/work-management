@@ -6,6 +6,7 @@ namespace App\Services\Reports\Exports;
 
 use App\Models\ReportExport;
 use App\Models\User;
+use App\Services\Reports\ReportTooLarge;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -26,7 +27,7 @@ final class ExportRunner
     /**
      * @return string path of the finished file; the caller sends it and deletes it afterwards
      *
-     * @throws \App\Services\Reports\ReportTooLarge
+     * @throws ReportTooLarge
      */
     public function run(ExportSubject $subject, ExportFormat $format, User $actor, ?User $target = null, ?int $days = null): string
     {

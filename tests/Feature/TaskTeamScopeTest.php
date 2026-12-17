@@ -8,7 +8,6 @@ use App\Exceptions\TaskScopeException;
 use App\Models\Sprint;
 use App\Models\Task;
 use App\Models\Team;
-use App\Models\User;
 use App\Services\TaskLookupService;
 use App\Services\TaskService;
 use Illuminate\Foundation\Testing\RefreshDatabase;

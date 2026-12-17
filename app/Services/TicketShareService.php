@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\Priority;
+use App\Enums\ResolutionResult;
+use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -81,9 +84,9 @@ class TicketShareService
      * time per owner, attachments, links, tasks, reminders, needs_tech) is deliberately absent.
      *
      * @return array{
-     *     reference: string, title: string, description: string, status: \App\Enums\TicketStatus, priority: \App\Enums\Priority,
+     *     reference: string, title: string, description: string, status: TicketStatus, priority: Priority,
      *     created_at: ?CarbonInterface, updated_at: ?CarbonInterface, due_date: ?CarbonInterface,
-     *     resolution: array{result: ?\App\Enums\ResolutionResult, summary: ?string, resolved_at: ?CarbonInterface}|null,
+     *     resolution: array{result: ?ResolutionResult, summary: ?string, resolved_at: ?CarbonInterface}|null,
      *     expires_at: ?CarbonInterface
      * }
      */

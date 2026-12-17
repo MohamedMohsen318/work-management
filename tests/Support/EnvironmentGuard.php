@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 
 /**
@@ -55,7 +56,7 @@ final class EnvironmentGuard
      */
     public static function inspect(Application $app): array
     {
-        /** @var \Illuminate\Contracts\Config\Repository $config */
+        /** @var Repository $config */
         $config = $app->make('config');
 
         $connections = [];

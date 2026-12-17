@@ -251,7 +251,7 @@ class ConcurrencyTest extends TestCase
         try {
             $this->onSecondConnection(fn () => app(SprintService::class)->activate($staleCopy, $manager));
             $this->fail('The second activation of an already active sprint must be refused.');
-        } catch (\App\Exceptions\SprintStateException) {
+        } catch (SprintStateException) {
             $this->assertSame(SprintStatus::Active, Sprint::query()->find($sprint->id)->status);
         }
     }

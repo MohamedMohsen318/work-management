@@ -7,7 +7,6 @@ namespace Tests\Feature;
 use App\Enums\TaskStatus;
 use App\Models\Task;
 use App\Models\Team;
-use App\Models\User;
 use App\Services\StatsService;
 use App\Services\TaskInsightService;
 use App\Services\TaskStatsService;

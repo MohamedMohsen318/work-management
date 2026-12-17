@@ -31,7 +31,7 @@ class AchievementExportTest extends TestCase
     public function test_pdf_is_produced_for_items_and_for_an_empty_period(): void
     {
         foreach ([[$this->item()], []] as $items) {
-            $pdf = (new AchievementPdfExporter())->render($this->report($items));
+            $pdf = (new AchievementPdfExporter)->render($this->report($items));
 
             $this->assertStringStartsWith('%PDF', $pdf);
         }
@@ -42,7 +42,7 @@ class AchievementExportTest extends TestCase
         ini_set('pcre.backtrack_limit', '1000'); // far below the size of the document, so the exporter must raise it
 
         try {
-            (new AchievementPdfExporter())->render($this->report([$this->item()]));
+            (new AchievementPdfExporter)->render($this->report([$this->item()]));
 
             $this->assertSame('1000', ini_get('pcre.backtrack_limit'));
         } finally {
@@ -53,9 +53,9 @@ class AchievementExportTest extends TestCase
     public function test_xlsx_is_rtl_has_two_sheets_and_no_formulas(): void
     {
         $path = tempnam(sys_get_temp_dir(), 'xlsx');
-        (new AchievementXlsxExporter())->writeTo($this->report([$this->item('=1+1')]), $path);
+        (new AchievementXlsxExporter)->writeTo($this->report([$this->item('=1+1')]), $path);
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         $this->assertTrue($zip->open($path));
         $summary = $zip->getFromName('xl/worksheets/sheet1.xml');
         $items = $zip->getFromName('xl/worksheets/sheet2.xml');

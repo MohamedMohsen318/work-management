@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 /** The task_*.php language files belong to the tasks area, so the shared LanguageFilesTest does not look at them. */
@@ -30,7 +31,7 @@ class TaskAreaLanguageTest extends TestCase
         $missing = [];
 
         foreach ([app_path(), resource_path('views')] as $root) {
-            foreach (\Illuminate\Support\Facades\File::allFiles($root) as $file) {
+            foreach (File::allFiles($root) as $file) {
                 if (! preg_match_all("/__\(\s*'(task_(?:area|planning|escalation|attachments)\.[A-Za-z0-9_.]+)'/", $file->getContents(), $matches)) {
                     continue;
                 }

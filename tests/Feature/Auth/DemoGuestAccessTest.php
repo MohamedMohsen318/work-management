@@ -14,6 +14,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Models\UserNotification;
 use App\Support\DemoGuest;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -263,7 +264,7 @@ class DemoGuestAccessTest extends TestCase
 
         $this->post(route('password.email'), ['email' => $member->email])->assertSessionHas('status');
 
-        Notification::assertSentTo($member, \Illuminate\Auth\Notifications\ResetPassword::class);
+        Notification::assertSentTo($member, ResetPassword::class);
     }
 
     public function test_other_accounts_still_mark_a_notification_as_read(): void

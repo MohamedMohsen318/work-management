@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Qa;
 
+use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
+use App\Models\Team;
 use App\Models\Ticket;
 use App\Services\TicketListService;
+use App\Services\TicketShareService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -119,7 +123,7 @@ class TicketTabsAndCustomerEdgeCasesTest extends TestCase
     }
 
     /** @param array<string, mixed> $query */
-    #[\PHPUnit\Framework\Attributes\DataProvider('badTypeValues')]
+    #[DataProvider('badTypeValues')]
     public function test_anything_but_the_two_tab_names_is_rejected(array $query): void
     {
         $this->signIn();
@@ -205,12 +209,12 @@ class TicketTabsAndCustomerEdgeCasesTest extends TestCase
 
     public function test_the_suggestion_list_stops_at_its_cap(): void
     {
-        $team = \App\Models\Team::factory()->create();
+        $team = Team::factory()->create();
         $author = $this->makeUser();
 
         Ticket::factory()->count(TicketListService::CUSTOMER_SUGGESTIONS + 1)
             ->sequence(fn ($sequence): array => ['customer' => sprintf('Customer %03d', $sequence->index)])
-            ->create(['team_id' => $team->id, 'category' => \App\Enums\TicketCategory::Bug, 'created_by' => $author->id]);
+            ->create(['team_id' => $team->id, 'category' => TicketCategory::Bug, 'created_by' => $author->id]);
 
         $customers = app(TicketListService::class)->customers();
 
@@ -222,7 +226,7 @@ class TicketTabsAndCustomerEdgeCasesTest extends TestCase
     public function test_the_customer_never_reaches_the_client_page_even_when_it_is_hostile(): void
     {
         $ticket = $this->ticket('Hostile', true, ['customer' => 'Secret Customer Omega']);
-        $ticket = app(\App\Services\TicketShareService::class)->share($ticket, null, 'en');
+        $ticket = app(TicketShareService::class)->share($ticket, null, 'en');
 
         $this->get(route('public-ticket', ['token' => $ticket->share_token]))->assertOk()->assertDontSee('Secret Customer Omega');
     }

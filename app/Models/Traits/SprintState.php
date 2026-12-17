@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models\Traits;
 
 /** Derived state of one sprint, so no view or service has to repeat the rule. */

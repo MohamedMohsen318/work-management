@@ -39,7 +39,7 @@ class TicketExportFormatsTest extends TestCase
 
     public function test_the_pdf_holds_the_heading_and_the_ticket_and_is_one_page(): void
     {
-        $exporter = new TicketPdfExporter();
+        $exporter = new TicketPdfExporter;
         $html = implode('', iterator_to_array($exporter->chunks($this->subject()->query), false));
 
         $this->assertStringContainsString(e(__('report_export.heading')), $html);
@@ -61,7 +61,7 @@ class TicketExportFormatsTest extends TestCase
     {
         $query = app(TicketExporter::class)->query(ReportFilters::fromArray(['team_id' => Team::factory()->create()->id]));
 
-        $html = implode('', iterator_to_array((new TicketPdfExporter())->chunks($query), false));
+        $html = implode('', iterator_to_array((new TicketPdfExporter)->chunks($query), false));
 
         $this->assertStringContainsString(e(__('report_export.empty')), $html);
     }
@@ -69,10 +69,10 @@ class TicketExportFormatsTest extends TestCase
     public function test_the_xlsx_has_the_declared_columns_and_keeps_a_formula_as_text(): void
     {
         $path = tempnam(sys_get_temp_dir(), 'xlsx');
-        (new TicketXlsxExporter())->write($this->subject(), $path);
+        (new TicketXlsxExporter)->write($this->subject(), $path);
 
         $rows = [];
-        $reader = new Reader();
+        $reader = new Reader;
         $reader->open($path);
         foreach ($reader->getSheetIterator() as $sheet) {
             foreach ($sheet->getRowIterator() as $row) {
@@ -83,7 +83,7 @@ class TicketExportFormatsTest extends TestCase
         unlink($path);
 
         $this->assertCount(2, $rows);
-        $this->assertSame(array_values((new TicketRows())->labels()), $rows[0]);
+        $this->assertSame(array_values((new TicketRows)->labels()), $rows[0]);
         $this->assertSame(count(TicketRows::COLUMNS), count($rows[1]));
         $this->assertSame([$this->ticket->reference, '=1+1', 'Payments'], array_slice($rows[1], 0, 3));
         $this->assertSame('Payment failed', $rows[1][9]);

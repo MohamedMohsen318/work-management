@@ -98,7 +98,7 @@ class SprintProgressTest extends TestCase
         $this->assertSame(
             count(TaskStatus::cases()) - count(SprintService::excludedFromProgress()),
             $stats['total'],
-            'a status added to TaskStatus later must either be counted or be listed in SprintService::excludedFromProgress()'
+            'a status added to TaskStatus later must either be counted or be listed in SprintService::excludedFromProgress()',
         );
         $this->assertSame($stats['total'], $stats['not_started'] + $stats['in_progress'] + $stats['blocked'] + $stats['completed']);
     }

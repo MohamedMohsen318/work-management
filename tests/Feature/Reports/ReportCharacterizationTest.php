@@ -11,8 +11,8 @@ use App\Models\Task;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Services\ReportService;
 use App\Services\Reports\AchievementCounts;
+use App\Services\ReportService;
 use App\Support\ReportFilters;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -210,7 +210,7 @@ class ReportCharacterizationTest extends TestCase
     {
         $response = $this->get(route('reports.achievement.export', ['user' => $user, 'format' => 'xlsx', 'days' => $days]))->assertOk();
         $summary = [];
-        $reader = new Reader();
+        $reader = new Reader;
         $reader->open($response->baseResponse->getFile()->getPathname());
 
         foreach ($reader->getSheetIterator() as $sheet) {

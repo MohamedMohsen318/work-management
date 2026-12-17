@@ -13,7 +13,7 @@ final class ReportClock
 
     public static function at(CarbonImmutable $moment): self
     {
-        $clock = new self();
+        $clock = new self;
         $clock->fixed = $moment;
 
         return $clock;

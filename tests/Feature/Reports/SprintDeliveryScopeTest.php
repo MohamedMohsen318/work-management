@@ -8,6 +8,7 @@ use App\Enums\TaskStatus;
 use App\Models\Sprint;
 use App\Models\Task;
 use App\Models\Team;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -16,7 +17,7 @@ class SprintDeliveryScopeTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @return array{0: Team, 1: Sprint, 2: \App\Models\User, 3: Task} team, sprint, the colleague (one task) and an unassigned completed task */
+    /** @return array{0: Team, 1: Sprint, 2: User, 3: Task} team, sprint, the colleague (one task) and an unassigned completed task */
     private function sprintWithTwoAssignees(): array
     {
         $team = Team::factory()->create();
