@@ -14,7 +14,9 @@ class TicketResolutionController extends Controller
 {
     public function store(ResolveTicketRequest $request, Ticket $ticket, TicketService $tickets): RedirectResponse
     {
-        $tickets->resolve($ticket, ResolutionResult::from($request->validated('result')), $request->validated('summary'), $request->user());
+        $reason = $request->filled('closure_reason') ? (string) $request->validated('closure_reason') : null;
+
+        $tickets->resolve($ticket, ResolutionResult::from($request->validated('result')), $request->validated('summary'), $request->user(), $reason);
 
         return back()->with('success', __('ui.flash.ticket_resolved'));
     }

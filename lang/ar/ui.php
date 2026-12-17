@@ -19,6 +19,7 @@ return [
         'task_performance' => 'أداء المهام',
         'sprint_performance' => 'أداء السبرنتات',
         'notifications' => 'الإشعارات',
+        'clusters' => 'المجموعات',
         'users' => 'المستخدمون',
         'profile' => 'ملفي الشخصي',
         'logout' => 'تسجيل الخروج',

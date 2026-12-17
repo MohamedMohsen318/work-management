@@ -16,6 +16,7 @@ return [
     'created' => 'Created',
     'resolved' => 'Resolved',
     'description' => 'Description',
+    'closure_reason' => 'Closure reason',
     'empty' => 'No matching tickets',
     'too_large' => 'This export has :count rows and the limit is :max. Narrow the filters or choose a shorter period.',
     'export_pdf' => 'Export PDF',

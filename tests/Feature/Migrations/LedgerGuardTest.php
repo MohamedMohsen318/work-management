@@ -84,10 +84,10 @@ final class LedgerGuardTest extends TestCase
 
     public function test_the_right_order_restores_the_column_and_then_drops_the_ledger(): void
     {
-        // four migrations now sit on top of the pair: M-3 (five roles and team kinds) arrived with part B and M-4 (the
-        // share token hash) with phase 3, so undoing the pair means rolling back four, in the same order the guard
-        // checks.
-        $down = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 9]);
+        // eight migrations now sit on top of the pair: M-3 (five roles and team kinds) arrived with part B, M-4 (the
+        // share token hash) with phase 3, M-5 to M-9 with phases 4 and 5, and M-10 (issue clusters and the closure
+        // record) with phase 6, so undoing the pair means rolling back eight, in the same order the guard checks.
+        $down = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 10]);
 
         $this->assertSame(0, $down['code'], $down['output']);
 

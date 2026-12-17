@@ -6,6 +6,7 @@ namespace App\Http\Requests;
 
 use App\Enums\TicketStatus;
 use App\Models\Ticket;
+use App\Services\TicketClosureGuard;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -41,6 +42,8 @@ class ChangeTicketStatusRequest extends FormRequest
             'status' => ['required', Rule::enum(TicketStatus::class)],
             'handoff_team_id' => ['nullable', 'integer', 'exists:teams,id'],
             'note' => ['nullable', 'string', 'max:2000'],
+            // The owner's written reason for closing a ticket that still has open tasks (paper 4.8.6).
+            'closure_reason' => ['nullable', 'string', 'min:'.TicketClosureGuard::MINIMUM_REASON, 'max:2000'],
         ];
     }
 

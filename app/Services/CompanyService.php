@@ -27,7 +27,10 @@ use Illuminate\Support\Str;
  */
 class CompanyService
 {
-    public function __construct(private readonly ActivityRecorder $activity) {}
+    public function __construct(
+        private readonly ActivityRecorder $activity,
+        private readonly IssueClusterService $clusters,
+    ) {}
 
     /** @param array<string, mixed> $data */
     public function create(array $data, User $actor): Company
@@ -115,7 +118,7 @@ class CompanyService
 
     /**
      * Fold $from into $into. The survivor keeps its own name and id; the source is soft-deleted, which frees its name
-     * and slug in the same statement, and one company_merges row records what happened.
+     * and slug in the same statement, and one company_merges row records what happened, the cluster folds included.
      */
     public function merge(Company $from, Company $into, User $actor): Company
     {
@@ -141,18 +144,24 @@ class CompanyService
                 'contact_phone' => $target->contact_phone ?: $source->contact_phone,
             ])->save();
 
+            $source->delete();
+
+            // The cluster side of the merge (paper 4.8.1): the source company's clusters fold into the destination's
+            // clusters by title key, the tickets follow their cluster, and the six integrity assertions run before
+            // this transaction commits. It runs after the source is soft-deleted because one of the assertions is
+            // that the destination is closed.
+            $clustersMoved = $this->clusters->mergeForCompany($source, $target, $actor);
+
             CompanyMerge::query()->create([
                 'from_company_id' => $source->getKey(),
                 'into_company_id' => $target->getKey(),
                 'from_name' => $source->name,
                 'from_slug' => $source->slug,
                 'tickets_moved' => count($ticketIds),
-                'clusters_moved' => 0, // issue_clusters arrive in phase 6; the column exists for that merge
+                'clusters_moved' => $clustersMoved,
                 'merged_by' => $actor->getKey(),
                 'merged_at' => now(),
             ]);
-
-            $source->delete();
 
             foreach (Ticket::withTrashed()->whereKey($ticketIds)->get() as $ticket) {
                 $this->activity->record($ticket, TicketActivityAction::CompanyChanged, $actor, [

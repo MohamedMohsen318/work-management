@@ -58,6 +58,9 @@ final class Timeline
         'moved_to_sprint' => 'layers',
         'moved_to_backlog' => 'inbox',
         'role_changed' => 'shield',
+        'cluster_linked' => 'layers',
+        'cluster_unlinked' => 'layers',
+        'closed_with_open_tasks' => 'alert-triangle',
     ];
 
     /** @return Collection<int, TimelineEntry> newest first */

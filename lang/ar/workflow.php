@@ -22,6 +22,12 @@ return [
     'primary_assignee' => 'المسؤول الأساسي',
     'receiving_team' => 'الفريق المستلم (لما الحالة تكون لفريق تاني)',
     'note' => 'ملاحظة: تعليق التسليم أو السبب',
+    'close_with_open_tasks' => 'التذكرة لسه فيها :count تاسك مفتوح: :tasks. خلّصهم أو ألغيهم الأول. الإغلاق بتاسكات مفتوحة للمالك بس، وبسبب مكتوب.',
+    'closure_reason_missing' => 'اكتب سبب إغلاق تذكرة فيها تاسكات مفتوحة (:min حرف على الأقل).',
+    'closure_reason_too_short' => 'السبب قصير: اكتب :min حرف على الأقل.',
+    'closure_reason' => 'سبب الإغلاق',
+    'closed_with_open_tasks' => 'أُغلقت بتاسكات مفتوحة: :tasks',
+    'open_tasks' => 'تاسكات مفتوحة على التذكرة',
     'status_changed' => 'انتقلت من :from إلى :to',
     'team_changed' => 'انتقلت من :from إلى :to',
 ];

@@ -19,7 +19,7 @@ class LanguageFilesTest extends TestCase
 
     public function test_english_and_arabic_have_identical_keys_for_the_files_we_own(): void
     {
-        foreach (['enums', 'ui', 'activity', 'requests', 'exceptions', 'notifications', 'mail', 'errors', 'time', 'sprints'] as $file) {
+        foreach (['enums', 'ui', 'activity', 'requests', 'exceptions', 'notifications', 'mail', 'errors', 'time', 'sprints', 'clusters'] as $file) {
             $en = array_keys($this->flatten('en', $file));
             $ar = array_keys($this->flatten('ar', $file));
 

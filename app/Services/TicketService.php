@@ -32,6 +32,7 @@ class TicketService
         private readonly TicketPeopleService $people,
         private readonly ActivityRecorder $activityRecorder,
         private readonly TicketShareService $shares,
+        private readonly IssueClusterService $clusters,
     ) {}
 
     /**
@@ -115,6 +116,12 @@ class TicketService
                 ]);
             }
 
+            // A company change re-runs the cluster pairing rules: a company cluster that no longer matches the
+            // ticket's company lets the ticket go, and a system cluster keeps it (paper 4.8.1).
+            if (array_key_exists('company_id', $data) && (int) $oldCompanyId !== (int) $locked->company_id) {
+                $this->clusters->revalidateCompany($locked, $oldCompanyId, $locked->company_id, $actor);
+            }
+
             // Paper 5.5: the two columns that used to ride on the generic diff are their own events.
             if ((int) $oldTeamId !== (int) $locked->team_id) {
                 $this->activityRecorder->record($locked, TicketActivityAction::TeamChanged, $actor, [
@@ -160,14 +167,14 @@ class TicketService
         return is_string($name) ? $name : null;
     }
 
-    public function changeStatus(Ticket $ticket, TicketStatus $to, User $actor, ?int $receivingTeamId = null, ?string $note = null): Ticket
+    public function changeStatus(Ticket $ticket, TicketStatus $to, User $actor, ?int $receivingTeamId = null, ?string $note = null, ?string $closureReason = null): Ticket
     {
-        return $this->workflow->changeStatus($ticket, $to, $actor, $receivingTeamId, $note);
+        return $this->workflow->changeStatus($ticket, $to, $actor, $receivingTeamId, $note, $closureReason);
     }
 
-    public function resolve(Ticket $ticket, ResolutionResult $result, string $summary, User $actor): Ticket
+    public function resolve(Ticket $ticket, ResolutionResult $result, string $summary, User $actor, ?string $closureReason = null): Ticket
     {
-        return $this->workflow->resolve($ticket, $result, $summary, $actor);
+        return $this->workflow->resolve($ticket, $result, $summary, $actor, $closureReason);
     }
 
     public function follow(Ticket $ticket, User $user): void

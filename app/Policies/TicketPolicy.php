@@ -108,6 +108,19 @@ class TicketPolicy
         return $this->changeStatus($user, $ticket);
     }
 
+    /**
+     * Closing is any move into resolved or archived (paper 4.8.6). This ability answers who may attempt it; the
+     * open-task rule and the reason requirement are TicketClosureGuard's, called by the workflow service alone.
+     */
+    public function close(User $user, Ticket $ticket): bool
+    {
+        if ($ticket->status->isClosed() || $ticket->status->isDraft() || $this->stranded($user, $ticket)) {
+            return false;
+        }
+
+        return $user->role === UserRole::Owner || $this->managesHoldingTeam($user, $ticket);
+    }
+
     /** Resolve follows the holding team: the manager of the team that owns the ticket now (paper 3.2, 4.6). */
     public function resolve(User $user, Ticket $ticket): bool
     {

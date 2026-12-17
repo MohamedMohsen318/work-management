@@ -70,8 +70,8 @@ final class TicketCompanyBackfillTest extends TestCase
     private function rollbackPhase(): void
     {
         // M-3 (five roles and team kinds) and M-4 (the share token hash) sit on top of the pair, so undoing the pair
-        // is nine steps: M-1 and M-2 sit under M-3, M-4, M-5, M-6, M-7, M-8 and M-9.
-        $result = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 9]);
+        // is ten steps: M-1 and M-2 sit under M-3 to M-10.
+        $result = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 10]);
 
         $this->assertSame(0, $result['code'], "migrate:rollback --step=9 failed:\n".$result['output']);
     }

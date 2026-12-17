@@ -75,7 +75,11 @@
             @endif
 
             @if ($permissions->archive)
-                <form method="POST" action="{{ route('tickets.status', $ticket) }}">@csrf @method('PATCH')<input type="hidden" name="status" value="archived"><button class="btn-outline" data-archive><i data-lucide="archive" class="w-4 h-4"></i>{{ __('ticket_drafts.actions.archive') }}</button></form>
+                @if ($openTasks !== [])
+                    <button type="button" class="btn-outline" data-archive @click="$dispatch('open-modal', 'archive')"><i data-lucide="archive" class="w-4 h-4"></i>{{ __('ticket_drafts.actions.archive') }}</button>
+                @else
+                    <form method="POST" action="{{ route('tickets.status', $ticket) }}">@csrf @method('PATCH')<input type="hidden" name="status" value="archived"><button class="btn-outline" data-archive><i data-lucide="archive" class="w-4 h-4"></i>{{ __('ticket_drafts.actions.archive') }}</button></form>
+                @endif
             @endif
 
             @if ($permissions->unarchive)
@@ -670,6 +674,63 @@
             @endif
 
 
+            {{-- 6c. Recurrence cluster (paper 4.8) --}}
+            @if ($internal && $cluster !== null)
+                <section class="card text-sm">
+
+                    <h2 class="card-title">
+                        {{ __('clusters.ticket_section') }}
+                    </h2>
+
+                    <div class="flex items-center gap-3">
+
+                        <span class="flex items-center gap-2 w-28 font-semibold">
+                            <i data-lucide="layers" class="w-4 h-4"></i>
+                            {{ __('clusters.fields.title') }}
+                        </span>
+
+                        @can('viewAny', \App\Models\IssueCluster::class)
+                            <a class="link" href="{{ route('clusters.show', $cluster) }}">{{ $cluster->title }}</a>
+                        @else
+                            <span>{{ $cluster->title }}</span>
+                        @endcan
+
+                        <x-badge :value="$cluster->status" />
+                        <x-badge :value="$cluster->scope" />
+                    </div>
+
+                    <p class="text-xs text-gray-500 mt-2">
+                        {{ __('clusters.ticket_section_hint', ['number' => $ticket->occurrence_number, 'count' => $cluster->occurrences_count]) }}
+                    </p>
+
+                </section>
+            @endif
+
+            {{-- 6d. Open tasks: what the closure guard looks at (paper 4.8.6) --}}
+            @if ($internal && $openTasks !== [] && ! $ticket->status->isClosed())
+                <section class="card text-sm" id="open-tasks">
+
+                    <h2 class="card-title">
+                        {{ __('workflow.open_tasks') }} ({{ count($openTasks) }})
+                    </h2>
+
+                    <ul class="space-y-1">
+                        @foreach ($openTasks as $task)
+                            <li>
+                                <a class="link inline-flex items-center gap-1.5" href="{{ route('tasks.show', $task['id']) }}">
+                                    <i data-lucide="square-check" class="w-4 h-4"></i>{{ $task['reference'] }}
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+
+                    <p class="text-xs text-gray-500 mt-2">
+                        {{ __('workflow.close_with_open_tasks', ['count' => count($openTasks), 'tasks' => collect($openTasks)->pluck('reference')->implode(', ')]) }}
+                    </p>
+
+                </section>
+            @endif
+
             {{-- 7. Resolution --}}
             @if ($internal && $ticket->status->isClosed())
                 <section class="card text-sm">
@@ -701,6 +762,21 @@
                         </p>
 
                     </div>
+
+                    @if ($ticket->closure_reason !== null)
+                        <div class="flex gap-3 mt-3">
+
+                            <span class="flex items-start gap-2 w-28 font-semibold shrink-0">
+                                <i data-lucide="alert-triangle" class="w-4 h-4 mt-0.5"></i>
+                                {{ __('workflow.closure_reason') }}
+                            </span>
+
+                            <p class="text-[13px] leading-relaxed">
+                                {{ $ticket->closure_reason }}
+                            </p>
+
+                        </div>
+                    @endif
 
                 </section>
             @endif
@@ -957,6 +1033,19 @@
                 >{{ old('summary') }}</textarea>
             </x-field>
 
+            <x-field
+                name="closure_reason"
+                :label="__('workflow.closure_reason')"
+                :hint="__('workflow.close_with_open_tasks', ['count' => count($openTasks), 'tasks' => collect($openTasks)->pluck('reference')->implode(', ') ?: '—'])"
+            >
+                <textarea
+                    name="closure_reason"
+                    id="closure_reason"
+                    rows="3"
+                    class="input @error('closure_reason') input-error @enderror"
+                >{{ old('closure_reason') }}</textarea>
+            </x-field>
+
 
             <div class="flex justify-end gap-2">
 
@@ -977,6 +1066,34 @@
         </form>
     </x-modal>
 
+
+    {{-- 10b. Archive Modal: only shown when the ticket still has open tasks --}}
+    @if ($permissions->archive && $openTasks !== [])
+    <x-modal
+        name="archive"
+        :title="__('ticket_drafts.actions.archive')"
+        :open="$errors->has('closure_reason')"
+    >
+        <form method="POST" action="{{ route('tickets.status', $ticket) }}" class="space-y-3" novalidate>
+            @csrf
+            @method('PATCH')
+            <input type="hidden" name="status" value="archived">
+
+            <p class="text-sm text-gray-600">
+                {{ __('workflow.close_with_open_tasks', ['count' => count($openTasks), 'tasks' => collect($openTasks)->pluck('reference')->implode(', ')]) }}
+            </p>
+
+            <x-field name="closure_reason" :label="__('workflow.closure_reason')">
+                <textarea name="closure_reason" id="archive_closure_reason" rows="3" class="input @error('closure_reason') input-error @enderror">{{ old('closure_reason') }}</textarea>
+            </x-field>
+
+            <div class="flex justify-end gap-2">
+                <button type="button" class="btn-outline" @click="show = false">{{ __('ui.common.cancel') }}</button>
+                <button class="btn-primary">{{ __('ticket_drafts.actions.archive') }}</button>
+            </div>
+        </form>
+    </x-modal>
+    @endif
 
     {{-- 11. Remind Modal --}}
     @if ($permissions->remind)

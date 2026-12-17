@@ -22,6 +22,12 @@ return [
     'primary_assignee' => 'Primary assignee',
     'receiving_team' => 'receiving team (only when the status is held by another team)',
     'note' => 'note: the handoff comment or the reason',
+    'close_with_open_tasks' => 'This ticket still has :count open task(s): :tasks. Finish or cancel them first. Only the owner may close it with open tasks, and only with a written reason.',
+    'closure_reason_missing' => 'Write the reason for closing a ticket that still has open tasks (at least :min characters).',
+    'closure_reason_too_short' => 'The reason is too short: write at least :min characters.',
+    'closure_reason' => 'Closure reason',
+    'closed_with_open_tasks' => 'Closed with open tasks: :tasks',
+    'open_tasks' => 'Open tasks on this ticket',
     'status_changed' => 'Moved from :from to :to',
     'team_changed' => 'Moved from :from to :to',
 ];

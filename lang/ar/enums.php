@@ -166,6 +166,15 @@ return [
         'activated' => 'فُعّل',
         'deactivated' => 'عُطّل',
     ],
+    'cluster_scope' => [
+        'company' => 'شركة',
+        'system' => 'على مستوى النظام',
+    ],
+    'cluster_status' => [
+        'open' => 'مفتوحة',
+        'monitoring' => 'تحت المراقبة',
+        'resolved' => 'مغلقة',
+    ],
     'comment_visibility' => [
         'internal' => 'ملاحظة داخلية',
         'customer' => 'تحديث للعميل',

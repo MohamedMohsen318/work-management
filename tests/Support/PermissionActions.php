@@ -67,6 +67,8 @@ final class PermissionActions
         'sprint_page' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::A, 'ops_pm' => self::A],
         'members_page' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::A, 'ops_pm' => self::A],
         'managers_only' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::F, 'ops_pm' => self::F],
+        // The cluster screens group tickets across companies, so they are a management view (IssueClusterPolicy).
+        'cluster_page' => ['admin' => self::A, 'pm' => self::A, 'ops_pm' => self::A, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::F],
         'reports_page' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::A, 'ops_pm' => self::A],
         'admin_only' => ['admin' => self::A, 'pm' => self::F, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::F, 'ops_pm' => self::F],
         'open' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::A, 'ops_pm' => self::A],
@@ -93,6 +95,7 @@ final class PermissionActions
         'TicketPolicy::changeStatus' => 'ticket_status',
         'TicketPolicy::updateStatus' => 'ticket_status',
         'TicketPolicy::resolve' => 'ticket_resolve',
+        'TicketPolicy::close' => 'ticket_resolve',
         'TicketPolicy::comment' => 'ticket_work',
         'TicketPolicy::follow' => 'ticket_work',
         'TicketPolicy::remind' => 'ticket_work',
@@ -348,6 +351,10 @@ final class PermissionActions
             'companies.index' => self::action('GET', fn (QaWorld $w) => route('companies.index'), null, 'reports_page'),
             'companies.edit' => self::action('GET', fn (QaWorld $w) => route('companies.edit', $w->company), null, 'reports_page'),
             'companies.create' => self::action('GET', fn (QaWorld $w) => route('companies.create'), null, 'company_write'),
+            'clusters.index' => self::action('GET', fn (QaWorld $w) => route('clusters.index'), null, 'cluster_page'),
+            'clusters.create' => self::action('GET', fn (QaWorld $w) => route('clusters.create'), null, 'cluster_page'),
+            'clusters.show' => self::action('GET', fn (QaWorld $w) => route('clusters.show', $w->cluster), null, 'cluster_page'),
+            'clusters.edit' => self::action('GET', fn (QaWorld $w) => route('clusters.edit', $w->cluster), null, 'cluster_page'),
 
             // One person's data: the assignee and admins (UserPolicy::viewAchievement), or the notification's own recipient.
             'employees.work' => self::action('GET', fn (QaWorld $w) => route('employees.work', $w->assignee), null, 'owner_or_admin'),

@@ -14,7 +14,7 @@ use App\Support\RichText;
 final class TicketRows
 {
     /** The declared columns of the PDF and Excel export, in order; each is also the key of its label in report_export.php. */
-    public const COLUMNS = ['number', 'title', 'team', 'company', 'category', 'priority', 'status', 'assignees', 'created', 'resolved', 'description'];
+    public const COLUMNS = ['number', 'title', 'team', 'company', 'category', 'priority', 'status', 'assignees', 'created', 'resolved', 'description', 'closure_reason'];
 
     /** The CSV has had these English headers (and no description) since it was first shipped; they are not translated or renamed. */
     public const CSV_HEADERS = [
@@ -49,6 +49,7 @@ final class TicketRows
             'created' => $t->created_at->format('Y-m-d'),
             'resolved' => (string) $t->resolved_at?->format('Y-m-d'),
             'description' => RichText::plainText($t->description),
+            'closure_reason' => (string) $t->closure_reason,
         ];
     }
 

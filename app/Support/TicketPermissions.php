@@ -10,6 +10,7 @@ use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Policies\TicketPolicy;
+use App\Services\TicketClosureGuard;
 use App\Services\TicketLookupService;
 use App\Services\TicketTimeService;
 use Illuminate\Auth\Access\Response;
@@ -34,6 +35,7 @@ final readonly class TicketPermissions
         public bool $publish,
         public bool $archive,
         public bool $unarchive,
+        public bool $close,
     ) {}
 
     public static function for(User $user, Ticket $ticket): self
@@ -58,6 +60,7 @@ final readonly class TicketPermissions
             publish: $policy->publish($user, $ticket),
             archive: $policy->archive($user, $ticket),
             unarchive: $policy->unarchive($user, $ticket),
+            close: $policy->close($user, $ticket),
         );
     }
 
@@ -91,6 +94,9 @@ final readonly class TicketPermissions
             'categories' => TicketCategory::cases(),
             'priorities' => Priority::cases(),
             'isFollowing' => $internal && $ticket->followers->contains($viewer),
+            // The open tasks the closure guard looks at, so the page can name them and link to each one (paper 4.8.6).
+            'openTasks' => $internal ? app(TicketClosureGuard::class)->openTasks($ticket) : [],
+            'cluster' => $ticket->cluster,
         ];
     }
 

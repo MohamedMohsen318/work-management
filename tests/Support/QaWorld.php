@@ -11,6 +11,7 @@ use App\Enums\UserRole;
 use App\Models\Attachment;
 use App\Models\ChecklistItem;
 use App\Models\Company;
+use App\Models\IssueCluster;
 use App\Models\Link;
 use App\Models\Sprint;
 use App\Models\Task;
@@ -169,6 +170,10 @@ final class QaWorld
             'outsider', 'follower' => $this->memberOf($this->otherTeam),
             'ticket' => $this->newTicket(),
             'company' => Company::factory()->create(),
+            'cluster' => IssueCluster::query()->forceCreate([
+                'title' => 'Recurring printer queue stalls', 'scope' => 'company',
+                'company_id' => $this->company->id, 'status' => 'open', 'occurrences_count' => 0,
+            ]),
             'task' => $this->newTask(),
             'item' => ChecklistItem::query()->forceCreate(['task_id' => $this->task->id, 'title' => 'Check the logs', 'is_done' => false, 'position' => 0]),
             'sprint' => Sprint::factory()->create(['team_id' => $this->team->id, 'created_by' => $this->pm->id]),

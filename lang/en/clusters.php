@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+// Recurrence clusters (paper 4.8): the list, the cluster page, the ticket's own cluster block and the flash messages.
+return [
+    'title' => 'Recurrence clusters',
+    'index_subtitle' => 'Tickets that describe the same problem, grouped once and counted every time it comes back.',
+    'create' => 'New cluster',
+    'create_subtitle' => 'A company cluster belongs to one customer; a system cluster holds tickets from several companies at once.',
+    'edit' => 'Edit cluster',
+    'edit_subtitle' => 'The title is the merge key: a company merge folds clusters whose titles match, ignoring case, accents and spacing.',
+    'search' => 'Search clusters',
+    'empty' => 'No cluster matches.',
+    'none' => '—',
+    'tickets' => 'Tickets',
+    'tickets_title' => 'Tickets in this cluster',
+    'no_tickets' => 'No ticket in this cluster yet.',
+    'attach_title' => 'Add a ticket',
+    'attach_hint' => 'Paste the ticket reference (TKT-…). A company cluster accepts only that company’s tickets; a system cluster accepts tickets from any company.',
+    'detach' => 'Remove',
+    'close' => 'Change status',
+    'merged_notice' => 'This cluster was folded into another one by a company merge; its tickets now live there.',
+    'fields' => [
+        'title' => 'Title',
+        'scope' => 'Scope',
+        'company' => 'Company',
+        'status' => 'Status',
+        'root_cause' => 'Root cause',
+        'first_seen' => 'First seen',
+        'last_seen' => 'Last seen',
+        'occurrences' => 'Occurrences',
+        'created_by' => 'Created by',
+        'merged_into' => 'Folded into',
+        'ticket' => 'Ticket reference',
+        'occurrence' => 'Occurrence',
+        'team' => 'Team',
+        'created' => 'Created',
+        'system_wide' => 'System-wide',
+        'no_root_cause' => 'Not recorded',
+    ],
+    'scope_hint' => [
+        'company' => 'Only the chosen company’s tickets may join.',
+        'system' => 'Tickets from any company may join.',
+    ],
+    'ticket_section' => 'Recurrence',
+    'ticket_section_hint' => 'This ticket is occurrence :number of :count in the cluster.',
+    'flash' => [
+        'created' => 'Cluster created.',
+        'updated' => 'Cluster updated.',
+        'attached' => 'Ticket :reference added to the cluster.',
+        'detached' => 'Ticket :reference removed from the cluster.',
+        'closed' => 'Cluster status is now :status.',
+    ],
+];

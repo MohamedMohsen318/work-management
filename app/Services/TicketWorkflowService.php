@@ -45,12 +45,14 @@ class TicketWorkflowService
         private readonly ActivityRecorder $activity,
         private readonly TicketPublicationService $publication,
         private readonly TicketPeopleService $people,
+        private readonly TicketClosureGuard $closure,
     ) {}
 
     /**
      * @param  ?int  $receivingTeamId  the team named on the handoff / return form; required when the target status is
      *                                 held by a team of the other kind, ignored when the ticket keeps its team
      * @param  ?string  $note  the handoff comment (to technical) or the reason (back to operations)
+     * @param  ?string  $closureReason  the written reason the owner needs to close a ticket that still has open tasks
      */
     public function changeStatus(
         Ticket $ticket,
@@ -58,8 +60,9 @@ class TicketWorkflowService
         User $actor,
         ?int $receivingTeamId = null,
         ?string $note = null,
+        ?string $closureReason = null,
     ): Ticket {
-        return DB::transaction(function () use ($ticket, $to, $actor, $receivingTeamId, $note): Ticket {
+        return DB::transaction(function () use ($ticket, $to, $actor, $receivingTeamId, $note, $closureReason): Ticket {
             $locked = Ticket::query()->lockForUpdate()->findOrFail($ticket->getKey());
             $from = $locked->status;
 
@@ -68,7 +71,7 @@ class TicketWorkflowService
             }
 
             $holding = $this->holdingKind($locked);
-            $this->guard($locked, $from, $to, $actor, $holding, $receivingTeamId, $note);
+            $this->guard($locked, $from, $to, $actor, $holding, $receivingTeamId, $note, $closureReason);
             $targetTeam = $this->receivingTeam($to, $receivingTeamId, $holding, $locked);
             $this->assertTaskRules($locked, $from, $to);
 
@@ -77,18 +80,30 @@ class TicketWorkflowService
                 'team_id' => (int) $locked->team_id,
             ];
 
+            // Reopening takes the closure record with it: the reason and the override are written into the reopened
+            // row's meta and the columns are emptied in the same transaction (paper 4.8.6).
+            $closure = $this->reopens($from, $to) ? [
+                'closure_reason' => $locked->closure_reason,
+                'closed_with_open_tasks_by' => $locked->closed_with_open_tasks_by,
+            ] : null;
+
             $this->move($locked, $from, $to, $targetTeam);
-            $this->announce($locked, $from, $to, $actor, $before, $note);
+            $this->announce($locked, $from, $to, $actor, $before, $note, $closure);
+            $this->recordClosure($locked, $to, $actor, $closureReason);
+            $this->clearClosure($locked, $closure);
 
             return $locked;
         });
     }
 
-    public function resolve(Ticket $ticket, ResolutionResult $result, string $summary, User $actor): Ticket
+    public function resolve(Ticket $ticket, ResolutionResult $result, string $summary, User $actor, ?string $closureReason = null): Ticket
     {
-        return DB::transaction(function () use ($ticket, $result, $summary, $actor): Ticket {
+        return DB::transaction(function () use ($ticket, $result, $summary, $actor, $closureReason): Ticket {
             $locked = Ticket::query()->lockForUpdate()->findOrFail($ticket->getKey());
             $from = $locked->status;
+
+            // The same closure guard as a status move: resolving is a move into a closed status (paper 4.8.6).
+            $this->closure->assertCanClose($locked, TicketStatus::Resolved, $actor, $closureReason);
 
             // Resolving is a row of the same table (paper 4.2), so the role rule is the same one.
             if (! TicketStatus::canTransition($actor->role, $from, TicketStatus::Resolved, $this->holdingKind($locked))) {
@@ -103,6 +118,8 @@ class TicketWorkflowService
                 'result' => $result->value, 'summary' => Str::limit($summary, 200),
                 ...$this->resolutionSnapshot($locked),
             ], TicketActivityAction::Resolved);
+
+            $this->recordClosure($locked, TicketStatus::Resolved, $actor, $closureReason);
 
             WorkItemStatusChanged::dispatch($locked, $from->value, TicketStatus::Resolved->value, $actor);
 
@@ -147,6 +164,7 @@ class TicketWorkflowService
         ?TeamKind $holding,
         ?int $receivingTeamId,
         ?string $note,
+        ?string $closureReason,
     ): void {
         // 1. The machine refuses it for everyone, the owner included.
         if (! $from->canTransitionTo($to)) {
@@ -205,8 +223,8 @@ class TicketWorkflowService
             throw new HandoffNoteRequiredException($direction);
         }
 
-        // 5. The closure guard belongs to phase 6 (paper 4.8.6); this phase leaves the place for it explicit.
-
+        // 5. The closure guard (paper 4.8.6): open tasks stop everyone but the owner, and the owner needs a reason.
+        $this->closure->assertCanClose($ticket, $to, $actor, $closureReason);
     }
 
     /**
@@ -295,8 +313,9 @@ class TicketWorkflowService
      * inventory, so the two team ids are recorded here instead of inventing an event without a translation.
      *
      * @param  array{owner: ?WorkflowOwner, team_id: ?int}  $before
+     * @param  array{closure_reason: ?string, closed_with_open_tasks_by: ?int}|null  $closure  the record a reopening moves out of the columns
      */
-    private function announce(Ticket $ticket, TicketStatus $from, TicketStatus $to, User $actor, array $before, ?string $note): void
+    private function announce(Ticket $ticket, TicketStatus $from, TicketStatus $to, User $actor, array $before, ?string $note, ?array $closure = null): void
     {
         $after = ['owner' => $to->owner(), 'team_id' => (int) $ticket->team_id];
         $people = $this->movePeople($ticket, $to->holdingKind(), $actor);
@@ -310,6 +329,7 @@ class TicketWorkflowService
             'note' => $note === null ? null : Str::limit($note, 200),
             'demoted' => $people['demoted'],
             'promoted' => $people['promoted'],
+            ...($closure === null ? [] : ['closure' => $closure]),
         ], $this->reopens($from, $to) ? TicketActivityAction::Reopened : TicketActivityAction::StatusChanged);
 
         if ($from->isDraft()) { // publishing is not a status change: the people on the ticket hear they were assigned
@@ -388,6 +408,55 @@ class TicketWorkflowService
         }
 
         return [];
+    }
+
+    /**
+     * A closure that needed the owner override stores the reason and who overrode the open-task rule; an ordinary
+     * closure stores neither, so the columns never claim a reason that was not given.
+     *
+     * @param  list<array{id: int, reference: string}>  $openTasks
+     */
+    private function recordClosure(Ticket $ticket, TicketStatus $to, User $actor, ?string $reason): void
+    {
+        if (! $to->isClosed()) {
+            return;
+        }
+
+        $open = $this->closure->openTasks($ticket);
+        $written = $open === [] ? null : $this->closure->normalizeReason($reason);
+
+        $ticket->forceFill([
+            'closure_reason' => $written,
+            'closed_with_open_tasks_by' => $written === null ? null : $actor->getKey(),
+        ])->save();
+
+        if ($written === null) {
+            return;
+        }
+
+        $references = $this->closure->references($open);
+
+        $this->activity->record($ticket, TicketActivityAction::ClosedWithOpenTasks, $actor, [
+            'reason' => $written,
+            'open_tasks' => array_map(static fn (array $task): string => $task['reference'], $open),
+            'name' => $references,
+            'count' => count($open),
+        ]);
+    }
+
+    /**
+     * A live ticket never carries a reason for a closure that has ended: the reopening moved it into its own activity
+     * row, so the columns go back to null in the same transaction.
+     *
+     * @param  array{closure_reason: ?string, closed_with_open_tasks_by: ?int}|null  $closure
+     */
+    private function clearClosure(Ticket $ticket, ?array $closure): void
+    {
+        if ($closure === null) {
+            return;
+        }
+
+        $ticket->forceFill(['closure_reason' => null, 'closed_with_open_tasks_by' => null])->save();
     }
 
     private function reopens(TicketStatus $from, TicketStatus $to): bool

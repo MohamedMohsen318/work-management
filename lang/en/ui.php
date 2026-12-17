@@ -19,6 +19,7 @@ return [
         'task_performance' => 'Task Performance',
         'sprint_performance' => 'Sprint Performance',
         'notifications' => 'Notifications',
+        'clusters' => 'Clusters',
         'users' => 'Users',
         'profile' => 'My profile',
         'logout' => 'Sign out',

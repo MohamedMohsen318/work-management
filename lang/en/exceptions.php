@@ -17,5 +17,8 @@ return [
     'company_has_tickets' => 'This company still has :count ticket(s) that are not archived. End the partnership or merge it into another company instead of deleting it.',
     'company_merge_same' => 'A company cannot be merged into itself.',
     'company_name_taken' => 'Another live company already has this name.',
+    'cross_company_cluster' => 'A ticket can only join a cluster of its own company, or a system-wide cluster.',
+    'general_ticket_cluster' => 'A ticket with no company can only join a system-wide cluster.',
+    'cluster_merge_integrity' => 'The company merge was rolled back: the cluster check ":assertion" failed for these ids: :ids.',
     'company_slug_taken' => 'Another live company already uses this slug.',
 ];

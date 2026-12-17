@@ -166,6 +166,15 @@ return [
         'activated' => 'Activated',
         'deactivated' => 'Deactivated',
     ],
+    'cluster_scope' => [
+        'company' => 'Company',
+        'system' => 'System-wide',
+    ],
+    'cluster_status' => [
+        'open' => 'Open',
+        'monitoring' => 'Monitoring',
+        'resolved' => 'Resolved',
+    ],
     'comment_visibility' => [
         'internal' => 'Internal note',
         'customer' => 'Customer update',
