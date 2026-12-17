@@ -46,6 +46,7 @@ class TicketWorkflowService
         private readonly TicketPublicationService $publication,
         private readonly TicketPeopleService $people,
         private readonly TicketClosureGuard $closure,
+        private readonly CustomerNotifier $customers,
     ) {}
 
     /**
@@ -96,9 +97,13 @@ class TicketWorkflowService
         });
     }
 
+    /**
+     * Resolving, then the customer's mail (phase 7, paper 4.4.3). The mail is dispatched after the transaction has
+     * committed, never inside it: the job is queued and the ticket it reads must be the final row.
+     */
     public function resolve(Ticket $ticket, ResolutionResult $result, string $summary, User $actor, ?string $closureReason = null): Ticket
     {
-        return DB::transaction(function () use ($ticket, $result, $summary, $actor, $closureReason): Ticket {
+        $resolved = DB::transaction(function () use ($ticket, $result, $summary, $actor, $closureReason): Ticket {
             $locked = Ticket::query()->lockForUpdate()->findOrFail($ticket->getKey());
             $from = $locked->status;
 
@@ -127,6 +132,11 @@ class TicketWorkflowService
 
             return $locked;
         });
+
+        // After the commit. One mail per resolution, and a recorded skip when the company has no address.
+        $this->customers->ticketResolved($resolved, $actor);
+
+        return $resolved;
     }
 
     /**

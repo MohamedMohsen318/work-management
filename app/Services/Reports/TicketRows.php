@@ -14,12 +14,12 @@ use App\Support\RichText;
 final class TicketRows
 {
     /** The declared columns of the PDF and Excel export, in order; each is also the key of its label in report_export.php. */
-    public const COLUMNS = ['number', 'title', 'team', 'company', 'category', 'priority', 'status', 'assignees', 'created', 'resolved', 'description', 'closure_reason'];
+    public const COLUMNS = ['number', 'title', 'team', 'company', 'kind', 'cluster', 'category', 'priority', 'status', 'assignees', 'created', 'resolved', 'description', 'closure_reason'];
 
     /** The CSV has had these English headers (and no description) since it was first shipped; they are not translated or renamed. */
     public const CSV_HEADERS = [
-        'number' => 'Ticket ID', 'title' => 'Title', 'team' => 'Team', 'company' => 'Company', 'category' => 'Category', 'priority' => 'Priority',
-        'status' => 'Status', 'assignees' => 'Assignees', 'created' => 'Created', 'resolved' => 'Resolved',
+        'number' => 'Ticket ID', 'title' => 'Title', 'team' => 'Team', 'company' => 'Company', 'kind' => 'Kind', 'cluster' => 'Cluster',
+        'category' => 'Category', 'priority' => 'Priority', 'status' => 'Status', 'assignees' => 'Assignees', 'created' => 'Created', 'resolved' => 'Resolved',
     ];
 
     /** @return array<string, string> column => label in the current locale */
@@ -42,6 +42,8 @@ final class TicketRows
             'title' => $t->title,
             'team' => $t->team->name,
             'company' => $this->companyLabel($t),
+            'kind' => $this->kindLabel($t),
+            'cluster' => $this->clusterLabel($t),
             'category' => $t->category->label(),
             'priority' => $t->priority->label(),
             'status' => $t->status->label(),
@@ -57,10 +59,22 @@ final class TicketRows
     public function csv(Ticket $t): array
     {
         return [
-            $t->reference, $t->title, $t->team->name, $this->companyLabel($t),
+            $t->reference, $t->title, $t->team->name, $this->companyLabel($t), $this->kindLabel($t), $this->clusterLabel($t),
             $t->category->label(), $t->priority->value, $t->status->value,
             $this->assignees($t), $t->created_at->format('Y-m-d'), $t->resolved_at?->format('Y-m-d'),
         ];
+    }
+
+    /** The kind of ticket, named in both languages: a company ticket or a general one (phase 7). */
+    private function kindLabel(Ticket $ticket): string
+    {
+        return __('reports.kind.'.($ticket->company_id === null ? 'general' : 'company'));
+    }
+
+    /** The recurrence cluster the ticket is an occurrence of, or the named "no cluster" cell (phase 7). */
+    private function clusterLabel(Ticket $ticket): string
+    {
+        return $ticket->cluster === null ? __('reports.by_cluster.none') : $ticket->cluster->title;
     }
 
     private function companyLabel(Ticket $ticket): string

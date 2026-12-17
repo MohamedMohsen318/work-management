@@ -11,4 +11,14 @@ return [
         'line1' => 'Your account has been created. You can now sign in and start working with your team.',
         'cta' => 'Sign in',
     ],
+
+    'ticket_resolved' => [
+        'subject' => 'Your ticket :reference has been resolved',
+        'greeting' => 'Hello :company,',
+        'line' => 'We have resolved your ticket :reference. The details are below.',
+        'reference' => 'Ticket',
+        'result' => 'Result',
+        'summary' => 'What we did',
+        'footer' => 'If the problem comes back, reply to this message and we will reopen the ticket.',
+    ],
 ];

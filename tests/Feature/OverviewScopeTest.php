@@ -154,7 +154,8 @@ class OverviewScopeTest extends TestCase
         $seenByMember = $this->summary($this->member)['workload']->firstWhere('id', $colleague->id);
         $seenByManager = $this->summary($this->owner)['workload']->firstWhere('id', $colleague->id);
 
-        $this->assertSame(1, $seenByMember->tasks_count);
+        // Phase 7: a member's workload card is their own work only; the owner still sees everybody.
+        $this->assertNull($seenByMember);
         $this->assertSame(2, $seenByManager->tasks_count);
     }
 }

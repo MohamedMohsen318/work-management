@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Reports;
 
+use App\Enums\CompanyStatus;
 use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
 use App\Enums\WorkflowOwner;
 use App\Models\Company;
+use App\Models\IssueCluster;
 use App\Models\Task;
 use App\Models\TaskComment;
 use App\Models\Ticket;
@@ -26,7 +28,7 @@ use Illuminate\Support\Collection;
 final class TicketReport
 {
     public function __construct(private readonly TicketTimeService $times, private readonly ReportClock $clock,
-        private readonly MentionParser $mentions,
+        private readonly MentionParser $mentions, private readonly HandoffLedger $ledger,
     ) {}
 
     /** @return array<string, mixed> */
@@ -66,7 +68,10 @@ final class TicketReport
             'created_vs_resolved' => $this->createdVsResolved($f, $viewer),
             'status_distribution' => $this->statusDistribution($f, $viewer),
             'time_by_owner' => $hours,
-            'by_company' => $this->byCompany($f),
+            'by_company' => $this->byCompany($f, $viewer),
+            'by_kind' => $this->byKind($f, $viewer),
+            'by_cluster' => $this->byCluster($f, $viewer),
+            'closures' => $this->closures($f, $viewer),
             'aging' => ReportMetrics::aging($open->pluck('created_at'), $now),
             'attention' => $this->attention($f, $now, $viewer),
         ];
@@ -103,7 +108,12 @@ final class TicketReport
             ->when($f->teamId !== null, fn (Builder $q) => $q->where('team_id', $f->teamId))
             ->when($f->category, fn (Builder $q, TicketCategory $v) => $q->where('category', $v->value))
             ->when($f->priority, fn (Builder $q, string $v) => $q->where('priority', $v))
-            ->when($f->assigneeId, fn (Builder $q, int $v) => $q->whereHas('assignees', fn (Builder $a) => $a->where('users.id', $v)));
+            ->when($f->assigneeId, fn (Builder $q, int $v) => $q->whereHas('assignees', fn (Builder $a) => $a->where('users.id', $v)))
+            // The kind is a generated column (phase 1): a company ticket or a general one, never a blank cell.
+            ->when($f->kind, fn (Builder $q, string $v) => $q->where('tickets.kind', $v))
+            ->when($f->cluster !== null, fn (Builder $q) => $f->cluster === ReportFilters::NO_CLUSTER
+                ? $q->whereNull('tickets.cluster_id')
+                : $q->where('tickets.cluster_id', (int) $f->cluster));
     }
 
     /** @return Builder<Ticket> */
@@ -112,15 +122,30 @@ final class TicketReport
         return $this->base($f, $viewer)->whereBetween('resolved_at', [$f->from, $f->to]);
     }
 
-    /** @return array{tech: float, operations: float, customer: float} average hours per resolved ticket */
+    /**
+     * Average hours per resolved ticket, per workflow owner.
+     *
+     * Phase 7 reads the intervals from ticket_activities for all the tickets at once (HandoffLedger) instead of
+     * replaying each ticket's history one by one: the same answer, in one query rather than one per ticket.
+     *
+     * @return array{tech: float, operations: float, customer: float}
+     */
     private function hoursByOwner(ReportFilters $f, ?User $viewer = null): array
     {
-        $tickets = $this->resolved($f, $viewer)->orderByDesc('id')->limit(1000)->get();
+        $tickets = $this->resolved($f, $viewer)->orderByDesc('id')->limit(1000)->get(['id', 'created_at', 'resolved_at']);
         $sum = [WorkflowOwner::Tech->value => 0, WorkflowOwner::Operations->value => 0, WorkflowOwner::Customer->value => 0];
 
-        foreach ($tickets as $ticket) {
-            foreach ($this->times->breakdown($ticket) as $owner => $seconds) {
-                $sum[$owner] += $seconds;
+        if ($tickets->isNotEmpty()) {
+            $ledger = $this->ledger->forTickets(
+                $tickets->pluck('id')->map(static fn ($id): int => (int) $id)->all(),
+                $tickets->min('created_at'),
+                $f->to,
+            );
+
+            foreach ($ledger as $entry) {
+                foreach ($entry['owners'] as $owner => $seconds) {
+                    $sum[$owner] += $seconds;
+                }
             }
         }
 
@@ -237,9 +262,9 @@ final class TicketReport
      *
      * @return array{total: int, items: list<array{company_id: ?int, name: string, count: int, percent: float}>}
      */
-    public function byCompany(ReportFilters $f): array
+    public function byCompany(ReportFilters $f, ?User $viewer = null): array
     {
-        $rows = $this->created($f)->toBase()->selectRaw('company_id, count(*) as total')->groupBy('company_id')->get();
+        $rows = $this->created($f, $viewer)->toBase()->selectRaw('company_id, count(*) as total')->groupBy('company_id')->get();
         $names = Company::query()->withTrashed()
             ->whereIn('id', $rows->pluck('company_id')->filter()->all())
             ->pluck('name', 'id');
@@ -259,6 +284,84 @@ final class TicketReport
         return [
             'total' => $total,
             'items' => $items->map(fn (array $item): array => $item + ['percent' => Percent::of($item['count'], $total)])->all(),
+        ];
+    }
+
+    /**
+     * The created tickets in the two real kinds (phase 7): a company ticket, and a general one that belongs to no
+     * customer. Both buckets are always listed, so the general ticket is a named row in both languages and never a
+     * blank cell. The kind is an independent dimension: it says nothing about the cluster a ticket sits on.
+     *
+     * @return array{total: int, items: list<array{kind: string, label: string, count: int, percent: float}>}
+     */
+    public function byKind(ReportFilters $f, ?User $viewer = null): array
+    {
+        $counts = $this->created($f, $viewer)->toBase()->selectRaw('kind, count(*) as total')->groupBy('kind')->pluck('total', 'kind');
+        $total = (int) $counts->sum();
+
+        $items = [];
+
+        foreach (ReportFilters::KINDS as $kind) {
+            $count = (int) ($counts[$kind] ?? 0);
+            $items[] = [
+                'kind' => $kind,
+                'label' => __('reports.kind.'.$kind),
+                'count' => $count,
+                'percent' => Percent::of($count, $total),
+            ];
+        }
+
+        return ['total' => $total, 'items' => $items];
+    }
+
+    /**
+     * The created tickets by recurrence cluster (phase 7): a third, independent dimension. A company ticket on a
+     * system-wide cluster counts once as a company ticket in byKind() and once under that system cluster here; the two
+     * answers are never merged into one "effective scope".
+     *
+     * @return array{total: int, items: list<array{cluster_id: ?int, name: string, scope: ?string, count: int, percent: float}>}
+     */
+    public function byCluster(ReportFilters $f, ?User $viewer = null): array
+    {
+        $rows = $this->created($f, $viewer)->toBase()->selectRaw('cluster_id, count(*) as total')->groupBy('cluster_id')->get();
+        $total = (int) $rows->sum('total');
+
+        $clusters = IssueCluster::query()->withTrashed()
+            ->whereIn('id', $rows->pluck('cluster_id')->filter()->all())
+            ->get()
+            ->keyBy(fn (IssueCluster $cluster): int => (int) $cluster->getKey());
+
+        $items = $rows->map(function (object $row) use ($clusters): array {
+            $id = $row->cluster_id === null ? null : (int) $row->cluster_id;
+            $cluster = $id === null ? null : $clusters->get($id);
+
+            return [
+                'cluster_id' => $id,
+                'name' => $cluster instanceof IssueCluster ? (string) $cluster->title : __('reports.by_cluster.none'),
+                'scope' => $cluster instanceof IssueCluster ? $cluster->scope->label() : null,
+                'count' => (int) $row->total,
+            ];
+        })->sortByDesc('count')->values();
+
+        return [
+            'total' => $total,
+            'items' => $items->map(fn (array $item): array => $item + ['percent' => Percent::of($item['count'], $total)])->all(),
+        ];
+    }
+
+    /**
+     * The two closure rows phase 7 adds: tickets closed in the period with open tasks on them (the owner override of
+     * paper 4.8.6), and tickets closed in the period whose company had ended.
+     *
+     * @return array{closed_with_open_tasks: int, company_ended: int}
+     */
+    public function closures(ReportFilters $f, ?User $viewer = null): array
+    {
+        return [
+            'closed_with_open_tasks' => $this->resolved($f, $viewer)->whereNotNull('tickets.closed_with_open_tasks_by')->count(),
+            'company_ended' => $this->resolved($f, $viewer)
+                ->whereHas('company', fn (Builder $company) => $company->where('status', CompanyStatus::Ended->value))
+                ->count(),
         ];
     }
 

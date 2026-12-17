@@ -65,10 +65,11 @@ class CsvFormulaTest extends TestCase
         $row = $rows[$ticket->reference];
 
         $this->assertSame('x\\",=1+1', $row[1]);
-        $this->assertSame(['Ticket ID', 'Title', 'Team', 'Company', 'Category', 'Priority', 'Status', 'Assignees', 'Created', 'Resolved'], $rows['Ticket ID']);
+        $this->assertSame(['Ticket ID', 'Title', 'Team', 'Company', 'Kind', 'Cluster', 'Category', 'Priority', 'Status', 'Assignees', 'Created', 'Resolved'], $rows['Ticket ID']);
         $this->assertCount(count($rows['Ticket ID']), $row);
         $this->assertSame(__('company.general'), $row[3]);
-        $this->assertSame($ticket->category->label(), $row[4]);
+        // Phase 7 put Kind and Cluster after Company, so the category moved to index 6.
+        $this->assertSame($ticket->category->label(), $row[6]);
     }
 
     public function test_a_company_name_that_starts_like_a_formula_is_written_as_text(): void

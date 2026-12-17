@@ -6,7 +6,11 @@ namespace App\Services;
 
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\Reports\CompanyReport;
+use App\Services\Reports\HandoffReport;
+use App\Services\Reports\RecurrenceReport;
 use App\Services\Reports\SprintReport;
+use App\Services\Reports\SystemReport;
 use App\Services\Reports\TaskReport;
 use App\Services\Reports\TicketReport;
 use App\Support\ReportFilters;
@@ -23,6 +27,10 @@ class ReportService
         private readonly TicketReport $tickets,
         private readonly TaskReport $tasks,
         private readonly SprintReport $sprints,
+        private readonly CompanyReport $companies,
+        private readonly RecurrenceReport $recurrences,
+        private readonly SystemReport $systems,
+        private readonly HandoffReport $handoffs,
     ) {}
 
     /** @return array<string, mixed> */
@@ -44,6 +52,47 @@ class ReportService
     public function sprints(ReportFilters $f): array
     {
         return $this->sprints->build($f);
+    }
+
+    /**
+     * The company report (phase 7): tickets per company, open and closed, average resolution time, recurrences and
+     * customer updates. Scoped to the viewer like every other report.
+     *
+     * @return array<string, mixed>
+     */
+    public function companies(ReportFilters $f, ?User $viewer = null): array
+    {
+        return $this->companies->build($f, $viewer);
+    }
+
+    /**
+     * The recurrence report (phase 7): the clusters that came back more than once, by company and system-wide.
+     *
+     * @return array<string, mixed>
+     */
+    public function recurrences(ReportFilters $f, ?User $viewer = null): array
+    {
+        return $this->recurrences->build($f, $viewer);
+    }
+
+    /**
+     * The system report (phase 7): the general tickets over time, by cluster and by team.
+     *
+     * @return array<string, mixed>
+     */
+    public function systems(ReportFilters $f, ?User $viewer = null): array
+    {
+        return $this->systems->build($f, $viewer);
+    }
+
+    /**
+     * The handoff report (phase 7): the time each ticket sat with each workflow owner and each team.
+     *
+     * @return array<string, mixed>
+     */
+    public function handoffs(ReportFilters $f, ?User $viewer = null): array
+    {
+        return $this->handoffs->build($f, $viewer);
     }
 
     /**

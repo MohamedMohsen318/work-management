@@ -26,7 +26,15 @@ final class ReportFilters
         public readonly ?string $status = null,
         public readonly ?int $sprintId = null,
         public readonly ?int $compareSprintId = null,
+        public readonly ?string $kind = null,
+        public readonly ?string $cluster = null,
     ) {}
+
+    /** The value of the cluster filter that means "the tickets of no cluster at all", like Ticket::NO_COMPANY_FILTER. */
+    public const NO_CLUSTER = '__none__';
+
+    /** The two kinds of ticket (tickets.kind, a generated column): a company ticket, or a general one. */
+    public const KINDS = ['company', 'general'];
 
     /**
      * @param  array<string, mixed>  $input  blank values are ignored; the period defaults to the 30 days ending $now
@@ -53,7 +61,23 @@ final class ReportFilters
             status: $str('status'),
             sprintId: $int('sprint_id'),
             compareSprintId: $int('compare_sprint_id'),
+            kind: in_array($input['kind'] ?? null, self::KINDS, true) ? (string) $input['kind'] : null,
+            cluster: self::clusterOf($input['cluster'] ?? null),
         );
+    }
+
+    /** The cluster filter: a numeric cluster id, the "no cluster" marker, or nothing. */
+    private static function clusterOf(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if ($value === self::NO_CLUSTER) {
+            return self::NO_CLUSTER;
+        }
+
+        return is_numeric($value) && (int) $value > 0 ? (string) (int) $value : null;
     }
 
     /** A period with no other filter. */

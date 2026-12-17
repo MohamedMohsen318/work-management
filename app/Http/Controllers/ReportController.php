@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Enums\Priority;
 use App\Enums\TicketCategory;
 use App\Http\Requests\ReportFilterRequest;
+use App\Models\IssueCluster;
 use App\Models\Sprint;
 use App\Models\User;
 use App\Services\LookupService;
@@ -29,6 +30,34 @@ class ReportController extends Controller
         $f = $request->toFilters(); // the rows are scoped by ReportService (R-01), never by a query string
 
         return view('reports.tickets', ['report' => $this->reports->tickets($f, $request->user())] + $this->common($request, $f));
+    }
+
+    public function companies(ReportFilterRequest $request): View
+    {
+        $f = $this->scopedFilters($request);
+
+        return view('reports.companies', ['report' => $this->reports->companies($f, $request->user())] + $this->common($request, $f));
+    }
+
+    public function recurrences(ReportFilterRequest $request): View
+    {
+        $f = $this->scopedFilters($request);
+
+        return view('reports.recurrences', ['report' => $this->reports->recurrences($f, $request->user())] + $this->common($request, $f));
+    }
+
+    public function systems(ReportFilterRequest $request): View
+    {
+        $f = $this->scopedFilters($request);
+
+        return view('reports.systems', ['report' => $this->reports->systems($f, $request->user())] + $this->common($request, $f));
+    }
+
+    public function handoffs(ReportFilterRequest $request): View
+    {
+        $f = $this->scopedFilters($request);
+
+        return view('reports.handoffs', ['report' => $this->reports->handoffs($f, $request->user())] + $this->common($request, $f));
     }
 
     public function tasks(ReportFilterRequest $request): View
@@ -114,6 +143,8 @@ class ReportController extends Controller
             'users' => $this->lookups->users()->when($team !== null, fn ($users) => $users->filter(fn (User $u): bool => (int) $u->team_id === $team || $u->is($viewer))->values()),
             'sprintOptions' => Sprint::query()->with('team')->when($team !== null, fn ($q) => $q->where('team_id', $team))->orderByDesc('start_date')->limit(30)->get(),
             'priorities' => Priority::cases(),
+            // Phase 7: the cluster dimension needs the clusters to name them in the filter.
+            'clusters' => IssueCluster::query()->orderBy('title')->limit(200)->get(['id', 'title', 'scope']),
         ];
     }
 }

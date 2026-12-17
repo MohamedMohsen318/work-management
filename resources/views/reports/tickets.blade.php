@@ -21,7 +21,7 @@
     @endif
     @endcan
 </x-page-header>
-@include('reports._filters', ['route' => 'reports.tickets', 'fields' => ['date', 'team', 'assignee', 'category', 'priority']])
+@include('reports._filters', ['route' => 'reports.tickets', 'fields' => ['date', 'team', 'assignee', 'category', 'priority', 'kind', 'cluster']])
 
 <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
     <x-stat-card :label="__('ui.reports.created')" :value="number_format($k['created']['value'])" :delta="$k['created']['delta']" icon="ticket" :hint="__('ui.reports.vs_prior')" />
@@ -63,6 +63,41 @@
         @endforelse
         </tbody>
     </table></div>
+</section>
+
+<div class="grid xl:grid-cols-2 gap-4">
+    <section class="card">
+        <h2 class="card-title">{{ __('reports.by_kind') }}</h2>
+        <div class="tbl-wrap"><table class="tbl">
+            <thead><tr><th>{{ __('reports.kind.company') }}</th><th>{{ __('ui.reports.total') }}</th><th>{{ __('ui.reports.share') }}</th></tr></thead>
+            <tbody>
+            @foreach ($report['by_kind']['items'] as $row)
+                <tr><td class="wrap-cell">{{ $row['label'] }}</td><td class="tabular-nums">{{ number_format($row['count']) }}</td><td>{{ $row['percent'] }}%</td></tr>
+            @endforeach
+            </tbody>
+        </table></div>
+    </section>
+    <section class="card">
+        <h2 class="card-title">{{ __('reports.by_cluster.title') }}</h2>
+        <div class="tbl-wrap"><table class="tbl">
+            <thead><tr><th>{{ __('reports.cluster') }}</th><th>{{ __('reports.scope') }}</th><th>{{ __('ui.reports.total') }}</th><th>{{ __('ui.reports.share') }}</th></tr></thead>
+            <tbody>
+            @forelse ($report['by_cluster']['items'] as $row)
+                <tr><td class="wrap-cell">{{ $row['name'] }}</td><td>{{ $row['scope'] ?? '—' }}</td><td class="tabular-nums">{{ number_format($row['count']) }}</td><td>{{ $row['percent'] }}%</td></tr>
+            @empty
+                <x-empty-state :colspan="4" />
+            @endforelse
+            </tbody>
+        </table></div>
+    </section>
+</div>
+
+<section class="card">
+    <h2 class="card-title">{{ __('reports.closures') }}</h2>
+    <div class="grid grid-cols-2 gap-3">
+        <x-stat-card :label="__('reports.closed_with_open_tasks')" :value="number_format($report['closures']['closed_with_open_tasks'])" icon="alert-triangle" />
+        <x-stat-card :label="__('reports.closed_company_ended')" :value="number_format($report['closures']['company_ended'])" icon="building-2" />
+    </div>
 </section>
 
 <section class="card">

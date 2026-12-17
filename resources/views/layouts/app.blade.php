@@ -20,6 +20,10 @@
         ['reports.tickets', 'ui.nav.ticket_performance', 'bar-chart-3', 'reports.tickets*'],
         ['reports.tasks', 'ui.nav.task_performance', 'bar-chart-2', 'reports.tasks'],
         ['reports.sprints', 'ui.nav.sprint_performance', 'trending-up', 'reports.sprints'],
+        ['reports.companies', 'ui.nav.company_report', 'building-2', 'reports.companies'],
+        ['reports.recurrences', 'ui.nav.recurrence_report', 'repeat', 'reports.recurrences'],
+        ['reports.systems', 'ui.nav.system_report', 'server', 'reports.systems'],
+        ['reports.handoffs', 'ui.nav.handoff_report', 'move-horizontal', 'reports.handoffs'],
         ['notifications.index', 'ui.nav.notifications', 'bell', 'notifications.*'],
     ];
     if (auth()->user()->can('viewAny', \App\Models\IssueCluster::class)) {

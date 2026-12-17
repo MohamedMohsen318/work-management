@@ -123,6 +123,11 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/tickets/export', [ReportController::class, 'exportTickets'])->name('tickets.export');
         Route::get('/tasks', [ReportController::class, 'tasks'])->name('tasks');
         Route::get('/sprints', [ReportController::class, 'sprints'])->name('sprints');
+        // Phase 7: the company, recurrence, system and handoff reports.
+        Route::get('/companies', [ReportController::class, 'companies'])->name('companies');
+        Route::get('/recurrences', [ReportController::class, 'recurrences'])->name('recurrences');
+        Route::get('/systems', [ReportController::class, 'systems'])->name('systems');
+        Route::get('/handoffs', [ReportController::class, 'handoffs'])->name('handoffs');
     });
 
     // Employee work and activity log

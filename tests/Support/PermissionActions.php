@@ -325,6 +325,10 @@ final class PermissionActions
             'reports.tickets' => self::action('GET', fn (QaWorld $w) => route('reports.tickets'), null, 'reports_page'),
             'reports.tasks' => self::action('GET', fn (QaWorld $w) => route('reports.tasks'), null, 'reports_page'),
             'reports.sprints' => self::action('GET', fn (QaWorld $w) => route('reports.sprints'), null, 'reports_page'),
+            'reports.companies' => self::action('GET', fn (QaWorld $w) => route('reports.companies'), null, 'reports_page'),
+            'reports.recurrences' => self::action('GET', fn (QaWorld $w) => route('reports.recurrences'), null, 'reports_page'),
+            'reports.systems' => self::action('GET', fn (QaWorld $w) => route('reports.systems'), null, 'reports_page'),
+            'reports.handoffs' => self::action('GET', fn (QaWorld $w) => route('reports.handoffs'), null, 'reports_page'),
             'users.index' => self::action('GET', fn (QaWorld $w) => route('users.index'), null, 'admin_only'),
             'users.update' => self::action('PATCH', fn (QaWorld $w) => route('users.update', $w->teammate), fn (QaWorld $w) => ['role' => 'operations_team_member'], 'admin_only'),
         ];

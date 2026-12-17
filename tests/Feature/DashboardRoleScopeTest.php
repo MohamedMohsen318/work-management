@@ -189,14 +189,15 @@ class DashboardRoleScopeTest extends TestCase
 
     // --------------------------------------------------------- workload names
 
-    public function test_a_member_sees_only_themselves_and_their_team_in_the_workload_card(): void
+    public function test_a_member_sees_only_their_own_work_in_the_workload_card(): void
     {
         $this->task([], $this->b, $this->outsider);
 
+        // Phase 7: one dashboard per role. The owner sees every team, a manager their team, a member only themselves.
         $ids = $this->summary($this->member)['workload']->pluck('id')->all();
 
-        $this->assertContains($this->member->id, $ids);
-        $this->assertContains($this->teammate->id, $ids);
+        $this->assertSame([$this->member->id], $ids);
+        $this->assertNotContains($this->teammate->id, $ids);
         $this->assertNotContains($this->outsider->id, $ids);
     }
 
@@ -221,8 +222,8 @@ class DashboardRoleScopeTest extends TestCase
         $this->task([], $this->b, $this->outsider);
 
         $this->actingAs($this->member)->get(route('overview'))->assertOk()
-            ->assertSee('Teammate Bravo')
-            ->assertDontSee('Outsider Zanzibar');
+            ->assertDontSee('Outsider Zanzibar')
+            ->assertDontSee('Teammate Bravo');
 
         $this->actingAs($this->manager)->get(route('overview'))->assertOk()->assertDontSee('Outsider Zanzibar');
         $this->actingAs($this->admin)->get(route('overview'))->assertOk()->assertSee('Outsider Zanzibar');

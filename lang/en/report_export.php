@@ -15,6 +15,8 @@ return [
     'assignees' => 'Assignees',
     'created' => 'Created',
     'resolved' => 'Resolved',
+    'kind' => 'Kind',
+    'cluster' => 'Cluster',
     'description' => 'Description',
     'closure_reason' => 'Closure reason',
     'empty' => 'No matching tickets',

@@ -62,7 +62,7 @@ class OverviewService
      *     attention_tab: string
      * }
      */
-    public function summary(User $user, ?UserRole $roleScope = null): array
+    public function summary(User $user): array
     {
         $weekAgo = now()->subDays(7);
         $internal = Gate::forUser($user)->allows('viewAny', Task::class);
@@ -78,7 +78,7 @@ class OverviewService
                 ),
             ],
             'internal' => $internal,
-            'workload' => $internal ? $this->workload($roleScope, $user) : collect(),
+            'workload' => $internal ? $this->workload($user) : collect(),
             'sprint' => $this->currentSprint($user),
             'attention' => $attention,
             'attention_tab' => self::defaultAttentionTab($attention),
@@ -300,18 +300,21 @@ class OverviewService
     }
 
     /**
-     * Who is listed follows the same scope as the numbers: the owner sees every active member, anybody else sees only
-     * themselves and the people of their own team (the people whose work Task::visibleTo may show them).
+     * One dashboard per role (phase 7): the owner sees every team's people, a manager the people of their own team,
+     * and a member their own work and nobody else's. The role is read from the signed-in user and never from a
+     * request parameter, so nobody can ask for somebody else's view.
      *
      * @return Collection<int, User>
      */
-    private function workload(?UserRole $scope, User $viewer): Collection
+    private function workload(User $viewer): Collection
     {
         return User::query()->active()
-            ->when($viewer->role !== UserRole::Owner, fn ($q) => $q->where(fn ($own) => $own
-                ->where('users.id', $viewer->getKey())
-                ->when($viewer->team_id !== null, fn ($t) => $t->orWhere('users.team_id', $viewer->team_id))))
-            ->when($scope, fn ($q, UserRole $r) => $q->where('role', $r->value))
+            ->when($viewer->role === UserRole::Owner, fn ($q) => $q)
+            ->when($viewer->role->canManageProjects() && $viewer->role !== UserRole::Owner, fn ($q) => $q
+                ->where(fn ($team) => $team
+                    ->where('users.id', $viewer->getKey())
+                    ->when($viewer->team_id !== null, fn ($t) => $t->orWhere('users.team_id', $viewer->team_id))))
+            ->when(! $viewer->role->canManageProjects(), fn ($q) => $q->where('users.id', $viewer->getKey()))
             ->whereIn('role', UserRole::values())
             ->withCount([
                 'assignedTickets as tickets_count' => fn ($q) => $q->visibleTo($viewer)->open(),

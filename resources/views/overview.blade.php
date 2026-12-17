@@ -6,10 +6,7 @@
 <div class="flex flex-wrap items-start justify-between gap-3">
     <div><h1 class="text-2xl md:text-3xl font-bold text-brand-900">{{ __('ui.overview.title') }}</h1><p class="text-sm text-gray-500 mt-1">{{ __('ui.overview.subtitle') }}</p></div>
     <div class="flex flex-wrap items-center gap-2 text-sm"><span class="font-semibold">{{ __('ui.overview.role_scope') }}:</span>
-        <a href="{{ route('overview') }}" class="rounded-full px-3 py-1 text-xs {{ $scope === null ? 'bg-lime font-semibold text-brand-900' : 'bg-gray-100 text-gray-700' }}">{{ __('ui.overview.all_roles') }}</a>
-        @foreach (\App\Enums\UserRole::cases() as $role)
-            <a href="{{ route('overview', ['role' => $role->value]) }}" class="rounded-full px-3 py-1 text-xs {{ $scope === $role ? 'bg-lime font-semibold text-brand-900' : 'bg-gray-100 text-gray-700' }}">{{ $role->label() }}</a>
-        @endforeach
+        <span class="rounded-full px-3 py-1 text-xs bg-lime font-semibold text-brand-900">{{ auth()->user()->role->label() }}</span>
     </div>
 </div>
 
