@@ -1,11 +1,10 @@
 @props(['name', 'options', 'selected' => [], 'invalid' => false, 'placeholder' => null])
-{{-- Chips multi-select. $options: [id => label]. Posts name[] hidden inputs. --}}
 <div x-data="{ sel: @js(collect($selected)->map(fn ($v) => (int) $v)->values()), opts: @js($options), open: false,
                label(id) { return this.opts[id] ?? id }, add(id) { if (!this.sel.includes(id)) this.sel.push(id); this.open = false } }" class="relative">
     <div @click="open = !open" class="input flex flex-wrap items-center gap-1.5 min-h-[42px] cursor-pointer pe-9 {{ $invalid ? 'input-error' : '' }}">
         <template x-for="id in sel" :key="id">
             <span class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-2.5 py-1 text-xs">
-                <span x-text="label(id)"></span><button type="button" @click.stop="sel = sel.filter(x => x !== id)" aria-label="Remove">✕</button>
+                <span x-text="label(id)"></span><button type="button" @click.stop="sel = sel.filter(x => x !== id)" aria-label="{{ __('ui.common.remove') }}">✕</button>
                 <input type="hidden" name="{{ $name }}[]" :value="id">
             </span>
         </template>

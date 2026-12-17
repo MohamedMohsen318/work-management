@@ -7,6 +7,7 @@ namespace Tests\Feature\Components;
 use App\Enums\Priority;
 use App\Models\Ticket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Group;
 
 /** <x-tickets.open-card>: the open-tickets counter. A wrapper around the shared counter card. */
 class TicketsOpenCardTest extends ComponentTestCase
@@ -42,5 +43,19 @@ class TicketsOpenCardTest extends ComponentTestCase
         app()->setLocale('ar');
 
         $this->assertStringContainsString('aria-label="'.__('ticket_insights.open_card.title').'"', $this->render('<x-tickets.open-card />'));
+    }
+
+    #[Group('after-change')]
+    public function test_the_wrapper_prints_exactly_what_the_shared_counter_card_prints(): void
+    {
+        $this->signIn('admin');
+        Ticket::factory()->create(['priority' => Priority::Critical->value]);
+
+        $wrapper = $this->render('<x-tickets.open-card />');
+        $shared = $this->render('<x-stat-card :href="route(\'tickets.index\')" :label="__(\'ticket_insights.open_card.title\')" :value="$s[\'total\']" icon="ticket" tone="good" :hint="__(\'ticket_insights.open_card.hint\', $s)" />', [
+            's' => app(\App\Services\TicketInsightService::class)->openCard(auth()->user()),
+        ]);
+
+        $this->assertSame($this->normalised($shared), $this->normalised($wrapper));
     }
 }

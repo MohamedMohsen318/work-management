@@ -9,6 +9,6 @@
             </div>
         </li>
     @empty
-        <x-empty-state />
+        <li><x-empty-state /></li>
     @endforelse
 </ol>

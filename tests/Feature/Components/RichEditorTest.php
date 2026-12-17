@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Components;
 
+use PHPUnit\Framework\Attributes\Group;
+
 /** <x-rich-editor>: a textarea that TipTap upgrades, with its toolbar rendered by the server. */
 class RichEditorTest extends ComponentTestCase
 {
@@ -65,5 +67,14 @@ class RichEditorTest extends ComponentTestCase
             $this->assertStringContainsString('aria-label="'.__('editor.bold').'"', $html);
             $this->assertStringContainsString('data-link-prompt="'.__('editor.link_prompt').'"', $html);
         }
+    }
+
+    #[Group('after-change')]
+    public function test_the_toolbar_data_does_not_live_in_the_view(): void
+    {
+        $view = file_get_contents(resource_path('views/components/rich-editor.blade.php'));
+
+        $this->assertStringNotContainsString('editor.bold', $view);
+        $this->assertStringNotContainsString('RichText::render(', $view);
     }
 }

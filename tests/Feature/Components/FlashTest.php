@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Components;
 
+use PHPUnit\Framework\Attributes\Group;
+
 /** <x-flash>: prints the success, status and error messages of the session, each dismissible. */
 class FlashTest extends ComponentTestCase
 {
@@ -56,5 +58,19 @@ class FlashTest extends ComponentTestCase
         session()->put('success', 'Saved');
 
         $this->assertStringContainsString('@click="show = false"', $this->render('<x-flash />'));
+    }
+
+    #[Group('after-change')]
+    public function test_the_close_button_is_labelled_in_the_current_language(): void
+    {
+        session()->put('success', 'Saved');
+
+        foreach (['en', 'ar'] as $locale) {
+            app()->setLocale($locale);
+
+            $this->assertStringContainsString('aria-label="'.__('ui.common.close').'"', $this->render('<x-flash />'));
+        }
+
+        $this->assertStringNotContainsString('aria-label="Close"', $this->render('<x-flash />'));
     }
 }

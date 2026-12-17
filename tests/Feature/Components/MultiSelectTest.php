@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Components;
 
+use PHPUnit\Framework\Attributes\Group;
+
 /** <x-multi-select>: chips picker that posts name[] hidden inputs. */
 class MultiSelectTest extends ComponentTestCase
 {
@@ -47,5 +49,17 @@ class MultiSelectTest extends ComponentTestCase
     {
         $this->assertStringContainsString('input-error', $this->render('<x-multi-select name="a" :options="[]" :invalid="true" />'));
         $this->assertStringNotContainsString('input-error', $this->render('<x-multi-select name="a" :options="[]" />'));
+    }
+
+    #[Group('after-change')]
+    public function test_the_remove_button_is_labelled_in_the_current_language(): void
+    {
+        $this->assertStringContainsString('aria-label="Remove"', $this->render('<x-multi-select name="a" :options="[]" />'));
+
+        app()->setLocale('ar');
+        $html = $this->render('<x-multi-select name="a" :options="[]" />');
+
+        $this->assertStringNotContainsString('aria-label="Remove"', $html);
+        $this->assertStringContainsString('aria-label="'.__('ui.common.remove').'"', $html);
     }
 }

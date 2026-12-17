@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Support\ComponentsGallery;
 
 use App\Support\ComponentsGallery\Sections\ActivityFeedSection;
+use App\Support\ComponentsGallery\Sections\AvatarSection;
 use App\Support\ComponentsGallery\Sections\AvatarsSection;
 use App\Support\ComponentsGallery\Sections\BadgeSection;
+use App\Support\ComponentsGallery\Sections\EmptyStateRowSection;
 use App\Support\ComponentsGallery\Sections\EmptyStateSection;
 use App\Support\ComponentsGallery\Sections\FieldSection;
 use App\Support\ComponentsGallery\Sections\FilterSelectSection;
@@ -18,6 +20,7 @@ use App\Support\ComponentsGallery\Sections\ProgressSection;
 use App\Support\ComponentsGallery\Sections\RichEditorSection;
 use App\Support\ComponentsGallery\Sections\RichStylesSection;
 use App\Support\ComponentsGallery\Sections\RichTextSection;
+use App\Support\ComponentsGallery\Sections\SharedHealthCardSection;
 use App\Support\ComponentsGallery\Sections\StatCardSection;
 use App\Support\ComponentsGallery\Sections\TasksBacklogCardSection;
 use App\Support\ComponentsGallery\Sections\TasksHealthCardSection;
@@ -43,14 +46,17 @@ final class SectionRegistry
         'flash' => FlashSection::class,
         'stat-card' => StatCardSection::class,
         'progress' => ProgressSection::class,
+        'avatar' => AvatarSection::class,
         'avatars' => AvatarsSection::class,
         'user-chip' => UserChipSection::class,
         'rich-text' => RichTextSection::class,
         'rich-editor' => RichEditorSection::class,
         'activity-feed' => ActivityFeedSection::class,
         'empty-state' => EmptyStateSection::class,
+        'empty-state.row' => EmptyStateRowSection::class,
         'page-header' => PageHeaderSection::class,
         'rich-styles' => RichStylesSection::class,
+        'health-card' => SharedHealthCardSection::class,
         'tasks.backlog-card' => TasksBacklogCardSection::class,
         'tasks.health-card' => TasksHealthCardSection::class,
         'tickets.countdown' => TicketsCountdownSection::class,

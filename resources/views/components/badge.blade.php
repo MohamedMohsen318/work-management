@@ -1,7 +1,7 @@
-@props(['value', 'icon' => false])
+@props(['value', 'icon' => false, 'tone' => null, 'label' => null])
 @php
     $key = $value instanceof BackedEnum ? $value->value : (string) $value;
-    $label = $value instanceof BackedEnum && method_exists($value, 'label') ? $value->label() : $key;
+    $text = $label ?? ($value instanceof BackedEnum && method_exists($value, 'label') ? $value->label() : \Illuminate\Support\Str::headline($key));
     $map = [
         'in_progress' => 'bg-blue-100 text-blue-700', 'reopened' => 'bg-blue-100 text-blue-700',
         'open' => 'bg-gray-100 text-gray-700', 'to_do' => 'bg-gray-100 text-gray-700', 'cancelled' => 'bg-gray-200 text-gray-600',
@@ -12,6 +12,25 @@
         'ready_for_review' => 'bg-lime-soft text-brand-900',
         'admin' => 'bg-purple-100 text-purple-700', 'project_manager' => 'bg-blue-100 text-blue-700', 'team_member' => 'bg-gray-100 text-gray-700', 'stakeholder' => 'bg-amber-100 text-amber-700',
     ];
+    $tones = [
+        'danger' => ['blocked', 'high', 'critical'],
+        'warn' => ['on_hold', 'medium', 'waiting_for_operations', 'stakeholder'],
+        'success' => ['resolved', 'completed', 'low', 'fixed', 'active', 'ready_for_review'],
+        'info' => ['in_progress', 'reopened', 'planned', 'waiting_for_customer_response', 'admin', 'project_manager'],
+    ];
+    $forced = ['neutral' => 'bg-gray-100 text-gray-700', 'danger' => 'bg-red-100 text-red-700', 'warn' => 'bg-amber-100 text-amber-700', 'success' => 'bg-green-100 text-green-700', 'info' => 'bg-blue-100 text-blue-700'];
+    if ($tone === null) {
+        $colours = $map[$key] ?? $forced['neutral'];
+        $shade = 'neutral';
+        foreach ($tones as $name => $values) {
+            if (in_array($key, $values, true)) {
+                $shade = $name;
+            }
+        }
+    } else {
+        $shade = isset($forced[$tone]) ? $tone : 'neutral';
+        $colours = $forced[$shade];
+    }
     $glyph = ['critical' => '⇈', 'high' => '⇈', 'medium' => '=', 'low' => '↓'];
 @endphp
-<span {{ $attributes->merge(['class' => 'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap '.($map[$key] ?? 'bg-gray-100 text-gray-700')]) }}>@if ($icon && isset($glyph[$key]))<b>{{ $glyph[$key] }}</b>@endif{{ $label }}</span>
+<span data-tone="{{ $shade }}" {{ $attributes->merge(['class' => 'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap '.$colours]) }}>@if ($icon && isset($glyph[$key]))<b>{{ $glyph[$key] }}</b>@endif{{ $text }}</span>

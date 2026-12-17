@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Components;
 
+use PHPUnit\Framework\Attributes\Group;
+
 /** <x-field>: label, required star, hint and validation message around the input in its slot. */
 class FieldTest extends ComponentTestCase
 {
@@ -60,5 +62,40 @@ class FieldTest extends ComponentTestCase
     public function test_extra_attributes_land_on_the_wrapper(): void
     {
         $this->assertStringContainsString('<div class="md:col-span-2"', $this->render('<x-field name="a" class="md:col-span-2"><input></x-field>'));
+    }
+
+    #[Group('after-change')]
+    public function test_an_array_field_name_gets_a_stable_id(): void
+    {
+        $html = $this->render('<x-field name="tags[]" label="Tags"><input id="tags"></x-field>');
+
+        $this->assertStringContainsString('for="tags"', $html);
+        $this->assertStringNotContainsString('for="tags[]"', $html);
+    }
+
+    #[Group('after-change')]
+    public function test_a_nested_field_name_becomes_one_word_id(): void
+    {
+        $this->assertStringContainsString('for="address_city"', $this->render('<x-field name="address[city]" label="City"><input></x-field>'));
+    }
+
+    #[Group('after-change')]
+    public function test_an_explicit_input_id_wins(): void
+    {
+        $html = $this->render('<x-field name="tags[]" input-id="tag-picker" label="Tags" hint="Pick some"><input id="tag-picker"></x-field>');
+
+        $this->assertStringContainsString('for="tag-picker"', $html);
+        $this->assertStringContainsString('id="tag-picker-hint"', $html);
+    }
+
+    #[Group('after-change')]
+    public function test_errors_of_an_array_field_are_found_under_the_plain_name(): void
+    {
+        $this->shareErrors(['tags' => 'Pick at least one tag']);
+
+        $html = $this->render('<x-field name="tags[]" label="Tags"><input></x-field>');
+
+        $this->assertStringContainsString('Pick at least one tag', $html);
+        $this->assertStringContainsString('id="tags-error"', $html);
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Components;
 
 use App\Support\ComponentsGallery\Samples;
+use PHPUnit\Framework\Attributes\Group;
 
 /** <x-avatars>: overlapping initials circles with a "+N" overflow chip. */
 class AvatarsTest extends ComponentTestCase
@@ -54,5 +55,24 @@ class AvatarsTest extends ComponentTestCase
 
         $this->assertStringContainsString('>M</span>', $html);
         $this->assertStringContainsString('>AM</span>', $html);
+    }
+
+    #[Group('after-change')]
+    public function test_the_colour_follows_the_user_id_not_the_position(): void
+    {
+        $fifth = $this->person(5, 'Eman Eid');
+        $alone = $this->render('<x-avatars :users="$u" />', ['u' => [$fifth]]);
+        $last = $this->render('<x-avatars :users="$u" />', ['u' => [$this->person(1, 'A One'), $this->person(2, 'B Two'), $fifth]]);
+
+        $this->assertStringContainsString('bg-pink-100 text-pink-800', $alone, 'id 5 is the fifth colour even when it is listed first');
+        $this->assertStringContainsString('bg-pink-100 text-pink-800', $last);
+        $this->assertStringNotContainsString('bg-lime-soft', $alone);
+    }
+
+    #[Group('after-change')]
+    public function test_ids_wrap_around_the_palette_and_missing_ids_use_the_first_colour(): void
+    {
+        $this->assertStringContainsString('bg-lime-soft', $this->render('<x-avatars :users="$u" />', ['u' => [$this->person(6, 'Six Six')]]));
+        $this->assertStringContainsString('bg-lime-soft', $this->render('<x-avatars :users="$u" />', ['u' => [new \App\Models\User(['name' => 'No Id'])]]));
     }
 }

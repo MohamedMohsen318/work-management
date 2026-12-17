@@ -7,6 +7,7 @@ namespace Tests\Feature\Components;
 use App\Enums\TaskStatus;
 use App\Models\Task;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\LoadsTaskAreaRoutes;
 
 /** <x-tasks.backlog-card>: the backlog counter. A wrapper around the shared counter card. */
@@ -39,5 +40,18 @@ class TasksBacklogCardTest extends ComponentTestCase
         $this->signIn('admin');
 
         $this->assertStringContainsString('>0</span>', $this->render('<x-tasks.backlog-card />'));
+    }
+
+    #[Group('after-change')]
+    public function test_the_wrapper_prints_exactly_what_the_shared_counter_card_prints(): void
+    {
+        $this->signIn('admin');
+        Task::factory()->status(TaskStatus::Draft)->create();
+
+        $stats = app(\App\Services\TaskInsightService::class)->forViewer(auth()->user())->backlogCard();
+        $wrapper = $this->render('<x-tasks.backlog-card />');
+        $shared = $this->render('<x-stat-card :href="route(\'backlog.index\')" :label="__(\'task_planning.backlog_card.title\')" :value="$s[\'total\']" icon="clipboard-check" tone="good" :hint="__(\'task_planning.backlog_card.hint\', $s)" />', ['s' => $stats]);
+
+        $this->assertSame($this->normalised($shared), $this->normalised($wrapper));
     }
 }

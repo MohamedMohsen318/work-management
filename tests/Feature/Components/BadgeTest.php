@@ -10,6 +10,7 @@ use App\Enums\SprintStatus;
 use App\Enums\TaskStatus;
 use App\Enums\TicketStatus;
 use App\Enums\UserRole;
+use PHPUnit\Framework\Attributes\Group;
 
 /** <x-badge>: a coloured pill whose text and colour come from the value. */
 class BadgeTest extends ComponentTestCase
@@ -88,5 +89,30 @@ class BadgeTest extends ComponentTestCase
 
         $this->assertStringContainsString('</span>', $html);
         $this->assertContains('bg-gray-100', $this->classesOf($html));
+    }
+
+    #[Group('after-change')]
+    public function test_an_unknown_value_gets_a_humanised_label_and_the_neutral_tone(): void
+    {
+        $html = $this->render('<x-badge value="custom_key" />');
+
+        $this->assertStringContainsString('>Custom Key</span>', $html);
+        $this->assertStringContainsString('data-tone="neutral"', $html);
+    }
+
+    #[Group('after-change')]
+    public function test_a_tone_and_a_label_can_be_forced(): void
+    {
+        $html = $this->render('<x-badge value="whatever" tone="danger" label="Late" />');
+
+        $this->assertStringContainsString('>Late</span>', $html);
+        $this->assertStringContainsString('data-tone="danger"', $html);
+        $this->assertContains('bg-red-100', $this->classesOf($html));
+    }
+
+    #[Group('after-change')]
+    public function test_an_unknown_tone_falls_back_to_neutral(): void
+    {
+        $this->assertStringContainsString('data-tone="neutral"', $this->render('<x-badge value="open" tone="rainbow" />'));
     }
 }

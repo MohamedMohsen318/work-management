@@ -65,14 +65,17 @@ class ComponentsGalleryPageTest extends TestCase
         }
     }
 
-    public function test_the_page_counts_all_twenty_one_components_including_the_subfolder_ones(): void
+    public function test_the_page_counts_all_twenty_four_components_including_the_subfolder_ones(): void
     {
         $this->actingAs($this->makeUser('admin'));
 
         $this->get(route('components.index'))->assertOk()
-            ->assertSee(__('components_gallery.page.count', ['count' => 21]))
+            ->assertSee(__('components_gallery.page.count', ['count' => 24]))
             ->assertSee('id="c-tasks.health-card"', false)
-            ->assertSee('id="c-tickets.countdown"', false);
+            ->assertSee('id="c-tickets.countdown"', false)
+            ->assertSee('id="c-avatar"', false)
+            ->assertSee('id="c-empty-state.row"', false)
+            ->assertSee('id="c-health-card"', false);
     }
 
     public function test_demo_wrappers_follow_the_direction_switch(): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Components;
 
 use App\Support\Percent;
+use PHPUnit\Framework\Attributes\Group;
 
 /** <x-stat-card>: a number with a label, an optional change chip, a hint and a slot. */
 class StatCardTest extends ComponentTestCase
@@ -69,5 +70,38 @@ class StatCardTest extends ComponentTestCase
     {
         $this->assertStringNotContainsString('▲', $this->render('<x-stat-card label="L" :value="1" />'));
         $this->assertStringNotContainsString('▼', $this->render('<x-stat-card label="L" :value="1" :delta="null" />'));
+    }
+
+    #[Group('after-change')]
+    public function test_a_numeric_delta_gets_a_sign_and_a_label(): void
+    {
+        $up = $this->render('<x-stat-card label="L" :value="1" :delta="4.5" delta-label="vs last week" />');
+        $down = $this->render('<x-stat-card label="L" :value="1" :delta="-3" />');
+
+        $this->assertStringContainsString('▲ +4.5 vs last week', $up);
+        $this->assertStringContainsString('▼ -3', $down);
+    }
+
+    #[Group('after-change')]
+    public function test_a_zero_delta_is_neutral_in_both_forms(): void
+    {
+        foreach (['<x-stat-card label="L" :value="1" :delta="0" />', '<x-stat-card label="L" :value="1" delta="0" />', '<x-stat-card label="L" :value="1" delta="+0%" />', '<x-stat-card label="L" :value="1" :delta="0.0" :lower-is-better="true" />'] as $blade) {
+            $html = $this->render($blade);
+
+            $this->assertStringNotContainsString('▲', $html, $blade);
+            $this->assertStringNotContainsString('▼', $html, $blade);
+            $this->assertStringContainsString('data-delta="flat"', $html, $blade);
+            $this->assertStringContainsString('bg-gray-100 text-gray-600', $html, $blade);
+            $this->assertStringNotContainsString('bg-red-100', $html, $blade);
+        }
+    }
+
+    #[Group('after-change')]
+    public function test_a_card_can_be_a_link(): void
+    {
+        $html = $this->render('<x-stat-card label="Backlog" :value="3" href="/backlog" />');
+
+        $this->assertStringContainsString('<a href="/backlog" class="block hover:opacity-90" aria-label="Backlog">', $html);
+        $this->assertStringNotContainsString('<a ', $this->render('<x-stat-card label="Backlog" :value="3" />'));
     }
 }

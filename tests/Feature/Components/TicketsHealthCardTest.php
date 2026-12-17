@@ -7,6 +7,7 @@ namespace Tests\Feature\Components;
 use App\Models\Ticket;
 use App\Services\TicketInsightService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Group;
 
 /** <x-tickets.health-card>: deadline health of the tickets. A wrapper around the shared health card. */
 class TicketsHealthCardTest extends ComponentTestCase
@@ -58,5 +59,23 @@ class TicketsHealthCardTest extends ComponentTestCase
         app()->setLocale('ar');
 
         $this->assertStringContainsString(__('ticket_insights.health.title'), $this->render('<x-tickets.health-card />'));
+    }
+
+    #[Group('after-change')]
+    public function test_the_wrapper_prints_exactly_what_the_shared_health_card_prints(): void
+    {
+        $this->signIn('admin');
+        Ticket::factory()->count(2)->create(['due_date' => now()->subDays(4)]);
+        Ticket::factory()->create(['due_date' => now()->addDays(20)]);
+
+        $wrapper = $this->render('<x-tickets.health-card />');
+        $shared = $this->render('<x-health-card :health="$h" lang="ticket_insights.health" :soon-days="$soon" :risk-percent="$risk" :stalled-days="$stalled" />', [
+            'h' => app(TicketInsightService::class)->health(auth()->user()),
+            'soon' => TicketInsightService::SOON_DAYS,
+            'risk' => TicketInsightService::AT_RISK_OVERDUE_PERCENT,
+            'stalled' => TicketInsightService::LONG_STALLED_DAYS,
+        ]);
+
+        $this->assertSame($this->normalised($shared), $this->normalised($wrapper));
     }
 }

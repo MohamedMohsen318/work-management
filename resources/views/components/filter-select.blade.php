@@ -1,6 +1,5 @@
-@props(['name', 'label', 'options', 'value' => null])
-{{-- Auto-submitting filter <select>. $options: [value => label] --}}
-<select name="{{ $name }}" onchange="this.form.submit()" class="input w-auto" aria-label="{{ $label }}">
-    <option value="">{{ $label }}: {{ __('ui.common.all') }}</option>
+@props(['name', 'label', 'options', 'value' => null, 'placeholder' => null, 'width' => 'w-auto', 'id' => null])
+<select name="{{ $name }}"@if ($id) id="{{ $id }}"@endif onchange="this.form.submit()" class="input {{ $width }}" aria-label="{{ $label }}">
+    <option value="">{{ $placeholder ?? $label.': '.__('ui.common.all') }}</option>
     @foreach ($options as $k => $text)<option value="{{ $k }}" @selected((string) $value === (string) $k)>{{ $text }}</option>@endforeach
 </select>

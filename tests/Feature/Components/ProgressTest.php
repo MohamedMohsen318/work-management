@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Components;
 
+use PHPUnit\Framework\Attributes\Group;
+
 /** <x-progress>: a bar with an optional percentage next to it. */
 class ProgressTest extends ComponentTestCase
 {
@@ -51,5 +53,46 @@ class ProgressTest extends ComponentTestCase
     public function test_a_fraction_is_kept(): void
     {
         $this->assertStringContainsString('>33.3%</span>', $this->render('<x-progress :value="33.3" />'));
+    }
+
+    #[Group('after-change')]
+    public function test_the_label_shows_the_clamped_value(): void
+    {
+        $this->assertStringContainsString('>100%</span>', $this->render('<x-progress :value="150" />'));
+        $this->assertStringNotContainsString('150', $this->render('<x-progress :value="150" />'));
+        $this->assertStringContainsString('>0%</span>', $this->render('<x-progress :value="-10" />'));
+    }
+
+    #[Group('after-change')]
+    public function test_the_raw_value_is_available_on_request(): void
+    {
+        $html = $this->render('<x-progress :value="150" :raw-label="true" />');
+
+        $this->assertStringContainsString('>150%</span>', $html);
+        $this->assertStringContainsString('style="width: 100%"', $html);
+    }
+
+    #[Group('after-change')]
+    public function test_it_announces_itself_as_a_progress_bar(): void
+    {
+        $html = $this->render('<x-progress :value="150" />');
+
+        $this->assertStringContainsString('role="progressbar"', $html);
+        $this->assertStringContainsString('aria-valuenow="100"', $html);
+    }
+
+    #[Group('after-change')]
+    public function test_something_that_is_not_a_number_counts_as_zero(): void
+    {
+        $this->assertStringContainsString('style="width: 0%"', $this->render('<x-progress value="abc" />'));
+    }
+
+    #[Group('after-change')]
+    public function test_height_and_track_colour_are_configurable(): void
+    {
+        $html = $this->render('<x-progress :value="40" h="h-1.5" track="bg-gray-100" w="w-full" :label="false" />');
+
+        $this->assertStringContainsString('h-1.5 rounded-full bg-gray-100', $html);
+        $this->assertStringNotContainsString('h-2 ', $html);
     }
 }

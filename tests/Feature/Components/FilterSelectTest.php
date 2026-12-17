@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Components;
 
+use PHPUnit\Framework\Attributes\Group;
+
 /** <x-filter-select>: a select that submits its form as soon as it changes. */
 class FilterSelectTest extends ComponentTestCase
 {
@@ -48,5 +50,16 @@ class FilterSelectTest extends ComponentTestCase
         $html = $this->render('<x-filter-select name="p" label="P" :options="$o" />', ['o' => ['x' => '<script>alert(1)</script>']]);
 
         $this->assertStringNotContainsString('<script>', $html);
+    }
+
+    #[Group('after-change')]
+    public function test_the_empty_option_text_and_the_width_can_be_changed(): void
+    {
+        $html = $this->render('<x-filter-select name="type" label="Type" placeholder="All types" width="w-56" id="type" :options="[]" />');
+
+        $this->assertStringContainsString('<option value="">All types</option>', $html);
+        $this->assertStringContainsString('w-56', $html);
+        $this->assertStringNotContainsString('w-auto', $html);
+        $this->assertStringContainsString('id="type"', $html);
     }
 }

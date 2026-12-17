@@ -8,6 +8,7 @@ use App\Models\Sprint;
 use App\Models\Task;
 use App\Services\TaskInsightService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\LoadsTaskAreaRoutes;
 
 /** <x-tasks.health-card>: deadline health of the tasks. A wrapper around the shared health card. */
@@ -63,5 +64,23 @@ class TasksHealthCardTest extends ComponentTestCase
         $task->update(['blocked_at' => now()->subDays(10)]);
 
         $this->assertStringContainsString('stalled in a sprint for 7 days or more', $this->render('<x-tasks.health-card />'));
+    }
+
+    #[Group('after-change')]
+    public function test_the_wrapper_prints_exactly_what_the_shared_health_card_prints(): void
+    {
+        $this->signIn('admin');
+        Task::factory()->create(['due_date' => now()->subDays(2)->toDateString()]);
+        Task::factory()->create(['due_date' => now()->addDays(30)->toDateString()]);
+
+        $wrapper = $this->render('<x-tasks.health-card />');
+        $shared = $this->render('<x-health-card :health="$h" lang="task_planning.health" :soon-days="$soon" :risk-percent="$risk" :stalled-days="$stalled" />', [
+            'h' => app(TaskInsightService::class)->forViewer(auth()->user())->health(),
+            'soon' => TaskInsightService::SOON_DAYS,
+            'risk' => TaskInsightService::AT_RISK_OVERDUE_PERCENT,
+            'stalled' => TaskInsightService::LONG_STALLED_DAYS,
+        ]);
+
+        $this->assertSame($this->normalised($shared), $this->normalised($wrapper));
     }
 }

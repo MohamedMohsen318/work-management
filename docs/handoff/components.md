@@ -49,6 +49,12 @@
 - `TicketsOpenCardTest` و`TicketsHealthCardTest` ↔ `tests/Feature/TicketInsightWidgetsTest.php`.
 - `TicketsCountdownTest` ↔ `tests/Feature/TicketCountdownTest.php`.
 
-## 8) مؤجّل (محتاج تعديل ملفات blade الخاصة بالمكوّنات)
-اختبارات سلوك اتكتبت لتعديلات على الـcomponents نفسها (badge بقيمة مجهولة، delta رقمي في stat-card، label الـprogress، id الـfield، `@js` في الـmodal، avatar وempty-state.row وhealth-card المشتركة...). دي ما دخلتش الـzip لأن الجولة دي ممنوع فيها لمس ملفات blade للمكوّنات: 35 دالة في 17 ملف + 3 ملفات كاملة (`AvatarTest` و`EmptyStateRowTest` و`HealthCardTest`) في `karima-components-pending-tests.zip`، ما تتحطش في المشروع قبل التعديلات المقابلة.
-ملاحظة: `rich-styles.blade.php` اتغيّر بين `2d63f72` و`6f49706`، فأي تعديل عليه لازم يتأسس على النسخة الجديدة.
+## 8) اتنفّذ: سلوك المكوّنات والاختبارات المؤجّلة (الأساس `f0d5600`)
+الـ25 ملف اختبار دخلوا `tests/Feature/Components` من غير تعديل في محتواهم. المعرض بقى 24 قسم، والفقرات 1 لـ7 فوق بتوصف الجولة اللي قبلها.
+
+- مكوّنات جديدة: `avatar` و`empty-state.row` و`health-card`. و`rich-editor` بقى class component (`app/View/Components/RichEditor.php`).
+- قواعد الـrich text اتنقلت لـ`resources/css/app.css` و`rich-styles` بيطلع فاضي: **محتاج `npm run build`**.
+- **بعد التطبيق لازم `php artisan view:clear`**: الصفحات المتجمّعة قبل كده بتعرض `rich-editor` كـanonymous component وبتقع بـ`Undefined variable $buttons`.
+- `badge`: أي string من غير `label` بيتحوّل بـ`Str::headline` (الاختبار بيطلب ده للقيمة المجهولة).
+- `field`: الأقواس المتتالية بتبقى `_` واحدة، ومفتاح الخطأ لـ`address[city]` هو `address.city`.
+- `avatars`: الدايرة بقت بمقاس `x-avatar` الافتراضي (`w-8` بدل `w-7`).

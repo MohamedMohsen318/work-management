@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Components;
 
-use App\Enums\ActivityEvent;
 use App\Support\ComponentsGallery\Samples;
+use PHPUnit\Framework\Attributes\Group;
 
 /** <x-activity-feed>: an ordered list of audit-trail rows. */
 class ActivityFeedTest extends ComponentTestCase
@@ -46,7 +46,7 @@ class ActivityFeedTest extends ComponentTestCase
     {
         $log = Samples::oneLog()->first();
         $log->properties = ['excerpt' => '<script>alert(1)</script>'];
-        $log->event = ActivityEvent::CommentAdded;
+        $log->event = \App\Enums\ActivityEvent::CommentAdded;
 
         $this->assertStringNotContainsString('<script>', $this->render('<x-activity-feed :activities="$logs" />', ['logs' => [$log]]));
     }
@@ -57,5 +57,14 @@ class ActivityFeedTest extends ComponentTestCase
 
         $this->assertStringContainsString(__('ui.common.no_results'), $html);
         $this->assertStringContainsString('<ol', $html);
+    }
+
+    #[Group('after-change')]
+    public function test_the_empty_state_sits_inside_a_list_item(): void
+    {
+        $html = $this->render('<x-activity-feed :activities="[]" />');
+
+        $this->assertMatchesRegularExpression('/<ol[^>]*>\s*<li>\s*<div [^>]*data-empty-state="block"/', $html);
+        $this->assertDoesNotMatchRegularExpression('/<ol[^>]*>\s*<div/', $html, 'a div directly inside an ordered list is invalid HTML');
     }
 }

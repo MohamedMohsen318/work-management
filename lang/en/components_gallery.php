@@ -30,11 +30,13 @@ return [
     'sections' => [
         'badge' => [
             'title' => 'badge',
-            'summary' => 'A coloured pill for a status, priority or role. Enums print their translated label; any other string is printed as given.',
+            'summary' => 'A coloured pill for a status, priority or role. Enums print their translated label; any other string is turned into a headline.',
             'props' => [
                 'value: a BackedEnum or a string (required)',
                 'icon: bool, adds an arrow glyph for priorities (default false)',
                 'extra classes and attributes are merged',
+                'tone: forces neutral, danger, warn, success or info',
+                'label: forces the text',
             ],
         ],
         'field' => [
@@ -45,6 +47,7 @@ return [
                 'label: text of the label',
                 'required: bool, shows the red star',
                 'hint: help text, hidden while there is an error for the field',
+                'input-id: id of the input the label points at (default: derived from the name, tags[] becomes tags)',
             ],
         ],
         'filter-select' => [
@@ -54,6 +57,9 @@ return [
                 'name, label, options as [value => label] (required)',
                 'value: the current value',
                 'must live inside a form',
+                'placeholder: text of the empty option',
+                'width: width class (default w-auto)',
+                'id: id of the select',
             ],
         ],
         'multi-select' => [
@@ -88,10 +94,12 @@ return [
             'props' => [
                 'label, value (required)',
                 'icon: a registered icon name',
-                'delta: text such as +6.8% or -12%',
+                'delta: a number, or text such as +6.8% or -12%',
                 'lower-is-better: inverts the colour of the change',
                 'hint, tone (default, danger, warn, good), size',
                 'the slot is printed under the hint',
+                'delta-label: text after the change',
+                'href: turns the whole card into a link',
             ],
         ],
         'progress' => [
@@ -102,14 +110,28 @@ return [
                 'label: bool, show the percentage text (default true)',
                 'w: width class',
                 'tone: background class of the bar',
+                'raw-label: the text shows the number as given',
+                'h: height class (default h-2)',
+                'track: background class of the track (default bg-gray-200)',
+            ],
+        ],
+        'avatar' => [
+            'title' => 'avatar',
+            'summary' => 'One initials circle with the full name as its tooltip.',
+            'props' => [
+                'user: a user or null (null prints an empty circle)',
+                'size: xs, md (default) or xl',
+                'tone: default, brand or auto (colour follows the user id)',
+                'extra classes and attributes are merged',
             ],
         ],
         'avatars' => [
             'title' => 'avatars',
-            'summary' => 'Overlapping initials circles with a +N counter.',
+            'summary' => 'Overlapping initials circles with a +N counter. The colour of each circle follows the user id.',
             'props' => [
                 'users: any list of users (required)',
                 'max: how many circles to show (default 3)',
+                'the colour follows the user id, not the position in the list',
             ],
         ],
         'user-chip' => [
@@ -149,7 +171,15 @@ return [
             'summary' => 'The standard message for a list without rows, as a block or as a full-width table row.',
             'props' => [
                 'text: message (default: nothing to show here yet)',
-                'colspan: renders a table row instead of a block',
+                'colspan: prints the same row as x-empty-state.row',
+            ],
+            'row' => [
+                'title' => 'empty-state.row',
+                'summary' => 'The empty state as one full-width table row.',
+                'props' => [
+                    'colspan: number of columns (default 1)',
+                    'text: message (default: nothing to show here yet)',
+                ],
             ],
         ],
         'page-header' => [
@@ -164,9 +194,18 @@ return [
         ],
         'rich-styles' => [
             'title' => 'rich-styles',
-            'summary' => 'The stylesheet shared by the rich text display and the editor. Included by both; print it yourself only when you output rich content on your own.',
+            'summary' => 'The rich text and editor rules now live in resources/css/app.css; the component prints nothing and is kept so existing tags still work.',
             'props' => [
-                'no props: prints its style block once per page',
+                'no props: prints nothing',
+            ],
+        ],
+        'health-card' => [
+            'title' => 'health-card',
+            'summary' => 'The deadline health card shared by the tasks and tickets cards. It only prints what it is given.',
+            'props' => [
+                'health: counts, overdue_percent, level and long_stalled (required)',
+                'lang: the translation prefix of the texts',
+                'soon-days, risk-percent, stalled-days: the thresholds to print',
             ],
         ],
         'tasks' => [
@@ -237,7 +276,7 @@ return [
             'resolution' => 'Resolution result',
             'resolution_note' => 'Won\'t fix and Duplicate have no colour of their own, so they fall back to grey.',
             'free_string' => 'Plain strings and extra classes',
-            'free_string_note' => 'A string that is not an enum prints as given; known keys keep their colour.',
+            'free_string_note' => 'A string that is not an enum is turned into a headline (custom_key becomes Custom Key); known keys keep their colour.',
         ],
         'field' => [
             'empty' => 'No label, no hint',
@@ -297,7 +336,12 @@ return [
             'tones' => 'Widths and tones',
             'no_label' => 'Without the percentage',
             'out_of_range' => 'Out of range values',
-            'out_of_range_note' => 'The bar is clamped but the text prints the raw number. Current behaviour, shown as is.',
+            'out_of_range_note' => 'The bar and the text are both clamped to 0..100.',
+        ],
+        'avatar' => [
+            'empty' => 'No user',
+            'sizes' => 'Sizes',
+            'tones' => 'Tones',
         ],
         'avatars' => [
             'empty' => 'No users',
@@ -343,6 +387,11 @@ return [
             'table' => 'Inside a table',
             'list_with_data' => 'A list that has rows',
             'list_without_data' => 'The same list without rows',
+            'row' => [
+                'empty' => 'Default message',
+                'custom' => 'Custom message',
+                'wide' => 'Across three columns',
+            ],
         ],
         'page-header' => [
             'title_only' => 'Title only',
@@ -350,6 +399,11 @@ return [
             'actions' => 'With actions',
             'badge_meta' => 'Badge and meta slots',
             'long' => 'Long title in a narrow container',
+        ],
+        'health-card' => [
+            'empty' => 'No items',
+            'healthy' => 'Healthy',
+            'at_risk' => 'At risk, with long waits',
         ],
         'tasks' => [
             'backlog-card' => [

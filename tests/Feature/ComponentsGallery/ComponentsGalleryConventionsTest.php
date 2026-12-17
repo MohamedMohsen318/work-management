@@ -98,7 +98,7 @@ class ComponentsGalleryConventionsTest extends TestCase
         sort($keys);
 
         $this->assertSame($this->componentKeysOnDisk(), $keys, 'A component was added or removed: update App\Support\ComponentsGallery\SectionRegistry.');
-        $this->assertCount(21, $keys);
+        $this->assertCount(24, $keys);
         $this->assertContains('tasks.backlog-card', $keys);
         $this->assertContains('tasks.health-card', $keys);
         $this->assertContains('tickets.countdown', $keys);
@@ -350,7 +350,7 @@ class ComponentsGalleryConventionsTest extends TestCase
             $sections = Gallery::sections($this->context());
 
             $this->assertSame(SectionRegistry::keys(), array_map(fn (Section $s): string => $s->key, $sections));
-            $this->assertCount(21, $sections);
+            $this->assertCount(24, $sections);
 
             foreach ($sections as $section) {
                 $this->assertStringContainsString('<x-'.$section->key, $section->usage);

@@ -38,8 +38,8 @@ final class EmptyStateSection extends AbstractSection
         return [
             $this->demo('empty-state.custom', '<x-empty-state text="{t:es_custom}" />'),
             $this->demo('empty-state.table', $table.'<x-empty-state :colspan="2" /></tbody></table></div>'),
-            $this->demo('empty-state.list_with_data', '<ul class="divide-y">@forelse ($items as $item)<li class="py-2 text-sm">{{ $item }}</li>@empty<x-empty-state />@endforelse</ul>', ['items' => $items]),
-            $this->demo('empty-state.list_without_data', '<ul class="divide-y">@forelse ($items as $item)<li class="py-2 text-sm">{{ $item }}</li>@empty<x-empty-state text="{t:es_custom}" />@endforelse</ul>', ['items' => []]),
+            $this->demo('empty-state.list_with_data', '<ul class="divide-y">@forelse ($items as $item)<li class="py-2 text-sm">{{ $item }}</li>@empty<li><x-empty-state /></li>@endforelse</ul>', ['items' => $items]),
+            $this->demo('empty-state.list_without_data', '<ul class="divide-y">@forelse ($items as $item)<li class="py-2 text-sm">{{ $item }}</li>@empty<li><x-empty-state text="{t:es_custom}" /></li>@endforelse</ul>', ['items' => []]),
         ];
     }
 }

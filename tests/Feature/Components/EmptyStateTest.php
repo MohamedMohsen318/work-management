@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Components;
 
+use PHPUnit\Framework\Attributes\Group;
+
 /** <x-empty-state>: the "nothing here yet" message, as a block or as a table row. */
 class EmptyStateTest extends ComponentTestCase
 {
@@ -43,5 +45,37 @@ class EmptyStateTest extends ComponentTestCase
     public function test_colspan_keeps_a_custom_text(): void
     {
         $this->assertStringContainsString('Nothing assigned', $this->render('<table><tbody><x-empty-state :colspan="2" text="Nothing assigned" /></tbody></table>'));
+    }
+
+    #[Group('after-change')]
+    public function test_each_context_has_one_shape(): void
+    {
+        $block = $this->render('<x-empty-state />');
+        $row = $this->render('<table><tbody><x-empty-state.row :colspan="3" /></tbody></table>');
+
+        $this->assertStringContainsString('data-empty-state="block"', $block);
+        $this->assertStringNotContainsString('<tr', $block);
+        $this->assertStringContainsString('data-empty-state="row"', $row);
+        $this->assertStringContainsString('colspan="3"', $row);
+    }
+
+    #[Group('after-change')]
+    public function test_the_colspan_form_and_the_row_component_print_the_same_markup(): void
+    {
+        $old = $this->render('<table><tbody><x-empty-state :colspan="5" text="Nope" /></tbody></table>');
+        $new = $this->render('<table><tbody><x-empty-state.row :colspan="5" text="Nope" /></tbody></table>');
+
+        $this->assertSame($this->normalised($old), $this->normalised($new));
+    }
+
+    #[Group('after-change')]
+    public function test_inside_a_list_the_block_form_goes_in_a_list_item(): void
+    {
+        $html = $this->render('<ul>@forelse ($items as $i)<li>{{ $i }}</li>@empty<li><x-empty-state /></li>@endforelse</ul>', ['items' => []]);
+
+        $this->assertMatchesRegularExpression('#<ul>\s*<li>\s*<div [^>]*data-empty-state="block"[^>]*>Nothing to show here yet\.</div>\s*</li>\s*</ul>#', $html);
+
+        $filled = $this->render('<ul>@forelse ($items as $i)<li>{{ $i }}</li>@empty<li><x-empty-state /></li>@endforelse</ul>', ['items' => ['A']]);
+        $this->assertStringNotContainsString('data-empty-state', $filled);
     }
 }
