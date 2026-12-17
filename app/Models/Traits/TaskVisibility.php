@@ -66,7 +66,7 @@ trait TaskVisibility
      */
     public function isOwnedBy(User $user): bool
     {
-        if ($this->created_by !== null && (int) $this->created_by === (int) $user->getKey()) {
+        if ((int) $this->created_by === (int) $user->getKey()) {
             return true;
         }
 

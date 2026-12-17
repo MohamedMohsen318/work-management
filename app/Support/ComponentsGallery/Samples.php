@@ -133,6 +133,7 @@ final class Samples
         return match ($service) {
             'tasks' => ['soonDays' => TaskInsightService::SOON_DAYS, 'riskPercent' => TaskInsightService::AT_RISK_OVERDUE_PERCENT, 'stalledDays' => TaskInsightService::LONG_STALLED_DAYS],
             'tickets' => ['soonDays' => TicketInsightService::SOON_DAYS, 'riskPercent' => TicketInsightService::AT_RISK_OVERDUE_PERCENT, 'stalledDays' => TicketInsightService::LONG_STALLED_DAYS],
+            default => throw new \InvalidArgumentException('Unknown health-card scope: '.$service),
         };
     }
 

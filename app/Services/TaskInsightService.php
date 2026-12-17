@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
  * Every number is computed over the tasks one person may see (Task::visibleTo), and there is no way around that:
  * the service you get from the container has no viewer and its readers throw. Ask for forViewer($user) first.
  */
-class TaskInsightService
+final class TaskInsightService
 {
     /** A task is "due soon" when its deadline is today or within this many days. */
     public const SOON_DAYS = 3;
@@ -48,7 +48,7 @@ class TaskInsightService
     /** A new service that only counts what $viewer may see. The service it is called on is left untouched. */
     public function forViewer(User $viewer): static
     {
-        $scoped = new static;
+        $scoped = new self;
         $scoped->viewer = $viewer;
 
         return $scoped;
@@ -60,7 +60,10 @@ class TaskInsightService
         return $this->viewer ?? throw new \LogicException('TaskInsightService has no viewer: call forViewer($user) before reading a number.');
     }
 
-    /** @param Builder<Task> $query @return Builder<Task> */
+    /**
+     * @param  Builder<Task>  $query
+     * @return Builder<Task>
+     */
     protected function scoped(Builder $query): Builder
     {
         return $query->visibleTo($this->viewer());

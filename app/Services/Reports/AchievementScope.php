@@ -18,7 +18,7 @@ final readonly class AchievementScope
         return new self([(int) $user->getKey()], $user->name);
     }
 
-    /** @param list<int> $userIds */
+    /** @param  array<int, int>  $userIds */
     public static function users(array $userIds): self
     {
         return new self(array_values(array_map('intval', $userIds)), null);

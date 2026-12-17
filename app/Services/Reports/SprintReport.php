@@ -111,6 +111,7 @@ final class SprintReport
     {
         $tasks = $this->assignedTo(Task::query(), $assigneeId)->where(fn ($q) => $q->where('sprint_id', $sprint->id)->orWhere('carried_over_from_sprint_id', $sprint->id))->with('assignees')->get();
 
+        /** @var Collection<int, Task> $tasks */
         return $tasks->flatMap(fn (Task $t) => $t->assignees->when($assigneeId, fn ($c) => $c->where('id', $assigneeId))->map(fn ($u) => ['user' => $u, 'task' => $t]))
             ->groupBy(fn (array $r): int => $r['user']->id)
             ->map(function (Collection $rows) use ($sprint): array {
