@@ -25,6 +25,7 @@ final class SchemaDigest
     {
         $rows = DB::connection($connection)
             ->table('information_schema.tables')
+            ->select('table_name as table_name')
             ->where('table_schema', self::database($connection))
             ->where('table_type', 'BASE TABLE')
             ->orderBy('table_name')
@@ -104,7 +105,7 @@ final class SchemaDigest
             foreach ($db->table('information_schema.columns')
                 ->where('table_schema', $database)->where('table_name', $table)
                 ->orderBy('ordinal_position')
-                ->get(['column_name', 'column_type', 'is_nullable', 'column_default', 'extra', 'collation_name']) as $column) {
+                ->get(['column_name as column_name', 'column_type as column_type', 'is_nullable as is_nullable', 'column_default as column_default', 'extra as extra', 'collation_name as collation_name']) as $column) {
                 $parts[] = implode('|', ['column', $table, (string) $column->column_name, (string) $column->column_type,
                     (string) $column->is_nullable, (string) $column->column_default, (string) $column->extra, (string) $column->collation_name]);
             }
@@ -112,7 +113,7 @@ final class SchemaDigest
             foreach ($db->table('information_schema.statistics')
                 ->where('table_schema', $database)->where('table_name', $table)
                 ->orderBy('index_name')->orderBy('seq_in_index')
-                ->get(['index_name', 'non_unique', 'seq_in_index', 'column_name', 'sub_part', 'index_type']) as $index) {
+                ->get(['index_name as index_name', 'non_unique as non_unique', 'seq_in_index as seq_in_index', 'column_name as column_name', 'sub_part as sub_part', 'index_type as index_type']) as $index) {
                 $parts[] = implode('|', ['index', $table, (string) $index->index_name, (string) $index->non_unique,
                     (string) $index->seq_in_index, (string) $index->column_name, (string) $index->sub_part, (string) $index->index_type]);
             }
@@ -121,7 +122,7 @@ final class SchemaDigest
                 ->where('table_schema', $database)->where('table_name', $table)
                 ->whereNotNull('referenced_table_name')
                 ->orderBy('constraint_name')->orderBy('ordinal_position')
-                ->get(['constraint_name', 'column_name', 'referenced_table_name', 'referenced_column_name']) as $key) {
+                ->get(['constraint_name as constraint_name', 'column_name as column_name', 'referenced_table_name as referenced_table_name', 'referenced_column_name as referenced_column_name']) as $key) {
                 $parts[] = implode('|', ['foreign', $table, (string) $key->constraint_name, (string) $key->column_name,
                     (string) $key->referenced_table_name, (string) $key->referenced_column_name]);
             }
@@ -129,7 +130,7 @@ final class SchemaDigest
             foreach ($db->table('information_schema.referential_constraints')
                 ->where('constraint_schema', $database)->where('table_name', $table)
                 ->orderBy('constraint_name')
-                ->get(['constraint_name', 'update_rule', 'delete_rule']) as $rule) {
+                ->get(['constraint_name as constraint_name', 'update_rule as update_rule', 'delete_rule as delete_rule']) as $rule) {
                 $parts[] = implode('|', ['rule', $table, (string) $rule->constraint_name, (string) $rule->update_rule, (string) $rule->delete_rule]);
             }
         }
@@ -145,6 +146,7 @@ final class SchemaDigest
             ->where('table_schema', self::database($connection))
             ->where('table_name', $table)
             ->orderBy('ordinal_position')
+            ->select('column_name as column_name')
             ->pluck('column_name')
             ->all();
 
@@ -160,6 +162,7 @@ final class SchemaDigest
             ->where('table_name', $table)
             ->where('index_name', 'PRIMARY')
             ->orderBy('seq_in_index')
+            ->select('column_name as column_name')
             ->pluck('column_name')
             ->all();
 

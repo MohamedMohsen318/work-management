@@ -216,7 +216,8 @@ class QueueAfterCommitTest extends TestCase
 
         $this->assertSame(1, $this->pushed());
 
-        $this->artisan('queue:work', ['--stop-when-empty' => true, '--tries' => 1])->assertSuccessful();
+        // worker memory guard defaults to 128 MB and measures this whole PHPUnit process.
+        $this->artisan('queue:work', ['--stop-when-empty' => true, '--tries' => 1, '--memory' => 512])->assertSuccessful();
 
         $this->assertSame(0, $this->pushed());
         $this->assertSame(0, DB::table('failed_jobs')->count());

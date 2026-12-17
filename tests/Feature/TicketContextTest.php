@@ -42,11 +42,15 @@ class TicketContextTest extends TestCase
 
         $this->post(route('tickets.store'), $this->payload($assignee))->assertSessionHasNoErrors();
 
+        // context is a JSON column: MySQL returns its keys in its own order, so order is not part of the value.
+        $context = Ticket::query()->firstOrFail()->context;
+        ksort($context);
+
         $this->assertSame([
-            'source' => 'Support call',
-            'impact' => 'All mobile orders blocked',
             'affected_parties' => 'Customers, Finance',
-        ], Ticket::query()->firstOrFail()->context);
+            'impact' => 'All mobile orders blocked',
+            'source' => 'Support call',
+        ], $context);
     }
 
     public function test_context_is_updated_and_empty_values_are_dropped(): void
