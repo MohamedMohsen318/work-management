@@ -18,7 +18,7 @@ class NotificationSeeder extends Seeder
     {
         // The bell is seeded once: a second run writes nothing.
         if (UserNotification::query()->exists()) {
-            $this->command?->info('NotificationSeeder: the demo notifications are already there; nothing was written.');
+            $this->command->info('NotificationSeeder: the demo notifications are already there; nothing was written.');
 
             return;
         }

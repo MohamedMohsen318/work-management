@@ -73,7 +73,7 @@ class TicketSeeder extends Seeder
         IssueClusterService $clusters,
     ): void {
         if (Ticket::query()->withTrashed()->where('title', self::MARKER_TITLE)->exists()) {
-            $this->command?->info('TicketSeeder: the demo tickets are already there; nothing was written.');
+            $this->command->info('TicketSeeder: the demo tickets are already there; nothing was written.');
 
             return;
         }

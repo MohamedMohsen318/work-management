@@ -19,6 +19,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Support\Percent;
 use App\Support\Timeline;
+use App\Support\TimelineEntry;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;

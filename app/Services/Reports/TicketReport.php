@@ -16,7 +16,6 @@ use App\Models\Ticket;
 use App\Models\TicketActivity;
 use App\Models\TicketComment;
 use App\Models\User;
-use App\Services\TicketTimeService;
 use App\Support\MentionParser;
 use App\Support\Percent;
 use App\Support\ReportFilters;
@@ -27,8 +26,8 @@ use Illuminate\Support\Collection;
 /** The ticket performance report. Drafts are not work yet, so every figure leaves them out. */
 final class TicketReport
 {
-    public function __construct(private readonly TicketTimeService $times, private readonly ReportClock $clock,
-        private readonly MentionParser $mentions, private readonly HandoffLedger $ledger,
+    public function __construct(private readonly ReportClock $clock, private readonly MentionParser $mentions,
+        private readonly HandoffLedger $ledger,
     ) {}
 
     /** @return array<string, mixed> */
@@ -253,7 +252,10 @@ final class TicketReport
                 'author_id' => $c->author_id, 'body' => $c->body, 'created_at' => $c->created_at,
             ]);
 
-        return $tickets->concat($tasks)->sortBy('created_at')->values();
+        /** @var Collection<int, object> $comments both threads, in one stream */
+        $comments = $tickets->concat($tasks)->sortBy('created_at')->values();
+
+        return $comments;
     }
 
     /**

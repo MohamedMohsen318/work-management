@@ -41,7 +41,7 @@ class ActivityFeedQuery
         $union = null;
 
         foreach (self::TABLES as $type => [$table, $column]) {
-            if (isset($filters['subject_type']) && $filters['subject_type'] !== null && $filters['subject_type'] !== $type) {
+            if (isset($filters['subject_type']) && $filters['subject_type'] !== $type) {
                 continue;
             }
 
@@ -94,8 +94,11 @@ class ActivityFeedQuery
                 continue;
             }
 
-            $subjects[$type] = $class::query()->withoutGlobalScope(SoftDeletingScope::class)
+            /** @var Collection<int, Model> $found one row per id, of the type that owns this table */
+            $found = $class::query()->withoutGlobalScope(SoftDeletingScope::class)
                 ->whereKey($group->pluck('subject_id')->unique()->all())->get()->keyBy->getKey();
+
+            $subjects[$type] = $found;
         }
 
         return $subjects;

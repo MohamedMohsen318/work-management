@@ -157,7 +157,7 @@ final class Timeline
 
     /**
      * @param  Collection<int, TimelineEntry>  $activities
-     * @param  Collection<int, TicketComment|TaskComment>  $comments
+     * @param  Collection<int, TicketComment>|Collection<int, TaskComment>  $comments
      * @param  class-string<TicketComment|TaskComment>  $commentClass
      * @return Collection<int, TimelineEntry>
      */
@@ -226,8 +226,13 @@ final class Timeline
             return [];
         }
 
-        return $commentClass::query()->withTrashed()->whereKey($ids)->pluck('id')
-            ->mapWithKeys(fn ($id): array => [(int) $id => true])->all();
+        $live = [];
+
+        foreach ($commentClass::query()->withTrashed()->whereKey($ids)->pluck('id')->all() as $id) {
+            $live[(int) $id] = true;
+        }
+
+        return $live;
     }
 
     /** @param class-string<BackedEnum> $enum */

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 /**
  * A recurring problem (paper 4.8.1): the row that says these tickets are the same thing, how often it came back and
@@ -31,6 +32,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string|null $root_cause
  * @property ClusterStatus $status
  * @property int $occurrences_count
+ * @property Carbon|null $first_seen_at
+ * @property Carbon|null $last_seen_at
  * @property int|null $merged_into_cluster_id
  */
 class IssueCluster extends Model

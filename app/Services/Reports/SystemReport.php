@@ -44,7 +44,7 @@ final class SystemReport
 
         $tickets = (clone $created)->with(['team', 'cluster'])->get();
 
-        $byTeam = $tickets->groupBy(fn (Ticket $t): string => (string) ($t->team?->name ?? ''))
+        $byTeam = $tickets->groupBy(fn (Ticket $t): string => (string) $t->team->name)
             ->map(fn ($group, string $name): array => ['team' => $name === '' ? null : $name, 'count' => $group->count()])
             ->sortByDesc('count')->values()->all();
 

@@ -27,6 +27,9 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
 
+/**
+ * @property IssueCluster|null $cluster the recurrence cluster this ticket is an occurrence of
+ */
 #[ObservedBy([TicketObserver::class])]
 class Ticket extends Model
 {

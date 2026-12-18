@@ -51,7 +51,7 @@ class TaskSeeder extends Seeder
     {
         // The first task this seeder writes is its own marker: a second run writes nothing.
         if (Task::query()->where('title', 'Implement user SSO (OIDC)')->exists()) {
-            $this->command?->info('TaskSeeder: the demo tasks are already there; nothing was written.');
+            $this->command->info('TaskSeeder: the demo tasks are already there; nothing was written.');
 
             return;
         }

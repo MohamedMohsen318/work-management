@@ -423,8 +423,6 @@ class TicketWorkflowService
     /**
      * A closure that needed the owner override stores the reason and who overrode the open-task rule; an ordinary
      * closure stores neither, so the columns never claim a reason that was not given.
-     *
-     * @param  list<array{id: int, reference: string}>  $openTasks
      */
     private function recordClosure(Ticket $ticket, TicketStatus $to, User $actor, ?string $reason): void
     {

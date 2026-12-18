@@ -10,6 +10,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Support\ReportFilters;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
  * The recurrence report (phase 7): the problems that came back, by company and system-wide.
@@ -40,6 +41,7 @@ final class RecurrenceReport
             ->get()
             ->groupBy(fn (Ticket $t): int => (int) $t->cluster_id);
 
+        /** @var Collection<int, array<string, mixed>> $rows one row per cluster, in the shape the view reads */
         $rows = $clusters->map(function (IssueCluster $cluster) use ($tickets): array {
             $group = $tickets->get((int) $cluster->getKey(), collect());
 

@@ -297,6 +297,7 @@ return new class extends Migration
             ],
             'sprint' => $common + ['sprint_id' => (int) $row->subject_id],
             'user' => $common + ['user_id' => (int) $row->subject_id],
+            default => throw new RuntimeException('Unsupported activity subject type ['.$type.'].'),
         };
     }
 
@@ -378,6 +379,7 @@ return new class extends Migration
             'task' => 'task_activities',
             'sprint' => 'sprint_activities',
             'user' => 'user_events',
+            default => throw new RuntimeException('Unsupported activity subject type ['.$type.'].'),
         };
     }
 

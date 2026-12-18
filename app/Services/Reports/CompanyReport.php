@@ -94,7 +94,7 @@ final class CompanyReport
     /**
      * A grouped count as a plain map keyed by the company id, with "none" for the general tickets.
      *
-     * @param  Builder<mixed>|\Illuminate\Database\Query\Builder  $query
+     * @param  Builder|\Illuminate\Database\Query\Builder  $query
      * @return array<string, int>
      */
     private function countsBy(mixed $query): array
@@ -112,7 +112,7 @@ final class CompanyReport
 
     /**
      * @param  array<string, int>  $open
-     * @param  Collection<string, object>  $closed
+     * @param  Collection<string, \stdClass>  $closed
      * @param  array<string, int>  $recurrences
      * @param  array<string, int>  $updates
      * @return array<string, mixed>

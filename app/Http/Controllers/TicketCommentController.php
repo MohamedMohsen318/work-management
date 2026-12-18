@@ -21,7 +21,7 @@ class TicketCommentController extends Controller
             (string) $request->validated('body'),
             $request->user(),
             $request->visibility(),
-            $request->file('files', []) ?? [],
+            (array) $request->file('files', []),
         );
 
         return back()->with('success', __('ui.flash.comment_added'));

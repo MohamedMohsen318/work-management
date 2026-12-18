@@ -20,7 +20,7 @@ class TaskCommentController extends Controller
             $task,
             (string) $request->validated('body'),
             $request->user(),
-            $request->file('files', []) ?? [],
+            (array) $request->file('files', []),
         );
 
         return back()->with('success', __('ui.flash.comment_added'));

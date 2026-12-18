@@ -125,8 +125,8 @@ class TicketService
             // Paper 5.5: the two columns that used to ride on the generic diff are their own events.
             if ((int) $oldTeamId !== (int) $locked->team_id) {
                 $this->activityRecorder->record($locked, TicketActivityAction::TeamChanged, $actor, [
-                    'from' => $oldTeamId === null ? null : (string) $oldTeamId,
-                    'to' => $locked->team_id === null ? null : (string) $locked->team_id,
+                    'from' => (string) $oldTeamId,
+                    'to' => (string) $locked->team_id,
                     'name' => (string) ($locked->team()->value('name') ?? ''),
                 ]);
             }
