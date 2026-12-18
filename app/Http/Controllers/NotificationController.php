@@ -55,7 +55,7 @@ class NotificationController extends Controller
             'notification' => $notification,
             'visible' => $visible,
             'subject' => $visible ? $subject : null,
-            // The timeline is the read-time merge of the item's activity rows and its comments (paper 2.6.1).
+            // The timeline is the read-time merge of the item's activity rows and its comments.
             'timeline' => $visible && $subject !== null ? $subject->timeline(6) : collect(),
         ]);
     }

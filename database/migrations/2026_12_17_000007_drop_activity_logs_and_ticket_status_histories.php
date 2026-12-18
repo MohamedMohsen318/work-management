@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * M-7 (architecture paper 2.6.4, 8.1): the two old tables are dropped, and only after M-6 can prove it copied them.
+ * M-7: the two old tables are dropped, and only after M-6 can prove it copied them.
  *
  * The gate is a row count, not a promise: every representable activity_logs row must have a row in one of the four
  * tables (either its own, or the history row it was merged into), and every ticket_status_histories row must have
@@ -171,7 +171,7 @@ return new class extends Migration
             });
     }
 
-    /** The name the old table used for a new action (paper 2.6.2, the one rename). */
+    /** The name the old table used for a new action (the one rename). */
     private function oldEventName(string $type, string $action): string
     {
         return $type === 'task' && $action === 'completed' ? 'task_completed' : $action;

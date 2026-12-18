@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Exceptions;
 
-/** A company operation was attempted while a rule about it says no (document 2.9, 3.3). */
+/** A company operation was attempted while a rule about it says no. */
 final class CompanyRuleException extends BusinessRuleException
 {
     public static function hasLiveTickets(int $count): self

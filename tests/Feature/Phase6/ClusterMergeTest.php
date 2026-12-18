@@ -19,7 +19,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * The cluster side of a company merge (paper 4.8.1), one case per rule: the survivor, the title key, the fold, the
+ * The cluster side of a company merge, one case per rule: the survivor, the title key, the fold, the
  * tickets, the counters, the ledger.
  *
  * Title equality is MySQL's answer, never PHP's: the merge groups the titles in a session temporary table whose key

@@ -136,7 +136,7 @@ class AttachmentService
     }
 
     /**
-     * The bytes, as a download (paper 2.7.2). Three headers, and each one closes a hole: the browser is told to save
+     * The bytes, as a download. Three headers, and each one closes a hole: the browser is told to save
      * rather than render, the type is the one that was stored and never the one a request claimed, and nosniff stops
      * the browser from second-guessing that type.
      */

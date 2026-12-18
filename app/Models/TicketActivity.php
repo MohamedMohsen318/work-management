@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One audited thing that happened to a ticket (architecture paper 2.6.1). A row is never edited: there is no
+ * One audited thing that happened to a ticket. A row is never edited: there is no
  * updated_at, and the status pair and the workflow owners live in columns so a report can read them without
  * opening the payload.
  */

@@ -7,7 +7,7 @@ namespace App\Support;
 use App\Enums\TeamKind;
 
 /**
- * The team names that carry a kind, and which kind each one carries (document 2.8).
+ * The team names that carry a kind, and which kind each one carries.
  *
  * Two readers: M-3, which classifies the teams already in the database before it can remap a single account, and
  * TeamSeeder, which seeds the same nine names. It is a map and not a query on purpose: a team the map does not know is

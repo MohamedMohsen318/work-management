@@ -7,10 +7,10 @@ namespace App\Enums;
 use App\Enums\Concerns\HasOptions;
 
 /**
- * The ten ticket statuses, and the two facts the whole workflow is built on (paper 4.1 and 4.2):
+ * The ten ticket statuses, and the two facts the whole workflow is built on:
  * who holds the clock in a status, and which team kind holds the ticket. Both live here and nowhere else.
  *
- * The transition table is written once, in transitionsFor(), straight from the twenty-seven rows of paper 4.2.
+ * The transition table is written once, in transitionsFor, straight from the twenty-seven rows.
  * The machine (allowedTransitions) and the role map (transitionsFor) are projections of that table, so a policy, a
  * Blade form and the matrix test cannot drift apart.
  */
@@ -58,7 +58,7 @@ enum TicketStatus: string
     }
 
     /**
-     * The team kind that must hold a ticket in this status (paper 4.1). Null means the rule does not apply: a draft
+     * The team kind that must hold a ticket in this status. Null means the rule does not apply: a draft
      * keeps its creator's team, and on_hold, resolved and archived keep whatever team the ticket had.
      */
     public function holdingKind(): ?TeamKind
@@ -98,7 +98,7 @@ enum TicketStatus: string
     /**
      * Resolving is its own action (result + summary), so it has its own entry point, but it is still a row of the
      * table: a status can be resolved exactly when Resolved is one of its legal targets. on_hold is not, on purpose
-     * (paper 4.2: resume first, then resolve).
+     * (resume first, then resolve).
      */
     public function canBeResolved(): bool
     {
@@ -148,7 +148,7 @@ enum TicketStatus: string
 
     /**
      * The role map: for one role and the team kind that holds the ticket, which targets each status allows.
-     * Written from the twenty-seven rows of paper 4.2, in order; the comment on each row is its number there.
+     * Written from the twenty-seven rows, in order; the comment on each row is its number there.
      *
      * OM = operations manager, TM = technical manager, OM/TM = the manager whose kind matches the holding team
      * (only rows that leave a status with no owner). The owner passes every legal row. No member of either team
@@ -224,7 +224,7 @@ enum TicketStatus: string
     }
 
     /**
-     * Every row of paper 4.2 as one map: the machine, with Resolved and Archived included as targets.
+     * Every row  as one map: the machine, with Resolved and Archived included as targets.
      *
      * @return array<string, list<self>>
      */

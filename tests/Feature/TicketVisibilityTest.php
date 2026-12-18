@@ -79,7 +79,7 @@ class TicketVisibilityTest extends TestCase
 
     public function test_the_owner_sees_every_ticket_and_a_manager_only_their_own_team(): void
     {
-        // Phase 2: the scope rule is one rule for everybody but the owner (paper 3.2.1). A manager works inside their
+        // Phase 2: the scope rule is one rule for everybody but the owner. A manager works inside their
         // own team like everybody else; what a manager can DO there is what the policies widen.
         $foreign = Ticket::factory()->create(['team_id' => $this->world->otherTeam->id]);
 

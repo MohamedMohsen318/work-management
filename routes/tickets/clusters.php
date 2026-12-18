@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\IssueClusterController;
 use Illuminate\Support\Facades\Route;
 
-// Loaded by routes/tickets.php behind auth. Recurrence clusters (paper 4.8.2).
+// Loaded by routes/tickets.php behind auth. Recurrence clusters.
 Route::get('/clusters', [IssueClusterController::class, 'index'])->name('clusters.index');
 Route::get('/clusters/create', [IssueClusterController::class, 'create'])->name('clusters.create');
 Route::post('/clusters', [IssueClusterController::class, 'store'])->name('clusters.store');

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * The one step allowed to remove an account whose role has no successor in the five (document 2.8, 3.1).
+ * The one step allowed to remove an account whose role has no successor in the five.
  *
  * Phase 2 removes the customer accounts, and removing an account is irreversible, so it does not happen inside the
  * migration and it does not happen on a guess. This command does two things and never a third:
@@ -142,7 +142,7 @@ final class AccountDispositionCommand extends Command
         if ($decision === 'convert' || $decision === 'deactivate') {
             if (is_string($to) && $to === 'auto') {
                 // The two accounts a phase like this removes are usually in teams of different kinds, so one role
-                // cannot fit both. auto writes the member role of each account's own team kind (document 2.8).
+                // cannot fit both. auto writes the member role of each account's own team kind.
                 $auto = true;
             } else {
                 $fixed = is_string($to) ? UserRole::tryFrom($to) : null;

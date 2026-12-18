@@ -13,7 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Tests\TestCase;
 
-/** G-2 (paper 6.2): who created, replaced or revoked a link, and when. Never the token itself. */
+/** G-2: who created, replaced or revoked a link, and when. Never the token itself. */
 class ShareAuditTest extends TestCase
 {
     use RefreshDatabase;

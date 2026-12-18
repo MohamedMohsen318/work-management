@@ -14,7 +14,7 @@ use Tests\TestCase;
 
 /**
  * Who may see and manage a sprint, without a database. The visibility rule is the team plus the sprint's own creator
- * (paper 3.2.1); managing one is the owner's and the technical manager's, inside their own team (paper 3.3).
+ *; managing one is the owner's and the technical manager's, inside their own team.
  */
 class SprintPolicyTest extends TestCase
 {

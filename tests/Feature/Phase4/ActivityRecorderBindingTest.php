@@ -17,7 +17,7 @@ use App\Services\Activity\ActivityRecorderResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** One interface, four recorders, one row in the right table per subject type (paper 5.4). */
+/** One interface, four recorders, one row in the right table per subject type. */
 class ActivityRecorderBindingTest extends TestCase
 {
     use RefreshDatabase;

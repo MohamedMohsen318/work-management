@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
  *
  * The owner is not limited by a team. A manager and a member both work inside their own team, plus the team the
  * ticket already belongs to, so editing another field never silently drops somebody. Nothing here grants a power:
- * TicketPolicy decides whether the person may assign at all, this class decides who may be chosen (paper 3.2, 4.6).
+ * TicketPolicy decides whether the person may assign at all, this class decides who may be chosen.
  */
 class TicketScope
 {
@@ -32,7 +32,7 @@ class TicketScope
 
     /**
      * An assignee is an active person of the ticket's team, and the team's kind must agree with the ticket's holding
-     * kind (paper 4.6, answer 2). The owner may be put on any ticket. A person who already holds the ticket keeps it
+     * kind (answer 2). The owner may be put on any ticket. A person who already holds the ticket keeps it
      * only while the team does not change, so editing other fields never silently drops them.
      */
     public function mayAssign(User $actor, User $candidate, int $teamId, ?Ticket $ticket = null): bool

@@ -7,7 +7,7 @@ namespace App\Enums;
 use App\Enums\Concerns\HasOptions;
 
 /**
- * The five roles of the target architecture (document 3.1). The read-only client role is gone with the customer
+ * The five roles of the target architecture. The read-only client role is gone with the customer
  * accounts: every role that is left belongs to the owner or to one of the two teams.
  *
  * The three helper methods keep the names they had at 22cebf3, because ninety-nine call sites read them, and they keep
@@ -29,7 +29,7 @@ enum UserRole: string
         return 'role';
     }
 
-    /** The kind of team this role belongs to; the owner belongs to no team (document 2.8). */
+    /** The kind of team this role belongs to; the owner belongs to no team. */
     public function teamKind(): ?TeamKind
     {
         return match ($this) {

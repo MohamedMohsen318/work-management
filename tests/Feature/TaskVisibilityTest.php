@@ -83,7 +83,7 @@ class TaskVisibilityTest extends TestCase
 
     public function test_the_owner_sees_every_task_and_a_manager_only_their_own_team(): void
     {
-        // Phase 2: one scope rule for everybody but the owner (paper 3.2.1).
+        // Phase 2: one scope rule for everybody but the owner.
         $foreign = Task::factory()->create(['team_id' => $this->world->otherTeam->id]);
 
         $this->assertContains($foreign->id, Task::query()->visibleTo($this->world->admin)->pluck('id')->all());

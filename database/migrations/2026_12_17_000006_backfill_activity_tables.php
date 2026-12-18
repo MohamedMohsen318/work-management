@@ -7,7 +7,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * M-6 (architecture paper 2.6.3): fill the four tables from activity_logs and ticket_status_histories.
+ * M-6: fill the four tables from activity_logs and ticket_status_histories.
  *
  * The dedupe rule, exactly as the paper states it:
  *   1. every ticket_status_histories row becomes a ticket_activities row with action status_changed, both statuses, both
@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  */
 return new class extends Migration
 {
-    /** The action names each table accepts; task_completed is the one name the split renames (paper 2.6.2). */
+    /** The action names each table accepts; task_completed is the one name the split renames. */
     private const TICKET = [
         'created', 'updated', 'deleted', 'status_changed', 'priority_changed', 'resolved', 'reopened',
         'assignees_changed', 'follower_added', 'follower_removed', 'comment_added', 'attachment_added',
@@ -39,7 +39,7 @@ return new class extends Migration
 
     private const USER = ['role_changed'];
 
-    /** The two-second window of paper 2.6.3, rule 2. */
+    /** The two-second window, rule 2. */
     private const WINDOW_SECONDS = 2;
 
     /** @var array<string, array<int, true>> */

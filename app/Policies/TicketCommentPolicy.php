@@ -11,7 +11,7 @@ use App\Support\TeamKinds;
 use Illuminate\Auth\Access\Response;
 
 /**
- * Who may do what with a ticket comment (paper 2.7.1, 2.7.2). Reading the page is TicketPolicy::viewInternal's answer;
+ * Who may do what with a ticket comment. Reading the page is TicketPolicy::viewInternal's answer;
  * this class answers only the acts:
  *
  *  - write: whoever may comment on the ticket (TicketPolicy::comment);

@@ -10,7 +10,7 @@ use App\Services\TicketShareService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** G-3 and Q-14b (paper 6.2): a link ends after 90 days by default, and "no expiry" is the owner's choice alone. */
+/** G-3 and Q-14b: a link ends after 90 days by default, and "no expiry" is the owner's choice alone. */
 class ShareExpiryDefaultTest extends TestCase
 {
     use RefreshDatabase;

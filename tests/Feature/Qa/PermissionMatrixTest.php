@@ -279,7 +279,7 @@ class PermissionMatrixTest extends TestCase
     // -------------------------------------------------- the agreement between policy and table
 
     /**
-     * Paper 11.5: a hand-written table can only fail where it has a row, so the rows are checked against the policies
+     * a hand-written table can only fail where it has a row, so the rows are checked against the policies
      * themselves. Every public ability of every policy must name a kind that exists, and every kind must be claimed by
      * at least one ability or route. An ability added without a cell fails here, which is what an orphan check is for.
      */

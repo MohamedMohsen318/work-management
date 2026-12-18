@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * The two one-of-N tables (paper 2.7.2): comment_mentions names exactly one comment, and attachments names exactly one
+ * The two one-of-N tables: comment_mentions names exactly one comment, and attachments names exactly one
  * parent out of four. The CHECK constraints are the rule, so this test asks the database rather than the models, and it
  * also proves the cascade deletes and the one column that must stay out of the CHECK (deleted_by, SET NULL, which
  * MySQL refuses to combine with a CHECK that reads it: error 3823).

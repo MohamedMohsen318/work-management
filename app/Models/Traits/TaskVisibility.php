@@ -77,7 +77,7 @@ trait TaskVisibility
     }
 
     /**
-     * The scope rule of paper 3.2.1, used by EVERY list, counter and lookup: the owner sees everything; every other
+     * The scope rule, used by EVERY list, counter and lookup: the owner sees everything; every other
      * role sees the tasks of their own team, the ones they created or are assigned to, and the tasks of a ticket their
      * team still holds open work on (the stranded read-only window of 4.7).
      *

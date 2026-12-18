@@ -54,7 +54,7 @@ class EnumTest extends TestCase
 
     public function test_ticket_status_machine(): void
     {
-        // Paper 4.2: open is the operations queue, so a ticket goes to waiting_for_technical before any work starts,
+        // open is the operations queue, so a ticket goes to waiting_for_technical before any work starts,
         // and every row that leaves a status may resolve except on_hold and reopened.
         $this->assertTrue(TicketStatus::Open->canTransitionTo(TicketStatus::WaitingForTechnical));
         $this->assertFalse(TicketStatus::Open->canTransitionTo(TicketStatus::InProgress));

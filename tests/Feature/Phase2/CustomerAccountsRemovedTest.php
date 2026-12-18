@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
- * Paper 9, phase 2: the customer account surface is gone - the route, the controller, the service, the view and the
+ * Phase 2: the customer account surface is gone - the route, the controller, the service, the view and the
  * language file - and nothing in the application still names the role that carried it.
  *
  * The data is not asserted here on purpose: removing a real account is the owner's decision and is done by

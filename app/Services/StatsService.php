@@ -91,7 +91,7 @@ class StatsService
 
     /**
      * Number of tickets that were in a waiting status at $moment, replayed from the ticket activity rows: every move
-     * writes exactly one row carrying the status it landed in (paper 4.5), so the replay reads one table.
+     * writes exactly one row carrying the status it landed in, so the replay reads one table.
      */
     private function waitingAt(CarbonInterface $moment, ?User $viewer = null): int
     {

@@ -54,7 +54,7 @@ class AuthorizationServiceProvider extends ServiceProvider
 
         // No Gate::before() super-admin bypass on purpose: policies grant the owner everything it should have
         // (through its role) while private data (notifications) and "never edit yourself" rules still hold.
-        // Paper 3.5: the three existing gates are re-pointed, not removed.
+        // the three existing gates are re-pointed, not removed.
         Gate::define('manage-backlog', fn (User $user): bool => in_array($user->role, [
             UserRole::Owner, UserRole::TechnicalTeamManager,
         ], true));

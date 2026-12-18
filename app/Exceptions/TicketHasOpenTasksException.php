@@ -6,7 +6,7 @@ namespace App\Exceptions;
 
 /**
  * A ticket cannot be closed while it still has open tasks, unless the person closing it is the ticket's owner and
- * writes a reason (paper 4.8.6). The message names the count and the task references; the ticket page lists the same
+ * writes a reason. The message names the count and the task references; the ticket page lists the same
  * tasks with a link to each one, which is where the person is sent back to.
  */
 final class TicketHasOpenTasksException extends BusinessRuleException

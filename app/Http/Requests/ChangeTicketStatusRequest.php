@@ -11,7 +11,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * A status move, with the two fields a handoff and a return need (paper 4.3, 4.6): the receiving team and the note.
+ * A status move, with the two fields a handoff and a return need: the receiving team and the note.
  * Whether the move is legal, whether the role may make it and whether the note is required are the workflow service's
  * questions, not this form's: the form only says the fields exist and are well formed.
  */
@@ -42,7 +42,7 @@ class ChangeTicketStatusRequest extends FormRequest
             'status' => ['required', Rule::enum(TicketStatus::class)],
             'handoff_team_id' => ['nullable', 'integer', 'exists:teams,id'],
             'note' => ['nullable', 'string', 'max:2000'],
-            // The owner's written reason for closing a ticket that still has open tasks (paper 4.8.6).
+            // The owner's written reason for closing a ticket that still has open tasks.
             'closure_reason' => ['nullable', 'string', 'min:'.TicketClosureGuard::MINIMUM_REASON, 'max:2000'],
         ];
     }

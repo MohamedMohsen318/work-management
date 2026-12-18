@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * The read side of the activity page (architecture paper 2.6.1): the four tables are one stream, newest first, with
+ * The read side of the activity page: the four tables are one stream, newest first, with
  * one query per table unioned in SQL so the page can filter and paginate across all of them.
  *
  * The rows are plain objects: subject_type, subject_id, id, actor_id, action, meta, created_at. Two rows from different

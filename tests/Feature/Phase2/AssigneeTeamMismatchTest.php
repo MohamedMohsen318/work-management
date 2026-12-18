@@ -13,7 +13,7 @@ use Tests\Concerns\Phase2World;
 use Tests\TestCase;
 
 /**
- * Paper 4.6, answer 2: an assignee belongs to the team that currently holds the ticket. On the handoff the leaving
+ * An assignee belongs to the team that currently holds the ticket. On the handoff the leaving
  * team's assignees become followers, and on the return they are promoted back in the same transaction.
  */
 class AssigneeTeamMismatchTest extends TestCase

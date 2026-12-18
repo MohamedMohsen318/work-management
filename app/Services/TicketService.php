@@ -117,12 +117,12 @@ class TicketService
             }
 
             // A company change re-runs the cluster pairing rules: a company cluster that no longer matches the
-            // ticket's company lets the ticket go, and a system cluster keeps it (paper 4.8.1).
+            // ticket's company lets the ticket go, and a system cluster keeps it.
             if (array_key_exists('company_id', $data) && (int) $oldCompanyId !== (int) $locked->company_id) {
                 $this->clusters->revalidateCompany($locked, $oldCompanyId, $locked->company_id, $actor);
             }
 
-            // Paper 5.5: the two columns that used to ride on the generic diff are their own events.
+            // the two columns that used to ride on the generic diff are their own events.
             if ((int) $oldTeamId !== (int) $locked->team_id) {
                 $this->activityRecorder->record($locked, TicketActivityAction::TeamChanged, $actor, [
                     'from' => (string) $oldTeamId,
@@ -188,7 +188,7 @@ class TicketService
     }
 
     /**
-     * Deleting a ticket kills its client link in the same transaction (paper 6.2, G-4): a restored ticket comes back
+     * Deleting a ticket kills its client link in the same transaction: a restored ticket comes back
      * without one, because the hash is cleared before the row is soft-deleted.
      */
     public function delete(Ticket $ticket): void

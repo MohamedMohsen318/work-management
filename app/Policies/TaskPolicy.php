@@ -11,7 +11,7 @@ use App\Services\TaskTeamGuard;
 use App\Support\TeamKinds;
 
 /**
- * Who may do what with a task (paper 3.3). A manager plans and assigns inside their own team; a member completes the
+ * Who may do what with a task. A manager plans and assigns inside their own team; a member completes the
  * tasks assigned to them; nobody moves a task between teams, the owner included (4.7).
  */
 class TaskPolicy
@@ -29,7 +29,7 @@ class TaskPolicy
         return $task->canBeSeenBy($user) || $this->strandedOnTicket($user, $task);
     }
 
-    /** Creating a task is a manager's decision, inside their own team (paper 3.3). */
+    /** Creating a task is a manager's decision, inside their own team. */
     public function create(User $user): bool
     {
         return $user->role === UserRole::Owner || TeamKinds::isManager($user);
@@ -67,7 +67,7 @@ class TaskPolicy
         return $this->guard->canPlanSprints($user);
     }
 
-    /** Assigning is a manager's decision, inside the task's own team (paper 3.3). */
+    /** Assigning is a manager's decision, inside the task's own team. */
     public function assign(User $user, Task $task): bool
     {
         return $user->role === UserRole::Owner || $this->managesTask($user, $task);
@@ -101,7 +101,7 @@ class TaskPolicy
             && TeamKinds::ofUser($user) === TeamKinds::ofTeam($task->team);
     }
 
-    /** The current team reads the stranded tasks of the previous team and touches nothing (paper 4.7). */
+    /** The current team reads the stranded tasks of the previous team and touches nothing. */
     private function strandedOnTicket(User $user, Task $task): bool
     {
         $ticket = $task->ticket;

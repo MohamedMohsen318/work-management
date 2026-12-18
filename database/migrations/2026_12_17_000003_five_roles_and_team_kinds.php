@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * M-3 of the target architecture (document 2.8, 3.1, 4.1, 8.1): teams.kind, the five roles, and the value the status
+ * M-3 of the target architecture: teams.kind, the five roles, and the value the status
  * vocabulary gains in this phase.
  *
  * up() refuses before it changes anything. Three facts have to hold first, and each refusal prints the rows that break
@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Schema;
  * teams.description. Three things it cannot do, and says so instead of pretending: it cannot put back a team_id that
  * the owner lost (up() cleared it), it cannot restore an account the disposition step removed (the pre-migration dump
  * is the only copy), and it leaves a moved ticket on its technical team, so the next transition has to choose the
- * operations team (document 8.1).
+ * operations team.
  *
  * The status value itself needs no column: tickets.status is a VARCHAR(40) and the vocabulary lives in the enum, which
  * this phase's other half owns. What M-3 owns is the data: after down() no row holds the value.
@@ -34,7 +34,7 @@ return new class extends Migration
     /** The four role values at 22cebf3. */
     private const ROLES_BEFORE = ['admin', 'project_manager', 'team_member'];
 
-    /** The five role values this migration writes (document 3.1). */
+    /** The five role values this migration writes. */
     private const ROLES_AFTER = [
         'owner',
         'technical_team_manager',
@@ -43,7 +43,7 @@ return new class extends Migration
         'operations_team_member',
     ];
 
-    /** The two status values the rollback moves between (document 4.1). */
+    /** The two status values the rollback moves between. */
     private const WAITING_FOR_TECHNICAL = 'waiting_for_technical';
 
     private const WAITING_FOR_OPERATIONS = 'waiting_for_operations';
@@ -217,7 +217,7 @@ return new class extends Migration
         DB::statement('ALTER TABLE teams MODIFY COLUMN kind VARCHAR(20) NOT NULL');
     }
 
-    /** The four roles become the five, and the owner becomes the one account with no team (document 2.8). */
+    /** The four roles become the five, and the owner becomes the one account with no team. */
     private function remapRoles(): void
     {
         DB::table('users')->where('role', 'admin')->update(['role' => 'owner', 'team_id' => null]);

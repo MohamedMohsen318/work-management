@@ -15,7 +15,7 @@ use BackedEnum;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The action enum a polymorphic service means, named by its value once (paper 2.6.1): an attachment added to a ticket
+ * The action enum a polymorphic service means, named by its value once: an attachment added to a ticket
  * and to a task are the same word in two tables, and the service that serves both should not have to say which.
  */
 final class SubjectAction

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Auth;
 use InvalidArgumentException;
 
 /**
- * Phase 4: a ticket's audit row lands in ticket_activities (architecture paper 2.6.1, 5.4).
+ * Phase 4: a ticket's audit row lands in ticket_activities.
  *
  * The payload is stored whole in meta, exactly as the old table held it, and the four facts a report or a counter
  * reads without opening the payload (both statuses, both workflow owners, both teams) are also columns. Nothing is

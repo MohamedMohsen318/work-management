@@ -12,7 +12,7 @@ use Tests\Support\ScratchDatabase;
 use Tests\TestCase;
 
 /**
- * The migration round trip of architecture document 10.4: every migration up, down and up again on a scratch MySQL
+ * The migration round trip: every migration up, down and up again on a scratch MySQL
  * database, with a row digest and a schema digest at each step. It edits no migration and proves the ones that exist
  * can be reversed, which is what MIG-01 asks for.
  *

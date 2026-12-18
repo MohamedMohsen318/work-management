@@ -17,7 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * The closure guard (paper 4.8.6), first half: a ticket with an open task cannot be resolved or archived by anyone
+ * The closure guard, first half: a ticket with an open task cannot be resolved or archived by anyone
  * except its owner, and the refusal names the tasks.
  *
  * Closing means both closed statuses, so each rule is asserted on the resolve route and on the archive route.

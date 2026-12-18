@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One @mention, written once at write time (paper 2.7.3): a row, not a regex run at read time. Exactly one of the two
+ * One @mention, written once at write time: a row, not a regex run at read time. Exactly one of the two
  * comment columns is set, which the table's CHECK constraint enforces.
  */
 class CommentMention extends Model

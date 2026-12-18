@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Number;
 
 /**
- * A private file hung on a ticket, a task, a ticket comment or a task comment (paper 2.7.2). Four foreign keys, and a
+ * A private file hung on a ticket, a task, a ticket comment or a task comment. Four foreign keys, and a
  * CHECK that exactly one of them is set; there is no morph pair any more, so the database itself refuses a row that
  * names no parent or two.
  *

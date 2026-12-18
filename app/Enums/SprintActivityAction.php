@@ -6,7 +6,7 @@ namespace App\Enums;
 
 use App\Enums\Concerns\HasOptions;
 
-/** Every audited thing that can happen to a sprint (architecture paper 2.6.1). Stored in sprint_activities.action. */
+/** Every audited thing that can happen to a sprint. Stored in sprint_activities.action. */
 enum SprintActivityAction: string
 {
     use HasOptions;

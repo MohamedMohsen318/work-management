@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use InvalidArgumentException;
 
-/** Phase 4: an account event lands in user_events (architecture paper 2.6.1, 5.4). */
+/** Phase 4: an account event lands in user_events. */
 final class UserEventRecorder
 {
     /** @param array<string, mixed> $meta */

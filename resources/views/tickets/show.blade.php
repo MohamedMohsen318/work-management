@@ -472,7 +472,7 @@
                         <dd>
 
                             @if ($permissions->changeStatus && ! $ticket->status->isClosed())
-                                {{-- A move may need the receiving team and a note (paper 4.3, 4.6), so the form submits
+                                {{-- A move may need the receiving team and a note, so the form submits
                                      on a button, not on change. The server re-validates the kind of the team. --}}
                                 <form method="POST" action="{{ route('tickets.status', $ticket) }}" class="flex flex-wrap items-center gap-2">
                                     @csrf
@@ -674,7 +674,7 @@
             @endif
 
 
-            {{-- 6c. Recurrence cluster (paper 4.8) --}}
+            {{-- 6c. Recurrence cluster --}}
             @if ($internal && $cluster !== null)
                 <section class="card text-sm">
 
@@ -706,7 +706,7 @@
                 </section>
             @endif
 
-            {{-- 6d. Open tasks: what the closure guard looks at (paper 4.8.6) --}}
+            {{-- 6d. Open tasks: what the closure guard looks at --}}
             @if ($internal && $openTasks !== [] && ! $ticket->status->isClosed())
                 <section class="card text-sm" id="open-tasks">
 

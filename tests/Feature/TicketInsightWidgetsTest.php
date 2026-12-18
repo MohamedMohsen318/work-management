@@ -177,7 +177,7 @@ class TicketInsightWidgetsTest extends TestCase
     {
         $anna = $this->makeUser(null, null, ['name' => 'Anna Alpha']);
         $this->assigned($anna, $this->ticket('2026-12-01'));
-        $this->signIn('admin'); // the owner is the one viewer whose scope holds every team (T-01, paper 3.2.1)
+        $this->signIn('admin'); // the owner is the one viewer whose scope holds every team (T-01)
 
         $this->get(route('tickets.workload'))->assertOk()
             ->assertSee('data-health-level="at_risk"', false)

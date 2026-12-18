@@ -31,7 +31,7 @@ class TicketResolveSnapshotTest extends TestCase
 
     private function resolve(Ticket $ticket): void
     {
-        // Paper 4.2 lets the operations manager resolve but only on a ticket their own team holds, and lets the
+        // The operations manager may resolve, but only on a ticket their own team holds, and the
         // technical manager only move a ticket it holds back to operations; the owner is the one actor that resolves a
         // ticket sitting in a technical team. The subject here is the snapshot, not the transition table.
         $this->actingAs($this->w->admin)
@@ -92,11 +92,11 @@ class TicketResolveSnapshotTest extends TestCase
         $ticket = $this->w->ticket;
         $this->resolve($ticket);
 
-        // a reopen carries the reason it was reopened (paper 4.2)
+        // a reopen carries the reason it was reopened
         // reopening and reassigning: the owner, for the same reason resolve() above uses it
         $this->actingAs($this->w->admin)->patch(route('tickets.status', $ticket), ['status' => 'reopened', 'note' => 'The sync failed again the next morning.'])->assertSessionHasNoErrors();
         $this->put(route('tickets.update', $ticket), ['assignee_ids' => [$this->w->teammate->id]])->assertSessionHasNoErrors();
-        // a reopened ticket goes back into progress before it can be resolved again (paper 4.2, reopened -> in_progress)
+        // a reopened ticket goes back into progress before it can be resolved again (reopened -> in_progress)
         $this->patch(route('tickets.status', $ticket), ['status' => 'in_progress'])->assertSessionHasNoErrors();
         $this->resolve($ticket);
 

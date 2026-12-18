@@ -64,7 +64,7 @@ class SprintScopeTest extends TestCase
 
     public function test_the_owner_sees_every_sprint_and_a_manager_their_own_team(): void
     {
-        // Phase 2: the scope rule is one rule for everybody but the owner (paper 3.2.1).
+        // Phase 2: the scope rule is one rule for everybody but the owner.
         $this->actingAs($this->makeUser('admin', $this->team));
         $owner = $this->get(route('sprints.index'))->assertOk();
         $this->assertSame(2, $owner->viewData('sprints')->total());

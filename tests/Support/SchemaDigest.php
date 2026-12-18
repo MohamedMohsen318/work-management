@@ -7,7 +7,7 @@ namespace Tests\Support;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Content and schema digests for the migration harness (architecture document 10.4).
+ * Content and schema digests for the migration harness.
  *
  * The digest is computed in PHP, never in SQL: md5(group_concat(...)) truncates at group_concat_max_len (1024 bytes by
  * default), so a digest over more than a handful of rows would compare two truncated prefixes and pass. Here the rows

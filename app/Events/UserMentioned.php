@@ -12,7 +12,7 @@ use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * Somebody was named in a comment (paper 2.7.3). The comment is one of the two tables phase 5 created, so the event
+ * Somebody was named in a comment. The comment is one of the two tables phase 5 created, so the event
  * carries either; its subject() says which item to link in the notification.
  */
 final class UserMentioned implements ShouldDispatchAfterCommit

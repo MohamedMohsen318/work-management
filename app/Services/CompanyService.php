@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Companies: create, update, change status, delete and merge (document 5.2). One rule has exactly one home here:
+ * Companies: create, update, change status, delete and merge. One rule has exactly one home here:
  *
  *  - the slug is derived from the name, kept unique among live rows, and free again the moment a row is soft-deleted;
  *  - a company with tickets that are not archived is never deleted: it is ended or merged (2.9);
@@ -146,7 +146,7 @@ class CompanyService
 
             $source->delete();
 
-            // The cluster side of the merge (paper 4.8.1): the source company's clusters fold into the destination's
+            // The cluster side of the merge: the source company's clusters fold into the destination's
             // clusters by title key, the tickets follow their cluster, and the six integrity assertions run before
             // this transaction commits. It runs after the source is soft-deleted because one of the assertions is
             // that the destination is closed.

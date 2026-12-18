@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The six integrity assertions of a company merge (paper 4.8.1), one case each with the corruption it exists to catch,
+ * The six integrity assertions of a company merge, one case each with the corruption it exists to catch,
  * plus the proof that a failure rolls the whole merge back.
  */
 class ClusterMergeIntegrityTest extends TestCase

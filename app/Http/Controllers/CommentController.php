@@ -13,7 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * The three acts that belong to a comment whichever item it hangs on (paper 2.7.1): edit its words, move it between
+ * The three acts that belong to a comment whichever item it hangs on: edit its words, move it between
  * the two ticket threads, delete it. Writing a comment is the per-subject controller's job, because only a ticket
  * comment has a visibility to choose; these three keep the route names the application already used
  * (comments.destroy) so nothing that links to a comment has to change.

@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * A customer update holds no files (paper 2.7.2): there is no token-scoped download route, so a file on the customer
+ * A customer update holds no files: there is no token-scoped download route, so a file on the customer
  * thread would be a file the customer can read the name of and never open. The refusal happens at write time, names
  * the files, and flipping an internal comment that holds files is refused the same way. Internal to customer is the
  * only direction that can be refused; customer to internal always works and keeps the files.

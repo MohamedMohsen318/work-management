@@ -17,7 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * The activity page over the four activity tables (architecture paper 2.6.1). A row is identified by its subject type
+ * The activity page over the four activity tables. A row is identified by its subject type
  * and its id together, because two tables can hold the same id.
  */
 class ActivityLogPageTest extends TestCase

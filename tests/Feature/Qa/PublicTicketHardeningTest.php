@@ -114,7 +114,7 @@ class PublicTicketHardeningTest extends TestCase
         $ticket->assignees()->attach($actor->id);
 
         Task::factory()->create(['ticket_id' => $ticket->id, 'team_id' => $team->id, 'title' => 'Internal task sigma']);
-        // a legal move that keeps the ticket in its own team (paper 4.2: open -> on hold); what the page must hide does
+        // a legal move that keeps the ticket in its own team (open -> on hold); what the page must hide does
         // not depend on the status
         app(TicketService::class)->changeStatus($ticket->fresh(), TicketStatus::OnHold, $actor);
 

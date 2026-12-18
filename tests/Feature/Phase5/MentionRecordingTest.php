@@ -19,7 +19,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Mentions are rows (paper 2.7.3): written once at write time, re-synced when the words change, and still announced
+ * Mentions are rows: written once at write time, re-synced when the words change, and still announced
  * through the existing UserMentioned event. A handle nobody has is silently ignored, and a person who cannot see the
  * item is not recorded and not told.
  */

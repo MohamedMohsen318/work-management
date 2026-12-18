@@ -18,7 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * A general ticket (no company) is a real case, not a gap (paper 4.8.1): it may sit on a system cluster and on no
+ * A general ticket (no company) is a real case, not a gap: it may sit on a system cluster and on no
  * company cluster, and a ticket whose company changes is re-validated against the cluster it sits on.
  */
 class GeneralTicketClusterTest extends TestCase

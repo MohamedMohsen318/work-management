@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * A customer, as a company (document 2.1). Soft deletes are part of the design: deleting a row turns its generated
+ * A customer, as a company. Soft deletes are part of the design: deleting a row turns its generated
  * active_key into NULL, which frees the name and the slug for the next live row without touching a single ticket.
  *
  * A ticket with no company is a general ticket (a bug or an outage that belongs to no customer), which is a real

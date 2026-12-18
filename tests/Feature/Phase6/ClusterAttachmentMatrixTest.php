@@ -18,7 +18,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * The seven pairings of a ticket and a cluster (paper 4.8.1): five allowed, two refused by their own exception class,
+ * The seven pairings of a ticket and a cluster: five allowed, two refused by their own exception class,
  * and one documented as not applicable.
  */
 class ClusterAttachmentMatrixTest extends TestCase

@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * A comment on a ticket (paper 2.7.1). Two threads share this table: internal notes staff write for each other, and
+ * A comment on a ticket. Two threads share this table: internal notes staff write for each other, and
  * customer updates that are stored and shown to staff in their own thread. The visibility column is the whole
  * difference, and it is an enum, not a free string.
  *

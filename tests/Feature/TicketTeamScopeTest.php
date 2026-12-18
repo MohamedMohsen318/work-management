@@ -91,7 +91,7 @@ class TicketTeamScopeTest extends TestCase
     public function test_an_assignee_from_another_team_is_refused_for_everyone(): void
     {
         // The owner creates in any team; an operations member creates in their own. Both are refused the moment the
-        // list holds somebody from the other team (paper 3.2).
+        // list holds somebody from the other team.
         $cases = [
             'owner, technical team' => [$this->w->admin, $this->w->team, $this->w->teammate, $this->w->outsider],
             'operations member, operations team' => [$this->w->follower, $this->w->otherTeam, $this->w->outsider, $this->w->teammate],
@@ -212,7 +212,7 @@ class TicketTeamScopeTest extends TestCase
     public function test_the_owner_may_add_any_active_account_as_a_follower(): void
     {
         // A manager adds people of their own team or of the ticket's team; adding somebody from the other side is the
-        // owner's (paper 3.2, TicketScope::mayFollow).
+        // owner's (TicketScope::mayFollow).
         $foreignColleague = User::factory()->create(['team_id' => $this->w->otherTeam->id]);
 
         $this->actingAs($this->w->admin)

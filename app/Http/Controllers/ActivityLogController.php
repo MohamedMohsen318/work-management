@@ -15,7 +15,7 @@ use App\Support\Timeline;
 use Illuminate\View\View;
 
 /**
- * The activity page over the four tables of architecture paper 2.6.1. It is one stream, and each row is rendered by the
+ * The activity page over the four tables. It is one stream, and each row is rendered by the
  * same Timeline that renders a ticket's timeline, so the page and the item never disagree about a sentence.
  */
 class ActivityLogController extends Controller

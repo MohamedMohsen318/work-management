@@ -63,7 +63,7 @@ From `composer.json` and `package.json`, with the version `composer.lock` pins:
 
 | Part | Version |
 |---|---|
-| PHP | `^8.2` (this was built and tested on PHP 8.2.32) |
+| PHP | `^8.2` (tested on 8.4.28 locally; CI pins 8.2) |
 | Laravel | `^12.74`, locked v12.77.0 |
 | `mpdf/mpdf` (PDF export) | `^8.3`, locked v8.3.2 |
 | `openspout/openspout` (XLSX export) | `^4.28`, locked v4.28.5 |
@@ -149,13 +149,17 @@ php vendor/bin/phpunit
 run if either differs, because the suite wipes that database. The suite needs MySQL: the concurrency tests take real
 row locks.
 
-On 18 December 2026, on a fresh clone of this tree with the demo seeders in place, the full suite ran against MySQL
-8.0.40 and finished:
+On 18 December 2026, on commit `cb3ada6` with the demo seeders in place, the full suite ran on PHP 8.4.28 against
+MySQL 8.0.39 and finished:
 
 ```
 OK, but some tests were skipped!
-Tests: 2499, Assertions: 15970, Skipped: 2.
+Tests: 2499, Assertions: 15964, Skipped: 3.
 ```
+
+The three skips are environmental, not ignored work: `BackupRestoreDrillTest` skips when `mysqldump` and `mysql` are
+not on `PATH`, and two architecture rules stay off until their phase lands. With the MySQL client on `PATH` (XAMPP:
+`C:\xampp\mysql\bin`) the drill runs.
 
 `composer lint` (Pint, `--test`) and `php artisan migrate:fresh --seed` are clean as well. GitHub Actions runs the
 suite on MySQL 8.0.16 and 8.0 (`.github/workflows/ci.yml`); the numbers above are from the local run quoted here.
@@ -178,7 +182,6 @@ suite on MySQL 8.0.16 and 8.0 (`.github/workflows/ci.yml`); the numbers above ar
 - Some Lucide icon names used in the layout (`building-2`, `repeat`, `server`, `move-horizontal`, `user-check`) are not
   in the icon set the bundle ships, so those icons render empty. The browser console reports each one.
 - `SendWeeklyReport` exists and is tested, but `routes/console.php` does not schedule it.
-- `ext-intl` is required by `Attachment::humanSize` but is not declared in `composer.json`.
 
 ## License
 

@@ -6,7 +6,7 @@ namespace App\Exceptions;
 
 /**
  * The owner may close a ticket that still has open tasks, but not silently: the reason is required and at least ten
- * characters in both languages (paper 4.8.6). The message says how long the reason must be, never how to write it.
+ * characters in both languages. The message says how long the reason must be, never how to write it.
  */
 final class ClosureReasonRequiredException extends BusinessRuleException
 {

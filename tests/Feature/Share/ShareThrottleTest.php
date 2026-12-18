@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * The deployment half of the public page's limit (paper 6.2): behind a reverse proxy every visitor looks like the
+ * The deployment half of the public page's limit: behind a reverse proxy every visitor looks like the
  * proxy, so thirty requests from anyone would block everybody. TRUSTED_PROXIES is the switch, and with nothing set a
  * forwarded address is ignored rather than believed.
  */

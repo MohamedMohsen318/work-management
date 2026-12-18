@@ -13,7 +13,7 @@ use App\Support\TeamKinds;
 use Illuminate\Auth\Access\Response;
 
 /**
- * Who may do what with a ticket. There is no Gate::before: every answer is one row of paper 3.2, written once here and
+ * Who may do what with a ticket. There is no Gate::before: every answer is one row, written once here and
  * asked by the Blade views through @can.
  *
  * Two things this policy deliberately does not do. It does not know the transition table: may-this-role-change-status
@@ -21,7 +21,7 @@ use Illuminate\Auth\Access\Response;
  * does not decide scope: Ticket::visibleTo / canBeSeenBy answers that, out of scope is a 404 from route binding, and
  * in scope but not allowed is a 403 from here.
  *
- * The one widening is paper 4.7: a team that still holds an open task on a ticket it handed over keeps read access to
+ * The one widening: a team that still holds an open task on a ticket it handed over keeps read access to
  * it, and nothing else. Every ability below that changes something asks holdsOpenTaskOn() and refuses.
  */
 class TicketPolicy
@@ -86,7 +86,7 @@ class TicketPolicy
     }
 
     /**
-     * May this role change a status at all? The move itself is the transition table's business (paper 4.3): the owner,
+     * May this role change a status at all? The move itself is the transition table's business: the owner,
      * and the manager whose team kind matches the team that holds the ticket.
      */
     public function changeStatus(User $user, Ticket $ticket): bool
@@ -102,14 +102,14 @@ class TicketPolicy
         return $this->managesHoldingTeam($user, $ticket);
     }
 
-    /** The name paper 4.3 gives this question; changeStatus is the name every existing caller uses. */
+    /** The name the workflow gives this question; changeStatus is the name every existing caller uses. */
     public function updateStatus(User $user, Ticket $ticket): bool
     {
         return $this->changeStatus($user, $ticket);
     }
 
     /**
-     * Closing is any move into resolved or archived (paper 4.8.6). This ability answers who may attempt it; the
+     * Closing is any move into resolved or archived. This ability answers who may attempt it; the
      * open-task rule and the reason requirement are TicketClosureGuard's, called by the workflow service alone.
      */
     public function close(User $user, Ticket $ticket): bool
@@ -121,7 +121,7 @@ class TicketPolicy
         return $user->role === UserRole::Owner || $this->managesHoldingTeam($user, $ticket);
     }
 
-    /** Resolve follows the holding team: the manager of the team that owns the ticket now (paper 3.2, 4.6). */
+    /** Resolve follows the holding team: the manager of the team that owns the ticket now. */
     public function resolve(User $user, Ticket $ticket): bool
     {
         if ($ticket->status->isDraft() || $ticket->status->isArchived() || $this->stranded($user, $ticket)) {
@@ -162,7 +162,7 @@ class TicketPolicy
     }
 
     /**
-     * The customer share link, one ability for create, rotate and revoke (paper 3.6, conflict 4): the owner, the
+     * The customer share link, one ability for create, rotate and revoke (conflict 4): the owner, the
      * operations manager of the team that holds the ticket, and an operations member assigned to it.
      */
     public function share(User $user, Ticket $ticket): bool
@@ -222,7 +222,7 @@ class TicketPolicy
         return $user->role === UserRole::Owner || $this->managesTeam($user, $ticket);
     }
 
-    /** Who may be put on the ticket: the owner, and a manager inside their own team (paper 3.2, 4.6). */
+    /** Who may be put on the ticket: the owner, and a manager inside their own team. */
     public function assign(User $user, Ticket $ticket): bool
     {
         if ($this->stranded($user, $ticket)) {
@@ -232,7 +232,7 @@ class TicketPolicy
         return $user->role === UserRole::Owner || ($this->managesTeam($user, $ticket) && $this->managesHoldingTeam($user, $ticket));
     }
 
-    /** Choosing the receiving team on a handoff: the owner and both managers (paper 3.2). */
+    /** Choosing the receiving team on a handoff: the owner and both managers. */
     public function chooseTeam(User $user, Ticket $ticket): bool
     {
         return $user->role === UserRole::Owner || TeamKinds::isManager($user);

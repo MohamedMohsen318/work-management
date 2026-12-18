@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
- * The resolution mail (phase 7, paper 4.4.3): one mail per resolution to the company's contact address, in the
+ * The resolution mail: one mail per resolution to the company's contact address, in the
  * application's language, holding the company name, the ticket reference, the result and the customer-visible
  * summary, and nothing internal.
  */

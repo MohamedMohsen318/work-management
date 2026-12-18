@@ -13,7 +13,7 @@ use App\Models\Ticket;
 use App\Models\User;
 
 /**
- * The closure guard of paper 4.8.6: the open-task check and the reason requirement, in one place.
+ * The closure guard: the open-task check and the reason requirement, in one place.
  *
  * Closing means any move into resolved or archived (TicketStatus::isClosed). With open tasks on the ticket, everyone
  * but the owner is refused; the owner may do it, but only with a written reason of at least ten characters. A ticket

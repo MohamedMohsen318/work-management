@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * The permanent per-ticket ledger (document 2.3): the exact text tickets.customer held before phase 1, and what the
+ * The permanent per-ticket ledger: the exact text tickets.customer held before phase 1, and what the
  * backfill decided about it. It is the only source the M-2 rollback may read, and it stays for 90 days after the
  * phase is accepted, until M-11 drops it.
  *

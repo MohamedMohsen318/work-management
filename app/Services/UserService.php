@@ -58,7 +58,7 @@ class UserService
 
     /**
      * Owner action: change role / team / active flag. The last active owner can never lose ownership, and a role must
-     * agree with the kind of its team (paper 2.8: one team per person, the owner team-less).
+     * agree with the kind of its team (one team per person, the owner team-less).
      *
      * @param  array{role: string, team_id?: int|null, is_active?: bool}  $data
      */
@@ -88,7 +88,7 @@ class UserService
     }
 
     /**
-     * The agreement between a role and its team (paper 2.8). It is enforced here and not by a CHECK, because a CHECK
+     * The agreement between a role and its team. It is enforced here and not by a CHECK, because a CHECK
      * cannot read another table: the owner belongs to no team, and a member of a kind belongs to a team of that kind.
      */
     private function assertRoleFitsTeam(UserRole $role, ?int $teamId): void

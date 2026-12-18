@@ -32,7 +32,7 @@ class AttachmentController extends Controller
     }
 
     /**
-     * Files live on a private disk: this route is the only way bytes leave it (paper 2.7.2). The row is resolved by
+     * Files live on a private disk: this route is the only way bytes leave it. The row is resolved by
      * route model binding, its subject by AttachmentPolicy::download, and a file outside the person's scope answers 404
      * exactly as a ticket outside it does.
      */

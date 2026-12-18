@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * Document 2.1 and 6.2: the company name is compared case-insensitively and accent-insensitively
+ * The company name is compared case-insensitively and accent-insensitively
  * (utf8mb4_unicode_ci), and the share token hash is compared exactly (ascii_bin). Both halves exist since phase 3
  * arrived with M-4.
  */

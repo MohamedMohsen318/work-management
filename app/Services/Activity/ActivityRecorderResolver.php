@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 
 /**
- * Phase 4's binding of ActivityRecorder (architecture paper 5.4): one resolver keyed by subject type, four recorders,
+ * Phase 4's binding of ActivityRecorder: one resolver keyed by subject type, four recorders,
  * and no caller that knows which table it is writing to. Phases 1 to 3 bound LegacyActivityRecorder here instead; the
  * call sites never changed, which is the whole point of the interface.
  */

@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
- * M-6 against the two tables it copies (paper 2.6.3). The old tables are gone after M-7, so the test rebuilds them in
+ * M-6 against the two tables it copies. The old tables are gone after M-7, so the test rebuilds them in
  * their original shape, fills them with a fixture, runs the backfill and compares the rows one for one.
  */
 class ActivityBackfillTest extends TestCase

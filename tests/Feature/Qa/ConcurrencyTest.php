@@ -165,10 +165,10 @@ class ConcurrencyTest extends TestCase
 
     public function test_a_status_change_waits_for_a_request_that_is_editing_the_ticket(): void
     {
-        // Intake belongs to operations (paper 4.2): an operations team holds the ticket and its manager moves it.
+        // Intake belongs to operations: an operations team holds the ticket and its manager moves it.
         $team = Team::factory()->operations()->create();
         $actor = $this->makeUser('operationsManager', $team);
-        // Open no longer jumps to In Progress (paper 4.2); a hold is the operations manager's legal move that keeps
+        // Open no longer jumps to In Progress; a hold is the operations manager's legal move that keeps
         // the ticket in the same team, and any legal target proves the same thing about the row lock.
         $ticket = Ticket::factory()->create(['status' => TicketStatus::Open, 'team_id' => $team->id]);
         $this->secondWaitsOneSecondAtMost();

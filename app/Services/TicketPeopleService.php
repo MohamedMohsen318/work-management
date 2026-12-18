@@ -81,8 +81,8 @@ class TicketPeopleService
     }
 
     /**
-     * The assignee set, written through one rule: every assignee belongs to the team that holds the ticket (paper 4.6,
-     * answer 2). The owner is the one exception, and only the owner may add someone from the other team.
+     * The assignee set, written through one rule: every assignee belongs to the team that holds the ticket. The owner
+     * is the one exception, and only the owner may add someone from the other team.
      *
      * @param  list<int|string>  $ids
      *
@@ -147,7 +147,7 @@ class TicketPeopleService
     }
 
     /**
-     * The primary technical assignee (paper 4.6, answer 5, and Q-20): the person recorded in the pickup row, or, when
+     * The primary technical assignee (answer 5, and Q-20): the person recorded in the pickup row, or, when
      * nobody picked the ticket up yet, the earliest assignee. No column is added for it.
      */
     public function primary(Ticket $ticket): ?User

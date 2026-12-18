@@ -11,7 +11,7 @@ use Tests\TestCase;
 /**
  * The suite has to be able to fail. A decided rule is a test; a rule that is not decided or not built yet is a named
  * skip (ConcurrencyTest) or a comment in docs/, never markTestIncomplete(): phpunit.xml runs with failOnIncomplete, so
- * an incomplete test is a red build and a green suite would mean nothing (architecture document 10.3, TEST-01).
+ * an incomplete test is a red build and a green suite would mean nothing (TEST-01).
  */
 class OpenDecisionsTest extends TestCase
 {

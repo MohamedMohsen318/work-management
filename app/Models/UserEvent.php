@@ -8,7 +8,7 @@ use App\Enums\UserEventAction;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** One audited thing that happened to an account (architecture paper 2.6.1). Never edited, so no updated_at. */
+/** One audited thing that happened to an account. Never edited, so no updated_at. */
 class UserEvent extends Model
 {
     public const UPDATED_AT = null;

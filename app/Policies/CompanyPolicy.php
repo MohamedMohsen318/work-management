@@ -9,7 +9,7 @@ use App\Models\Company;
 use App\Models\User;
 
 /**
- * Who may do what with a company (paper 3.3): every role reads a company; the owner and the operations manager create,
+ * Who may do what with a company: every role reads a company; the owner and the operations manager create,
  * edit, end and merge one. A technical manager reads them and changes nothing.
  */
 class CompanyPolicy

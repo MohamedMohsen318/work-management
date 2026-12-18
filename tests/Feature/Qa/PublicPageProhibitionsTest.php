@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * Paper 6.3: the four prohibitions, one named test each, attacking the page from outside. They are the contract the
+ * the four prohibitions, one named test each, attacking the page from outside. They are the contract the
  * customer surface is allowed to have, and the allowlist in TicketShareService::publicView() is unchanged by phase 3.
  */
 class PublicPageProhibitionsTest extends TestCase

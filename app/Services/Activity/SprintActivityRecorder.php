@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use InvalidArgumentException;
 
-/** Phase 4: a sprint's audit row lands in sprint_activities (architecture paper 2.6.1, 5.4). */
+/** Phase 4: a sprint's audit row lands in sprint_activities. */
 final class SprintActivityRecorder
 {
     /** @param array<string, mixed> $meta */

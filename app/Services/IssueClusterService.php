@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * The one writer of tickets.cluster_id and of the cluster counters (paper 4.8.1).
+ * The one writer of tickets.cluster_id and of the cluster counters.
  *
  * Two rules live here and nowhere else.
  *
@@ -174,7 +174,7 @@ class IssueClusterService
         });
     }
 
-    /** Closing a cluster is its own action and never touches a ticket (paper 4.8.2). */
+    /** Closing a cluster is its own action and never touches a ticket. */
     public function close(IssueCluster $cluster, ClusterStatus $status, User $actor): IssueCluster
     {
         return DB::transaction(function () use ($cluster, $status, $actor): IssueCluster {
@@ -191,7 +191,7 @@ class IssueClusterService
     }
 
     /**
-     * Re-run the pairing rules after a ticket's company changed (paper 4.8.1):
+     * Re-run the pairing rules after a ticket's company changed:
      *  - a general ticket that gains a company while on a system cluster stays valid;
      *  - a company ticket that loses its company leaves a company cluster with the reason company_removed;
      *  - a company ticket that moves to another company leaves the first company's cluster, and joining the second
@@ -227,7 +227,7 @@ class IssueClusterService
     }
 
     /**
-     * The cluster side of a company merge (paper 4.8.1). Runs inside CompanyService::merge's transaction, after the
+     * The cluster side of a company merge. Runs inside CompanyService::merge's transaction, after the
      * tickets moved and the source company was soft-deleted, and returns how many clusters folded into a survivor.
      *
      * Title equality is decided by MySQL in one GROUP BY over a session temporary table whose key column declares
@@ -299,7 +299,7 @@ class IssueClusterService
     }
 
     /**
-     * Recount occurrences_count, first_seen_at and last_seen_at from the tickets (paper 4.8.1), report every
+     * Recount occurrences_count, first_seen_at and last_seen_at from the tickets, report every
      * disagreement and correct the column. Returns the findings so the command can print them.
      *
      * @return array{checked: int, corrected: int, findings: list<array{cluster_id: int, field: string, stored: mixed, actual: mixed}>}
@@ -531,7 +531,7 @@ class IssueClusterService
     }
 
     /**
-     * The six assertions of paper 4.8.1, run before the merge commits. A failure names the assertion and the first
+     * The six assertions, run before the merge commits. A failure names the assertion and the first
      * offending ids and rolls the whole merge back.
      *
      * They are public so ClusterMergeIntegrityTest can drive each one with the corruption it exists to catch; the

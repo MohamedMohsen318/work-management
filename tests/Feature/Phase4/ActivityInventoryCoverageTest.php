@@ -13,7 +13,7 @@ use Tests\TestCase;
 
 /**
  * Every one of the 24 cases of the old App\Enums\ActivityEvent at f0d5600 is either present in a new table or
- * explicitly mapped to one (paper 2.6.2). The list below is that inventory, written once, and the test fails if a
+ * explicitly mapped to one. The list below is that inventory, written once, and the test fails if a
  * case loses its home.
  */
 class ActivityInventoryCoverageTest extends TestCase

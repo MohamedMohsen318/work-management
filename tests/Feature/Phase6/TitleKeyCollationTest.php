@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * The title key and the collation that decides equality (paper 4.8.1).
+ * The title key and the collation that decides equality.
  *
  * The key is normalised in PHP with code points written into the function, so no locale, mbstring setting or extension
  * can change it. Whether two keys are the same title is MySQL's answer, in one GROUP BY over a session temporary table

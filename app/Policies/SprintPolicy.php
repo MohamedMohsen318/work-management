@@ -10,7 +10,7 @@ use App\Models\User;
 use App\Support\TeamKinds;
 
 /**
- * Who may do what with a sprint (paper 3.3): the owner, and the technical manager inside their own team. Operations
+ * Who may do what with a sprint: the owner, and the technical manager inside their own team. Operations
  * has no sprint at all, and no member does.
  */
 class SprintPolicy

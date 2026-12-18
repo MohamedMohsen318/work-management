@@ -1,15 +1,20 @@
 # حالة المشروع
 
-آخر تحديث: ١٨ ديسمبر ٢٠٢٦ · الأساس `6603a06` (المرحلة السابعة).
+آخر تحديث: ١٨ ديسمبر ٢٠٢٦ · الأساس `a517243` (المرحلة الحادية عشرة).
 
 **المصدر:** الكود أولًا، بعده `docs/architecture.md` و`docs/database.md`، وبعدهم الملف ده. لو سطر هنا اختلف مع الكود،
 الكود هو الصح.
 
 ## الاختبارات
 
-- على نسخة نضيفة من `6603a06` مع بيانات الديمو الجديدة، على MySQL 8.0.40:
-  `Tests: 2499, Assertions: 15970, Skipped: 2` — والملخص: `OK, but some tests were skipped!`
-- `composer lint` (`pint --test`): نضيف، ٧١١ ملف.
+- آخر تشغيل كامل اتكتبت أرقامه: على `cb3ada6` مع بيانات الديمو، على PHP 8.4.28 وMySQL 8.0.39:
+  `Tests: 2499, Assertions: 15964, Skipped: 3` — والملخص: `OK, but some tests were skipped!`
+  التلاتة اللي اتخطّوا بيئيين: `BackupRestoreDrillTest` بيتخطى لما `mysqldump` مش على الـ`PATH`، وقاعدتين Arch
+  لسه مقفولين لحد ما مرحلتهم تخلص.
+- العدد بعد كده اتحرك كده: المرحلة ١٠ زوّدت ٨ تستات (والمرحلة ١٠ب صلّحت إصلاحها من غير ما تزوّد ولا تشيل)،
+  والمرحلة ١١ شالت ٢٢ تست مع كود الزائر (١٨ في ملفين اتشالوا و٤ من ملفات موجودة، واتنين اتحوّلوا). يعني على
+  `a517243`: **2485 تست**.
+- `composer lint` (`pint --test`): نضيف.
 - `php artisan migrate:fresh --seed`: أخضر.
 - GitHub Actions (`.github/workflows/ci.yml`) بيشغّل نفس الاختبارات على MySQL 8.0.16 و8.0.
 
@@ -25,6 +30,9 @@
 | ٦ | تجمّعات التكرار وحارس الإغلاق وأعمدة الإغلاق | `2026_12_17_000010`, `TicketClosureGuard`, `IssueClusterService` |
 | ٧ | بريد الحل (`TicketResolvedMail`, `CustomerNotifier`)، وأربع تقارير جديدة، ولوحة لكل دور | `app/Mail`, `app/Services/Reports`, `OverviewController` |
 | ٨ | الدوكيومنتيشن كلها متطابقة مع الكود، وبيانات ديمو بتغطي كل الشاشات، ولقطات شاشة، وحزمة تسليم | `docs/`, `database/seeders/`, `docs/screenshots/` |
+| ٩ | التحليل الساكن نضيف: ٣٦ خطأ PHPStan اتصلحوا في الكود مش في الإعدادات، والـbaseline اتشال منه سطر ملف محذوف | `phpstan.neon`, `app/`, `database/` |
+| ١٠ | نطاق الرؤية في سجل النشاط والتقارير: `visibleTo` على الأربع جداول، وتقرير المهام والسبرنت بقوا بنطاق القارئ | `ActivityFeedQuery`, `TaskReport`, `SprintReport`, `ReportController` |
+| ١١ | كود الزائر للقراءة فقط اتشال، والحسابات المنشورة هي طريق الدخول، وبيانات المهام بقت حقيقية (بأحداث وتايم لاين) | `config/demo.php`, `TaskSeeder`, `README.md` |
 
 ## المفتوح
 
@@ -32,7 +40,6 @@
 |---|---|---|
 | K-1 | أسماء أيقونات Lucide مش في المجموعة المرفقة (`building-2`, `repeat`, `server`, `move-horizontal`, `user-check`) | `resources/views/layouts/app.blade.php` وصفحات التقارير |
 | K-2 | `SendWeeklyReport` موجود ومختبر ومش مجدول | `routes/console.php` |
-| K-3 | `ext-intl` مستخدم في `Attachment::humanSize` ومش معلن | `composer.json` |
 | K-4 | تعليق `.env.example` عن Mailpit وملف `docker-compose` مش موجود | `.env.example` |
 | — | النشر: لسه ما اتعملش على سيرفر حقيقي، ولا فحص يدوي لكل دور في المتصفح (اللي اتعمل: تشغيل محلي ولقطات من المالك) | — |
 | — | إنشاء أول مالك على سيرفر جديد: مفيش شاشة ولا أمر مخصّص، الطريق هو الـseeder أو `tinker` | `docs/publishing-checklist.md` |

@@ -39,8 +39,7 @@ if (Test-Path -LiteralPath $outFull) {
 
 # Folders never entered (tested against "relative/path/")
 $skipDirs = @(
-  '^(\.git|vendor|node_modules|_bak|_reference|\.idea|\.vscode|\.apply-backup|\.basma-backup)/',
-  '(^|/)\.mena-backup-[^/]*/',
+  '^(\.git|vendor|node_modules|_bak|_reference|\.idea|\.vscode|\.apply-backup)/',
   '(^|/)[^/]*-refactor/'
 )
 

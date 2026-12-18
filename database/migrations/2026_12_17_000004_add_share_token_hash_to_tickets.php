@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * M-4 (architecture document 6.2, 8.1, 8.6): the client link stops being a plaintext key.
+ * M-4: the client link stops being a plaintext key.
  *
  * IRREVERSIBLE. down() returns the schema to its previous shape and cannot return the data: SHA-256 is one way, so no
  * token this migration retires can be restored, and 8.6 forbids restoring one from a backup as well.

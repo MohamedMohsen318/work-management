@@ -13,7 +13,7 @@ use Tests\Support\ScratchDatabase;
 use Tests\TestCase;
 
 /**
- * The backup drill of architecture document 8.4: a database with real rows is dumped with
+ * The backup drill: a database with real rows is dumped with
  * mysqldump --single-transaction --routines --triggers, restored with the mysql client into a second database, and the
  * restored copy holds exactly the same schema and the same rows. An untested backup is a hope.
  *

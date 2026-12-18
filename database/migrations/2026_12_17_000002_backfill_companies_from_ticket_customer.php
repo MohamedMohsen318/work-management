@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
- * M-2 of the target architecture (document 2.3, 8.1): the backfill. Every ticket gets a ledger row that keeps the
+ * M-2 of the target architecture: the backfill. Every ticket gets a ledger row that keeps the
  * exact text tickets.customer held, a company or nothing, and then tickets.customer is dropped.
  *
  * Keep exact old bytes. Classify through the same rule as read-only preflight. The first spelling of a company

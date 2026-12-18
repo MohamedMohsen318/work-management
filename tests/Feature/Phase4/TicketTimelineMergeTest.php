@@ -11,7 +11,7 @@ use App\Support\TimelineEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** The timeline is a read-time merge, and the one dedupe rule is for history (paper 2.6.1). */
+/** The timeline is a read-time merge, and the one dedupe rule is for history. */
 class TicketTimelineMergeTest extends TestCase
 {
     use RefreshDatabase;

@@ -21,7 +21,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * The closure guard (paper 4.8.6), second half: the owner may close a ticket that still has open tasks, but only with
+ * The closure guard, second half: the owner may close a ticket that still has open tasks, but only with
  * a written reason of at least ten characters, the reason is visible on the page and in the export, and a reopening
  * takes it out of the live row and into the reopened activity row.
  */

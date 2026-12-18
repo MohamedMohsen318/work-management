@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * Deleting a comment is a soft delete that records who deleted it (paper 2.7.1). The staff timeline keeps a line
+ * Deleting a comment is a soft delete that records who deleted it. The staff timeline keeps a line
  * saying the comment was deleted, with no body; the files go out of the bin with it but stay on the disk, because a
  * soft delete can be undone.
  */

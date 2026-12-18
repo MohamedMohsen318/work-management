@@ -112,7 +112,7 @@ trait TaskRelations
     }
 
     /**
-     * The timeline: activity rows and comments merged at read time (paper 2.6.1), newest first.
+     * The timeline: activity rows and comments merged at read time, newest first.
      *
      * @return Collection<int, TimelineEntry>
      */

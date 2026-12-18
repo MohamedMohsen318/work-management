@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 class TicketLookupService
 {
     /**
-     * The companies a ticket form or filter may offer, A to Z. Every role may read a company (document 3.3), so this
+     * The companies a ticket form or filter may offer, A to Z. Every role may read a company, so this
      * is not narrowed per viewer; the form offers "no company" as its own choice, which is the general ticket.
      *
      * @return Collection<int, Company>
@@ -46,7 +46,7 @@ class TicketLookupService
 
     /**
      * Every team, for the handoff form: the receiving team may be a team the actor does not belong to, and the kind
-     * rule is re-validated by the workflow service (paper 4.6, answer 4).
+     * rule is re-validated by the workflow service (answer 4).
      *
      * @return Collection<int, Team>
      */
@@ -57,7 +57,7 @@ class TicketLookupService
 
     /**
      * The teams that may receive a ticket in a status held by $kind: the handoff form offers only teams of that kind,
-     * and the service re-validates it (paper 4.6, answer 4).
+     * and the service re-validates it (answer 4).
      *
      * @return Collection<int, Team>
      */
@@ -72,7 +72,7 @@ class TicketLookupService
 
     /**
      * People who can be assigned. Only the team that holds the ticket, plus whoever already holds it, and the owner
-     * (paper 4.6, answer 2). A manager is not offered the other team's people, and an operations manager is not
+     * (answer 2). A manager is not offered the other team's people, and an operations manager is not
      * offered a technical member.
      *
      * @return Collection<int, User>

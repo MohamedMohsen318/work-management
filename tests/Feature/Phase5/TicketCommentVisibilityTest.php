@@ -14,7 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * A ticket has two comment threads (paper 2.7.1): internal notes that staff see, and customer updates stored for the
+ * A ticket has two comment threads: internal notes that staff see, and customer updates stored for the
  * client thread and shown to staff separately. Internal comments never appear in the customer thread, and neither
  * appears on the public share page.
  */

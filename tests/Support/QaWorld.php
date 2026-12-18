@@ -28,10 +28,10 @@ use Illuminate\Support\Facades\Storage;
 /**
  * One small, fully wired scenario used by the permission tests: every kind of person and every kind of item, so a
  * test only has to choose "who" and "what". Built with explicit roles, never with a factory state, so the five-role
- * world of paper 3.1 is what the tests exercise.
+ * world  is what the tests exercise.
  *
  *  - team       : a technical team;  otherTeam : an operations team
- *  - admin      : the owner (team-less, paper 2.8 and Q-4)
+ *  - admin: the owner
  *  - pm         : the technical manager of $team
  *  - creator    : technical member of $team who created the ticket, the task, the comment, the attachment
  *  - assignee   : technical member of $team assigned to the ticket and the task

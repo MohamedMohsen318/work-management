@@ -13,7 +13,7 @@ use App\Models\TicketActivity;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Company merge (document 2.2 and 2.9): the tickets move, the ledger records it, the source name is free again. */
+/** Company merge: the tickets move, the ledger records it, the source name is free again. */
 class CompanyMergeTest extends TestCase
 {
     use RefreshDatabase;

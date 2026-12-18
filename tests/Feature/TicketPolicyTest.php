@@ -56,7 +56,7 @@ class TicketPolicyTest extends TestCase
     {
         // Phase 2 moved three rules and this table follows them: intake is an operations function (create), a member
         // edits only what they are assigned to rather than what they created (update, attach), and status, resolve,
-        // delete and share follow the holding team instead of the manager role (paper 3.2, 4.3, 4.6).
+        // delete and share follow the holding team instead of the manager role.
         $this->assertMatrix(QaWorld::build(), TicketStatus::Open, [
             'viewAny' => QaWorld::ROLES,
             'create' => ['admin', 'ops_pm', 'follower', 'outsider'],

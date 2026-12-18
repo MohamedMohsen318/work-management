@@ -179,7 +179,7 @@ final class TicketReport
     /**
      * Average minutes between an @mention and the mentioned user's next comment on the same item.
      *
-     * The comments come from the two comment tables this phase created (paper 2.7.1). The handles are read from the
+     * The comments come from the two comment tables this phase created. The handles are read from the
      * body here rather than from comment_mentions, because this metric measures what people wrote and answered, and a
      * mention row records who may see the item, not what the sentence said.
      */
@@ -352,8 +352,8 @@ final class TicketReport
     }
 
     /**
-     * The two closure rows phase 7 adds: tickets closed in the period with open tasks on them (the owner override of
-     * paper 4.8.6), and tickets closed in the period whose company had ended.
+     * The two closure rows phase 7 adds: tickets closed in the period with open tasks on them (the owner override),
+     * and tickets closed in the period whose company had ended.
      *
      * @return array{closed_with_open_tasks: int, company_ended: int}
      */

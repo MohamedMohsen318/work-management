@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
- * G-1 and G-5 (paper 6.2): the database holds no working token in plain text, and the hash it holds is compared
+ * G-1 and G-5: the database holds no working token in plain text, and the hash it holds is compared
  * exactly. A dump, a backup or a screenshot of the table is not a key.
  */
 class ShareTokenStorageTest extends TestCase

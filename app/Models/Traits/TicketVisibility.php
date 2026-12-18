@@ -32,10 +32,10 @@ trait TicketVisibility
     }
 
     /**
-     * The one scope rule of paper 3.2.1, used by EVERY list, counter and lookup: the owner sees everything; every
+     * The one scope rule, used by EVERY list, counter and lookup: the owner sees everything; every
      * other role sees the tickets of their own team, the ones they are assigned to, the ones they follow, the ones
      * they created (which is what keeps a draft its creator's), and the tickets their team still holds an open task
-     * on after a handoff (paper 4.7). Visibility never depends on the action being attempted.
+     * on after a handoff. Visibility never depends on the action being attempted.
      *
      * @param  Builder<Ticket>  $query
      * @return Builder<Ticket>

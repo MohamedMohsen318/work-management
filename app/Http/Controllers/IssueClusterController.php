@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * The cluster screens of paper 4.8.2: list, show, create, edit, attach and detach a ticket, close.
+ * The cluster screens: list, show, create, edit, attach and detach a ticket, close.
  *
  * The controller is thin on purpose: every rule about who may join a cluster and how the counters move lives in
  * IssueClusterService, and this class only validates input, authorises and redirects.

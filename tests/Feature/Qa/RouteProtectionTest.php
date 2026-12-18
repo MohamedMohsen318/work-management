@@ -115,7 +115,7 @@ class RouteProtectionTest extends TestCase
                 continue;
             }
 
-            // Opening a ticket is intake, and intake is the owner's and both operations roles' (paper 3.3). An
+            // Opening a ticket is intake, and intake is the owner's and both operations roles'. An
             // operations member of another team is allowed to file one, so this route is not a scope question.
             if ($route->getName() === 'tickets.store') {
                 continue;

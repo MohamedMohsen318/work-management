@@ -12,7 +12,7 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * The one mail a customer gets when their ticket is resolved (phase 7, paper 4.4.3): the company name, the ticket
+ * The one mail a customer gets when their ticket is resolved: the company name, the ticket
  * reference, the result in one line and the customer-visible summary, and nothing else.
  *
  * It is a plain HTML view and not a markdown one on purpose, the same choice WeeklyReportMail made: the summary and

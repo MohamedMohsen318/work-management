@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * M-8 (architecture paper 2.7.1): one comments table per subject, plus the mention rows.
+ * M-8: one comments table per subject, plus the mention rows.
  *
  * Why the split: a task comment is internal by definition and a ticket comment may be shown to the customer, so a
  * shared table would carry a visibility column that can hold only one value for half of its rows. Two tables say

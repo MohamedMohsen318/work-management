@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
  * Cross-cutting audit for tickets. Status / priority / assignee changes are logged by the ticket services (they carry
  * more meaning); everything else is captured here regardless of the entry point.
  *
- * Paper 5.5: only the columns with no semantic action of their own stay in the generic diff. team_id is team_changed
+ * only the columns with no semantic action of their own stay in the generic diff. team_id is team_changed
  * and needs_tech is reclassified, both written by TicketService, so one column never produces two rows.
  */
 class TicketObserver

@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * Task comments (paper 2.7.1): one thread, no visibility column, files allowed, mentions recorded, soft delete. A task
+ * Task comments: one thread, no visibility column, files allowed, mentions recorded, soft delete. A task
  * is internal work, so there is nothing to decide about who may read a comment beyond who may see the task.
  */
 class TaskCommentTest extends TestCase

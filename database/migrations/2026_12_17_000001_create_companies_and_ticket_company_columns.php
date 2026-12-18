@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * M-1 of the target architecture (document 2.1, 2.3, 8.1): the companies table with its active_key design, the merge
+ * M-1 of the target architecture: the companies table with its active_key design, the merge
  * ledger, the permanent per-ticket customer ledger, and the three ticket columns phase 1 needs (company_id,
  * reporter_name, and the generated kind column with its two indexes).
  *

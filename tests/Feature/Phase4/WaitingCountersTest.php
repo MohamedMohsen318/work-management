@@ -11,7 +11,7 @@ use App\Services\StatsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** The waiting counter replays the activity rows, and returns what the old history replay returned (paper 2.6.1). */
+/** The waiting counter replays the activity rows, and returns what the old history replay returned. */
 class WaitingCountersTest extends TestCase
 {
     use RefreshDatabase;

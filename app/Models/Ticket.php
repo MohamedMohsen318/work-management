@@ -204,13 +204,13 @@ class Ticket extends Model
         return $this->belongsTo(User::class, 'resolved_by')->withTrashed();
     }
 
-    /** The recurrence cluster this ticket is an occurrence of, if any (paper 4.8.1). @return BelongsTo<IssueCluster, $this> */
+    /** The recurrence cluster this ticket is an occurrence of, if any. @return BelongsTo<IssueCluster, $this> */
     public function cluster(): BelongsTo
     {
         return $this->belongsTo(IssueCluster::class, 'cluster_id')->withTrashed();
     }
 
-    /** Who overrode the open-task rule to close this ticket (paper 4.8.6). @return BelongsTo<User, $this> */
+    /** Who overrode the open-task rule to close this ticket. @return BelongsTo<User, $this> */
     public function closedWithOpenTasksBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'closed_with_open_tasks_by')->withTrashed();
@@ -296,7 +296,7 @@ class Ticket extends Model
     }
 
     /**
-     * The timeline: activity rows and comments merged at read time (paper 2.6.1), newest first.
+     * The timeline: activity rows and comments merged at read time, newest first.
      *
      * @return Collection<int, TimelineEntry>
      */

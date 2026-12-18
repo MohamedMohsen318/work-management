@@ -182,7 +182,7 @@ class TaskEscalationService
     }
 
     /**
-     * The two manager roles, as column values, so the query does the filtering (paper 3.1: a manager, either kind).
+     * The two manager roles, as column values, so the query does the filtering (a manager, either kind).
      * The role is an enum column, not a relation, so this is a whereIn and not a whereHas.
      *
      * @return list<string>

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The active_key design of document 2.1, read from the database and proved with five real inserts. The test does not
+ * The active_key design, read from the database and proved with five real inserts. The test does not
  * trust the model and does not trust a comment: it reads SHOW CREATE TABLE and then asks MySQL itself.
  */
 class CompanyNameUniquenessTest extends TestCase

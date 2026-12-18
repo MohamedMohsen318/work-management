@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** A comment on a task (paper 2.7.1). Tasks are internal work, so there is no visibility column here. */
+/** A comment on a task. Tasks are internal work, so there is no visibility column here. */
 class TaskComment extends Model
 {
     use HasFactory, SoftDeletes;

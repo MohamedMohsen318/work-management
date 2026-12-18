@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Exceptions;
 
 /**
- * A file was offered to a comment that cannot hold one (paper 2.7.2). Two ways in: uploading to a customer-visible
+ * A file was offered to a comment that cannot hold one. Two ways in: uploading to a customer-visible
  * comment, and flipping an internal comment that already holds files to the customer thread. The message names the
  * files, because "refused" without the names leaves the person guessing which one to remove.
  */

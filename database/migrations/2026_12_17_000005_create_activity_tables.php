@@ -7,7 +7,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * M-5 (architecture paper 2.6.1, 2.6.4): the four activity tables that replace activity_logs and
+ * M-5: the four activity tables that replace activity_logs and
  * ticket_status_histories. Create only: nothing is filled here (M-6) and nothing is dropped here (M-7).
  *
  * A row is never edited, so none of the four tables carries updated_at. The status pair and the workflow owners of a

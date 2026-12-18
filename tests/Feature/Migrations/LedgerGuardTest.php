@@ -10,7 +10,7 @@ use Tests\Support\ScratchDatabase;
 use Tests\TestCase;
 
 /**
- * Document 8.2: the two migrations roll back in one order only. M-1's down() refuses while the ledger still holds a
+ * the two migrations roll back in one order only. M-1's down refuses while the ledger still holds a
  * customer text that M-2 has not put back, so the wrong order fails loudly instead of deleting the only copy.
  */
 final class LedgerGuardTest extends TestCase

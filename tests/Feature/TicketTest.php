@@ -238,7 +238,7 @@ class TicketTest extends TestCase
         $this->assertDatabaseCount('ticket_comments', 1);
         $this->assertDatabaseHas('user_notifications', ['user_id' => $mentioned->id, 'type' => NotificationType::Mentioned->value]);
         $this->assertDatabaseMissing('user_notifications', ['user_id' => $author->id]);
-        // A comment writes no activity row any more (paper 2.6.1); the mention lives in the notification.
+        // A comment writes no activity row any more; the mention lives in the notification.
         $this->assertDatabaseMissing('ticket_activities', ['action' => 'comment_added']);
     }
 

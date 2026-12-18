@@ -16,7 +16,7 @@ use Tests\Concerns\Phase2World;
 use Tests\TestCase;
 
 /**
- * Paper 4.6: the whole loop - operations hands over with a comment, technical picks up and creates a task, returns
+ * the whole loop - operations hands over with a comment, technical picks up and creates a task, returns
  * with a reason, operations receives - asserting the team, the owner, the assignee and follower sets and the recorded
  * activity at every step.
  */

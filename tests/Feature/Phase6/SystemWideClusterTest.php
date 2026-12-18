@@ -15,7 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * A system-wide cluster holds tickets from several companies at once (paper 4.8.1), and those tickets stay company
+ * A system-wide cluster holds tickets from several companies at once, and those tickets stay company
  * tickets in every list, filter and report: a ticket's kind comes from its company and a cluster's scope is a separate
  * fact.
  */

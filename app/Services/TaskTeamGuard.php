@@ -17,7 +17,7 @@ use App\Support\TeamKinds;
 
 /**
  * Who may put a task in which team, move it, plan it into a sprint and assign it to whom, and the one rule that ties a
- * task to its ticket (paper 4.7).
+ * task to its ticket.
  *
  * The owner keeps every power. A manager works inside their own team. A member works inside their own team but plans
  * nothing: creating and editing tasks is a manager's decision, completing one is the assignee's.
@@ -36,7 +36,7 @@ class TaskTeamGuard
         return $actor->role === UserRole::Owner || TeamKinds::isManager($actor);
     }
 
-    /** Sprint planning is technical work only: the owner and the technical manager (paper 3.3, Q-8). */
+    /** Sprint planning is technical work only: the owner and the technical manager. */
     public function canPlanSprints(User $actor): bool
     {
         return $actor->role === UserRole::Owner || $actor->role === UserRole::TechnicalTeamManager;
@@ -88,7 +88,7 @@ class TaskTeamGuard
         }
     }
 
-    /** Changing the team of an existing task is refused for everybody, the owner included (paper 4.7). @throws TaskScopeException */
+    /** Changing the team of an existing task is refused for everybody, the owner included. @throws TaskScopeException */
     public function assertCanChangeTeam(User $actor): void
     {
         throw TaskScopeException::teamChangeNotAllowed();
@@ -116,7 +116,7 @@ class TaskTeamGuard
     }
 
     /**
-     * A task is created with the ticket's current team (paper 4.7).
+     * A task is created with the ticket's current team.
      *
      * @throws TaskTeamMismatchException
      */
@@ -146,7 +146,7 @@ class TaskTeamGuard
     }
 
     /**
-     * The stranded window of paper 4.7: a team that holds an open task on a ticket it no longer owns keeps read-only
+     * The stranded window: a team that holds an open task on a ticket it no longer owns keeps read-only
      * access to it. True when this person's team has at least one open task on the ticket while the ticket is held by
      * the other kind.
      */

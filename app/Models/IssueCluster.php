@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
- * A recurring problem (paper 4.8.1): the row that says these tickets are the same thing, how often it came back and
+ * A recurring problem: the row that says these tickets are the same thing, how often it came back and
  * when it was last seen.
  *
  * The three counters are written by App\Services\IssueClusterService and by nothing else: occurrences_count moves in

@@ -11,7 +11,7 @@ use Illuminate\Container\Attributes\Bind;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The one way a domain service writes an audit row (document 5.4). Phases 1 to 3 bound the legacy adapter, which wrote
+ * The one way a domain service writes an audit row. Phases 1 to 3 bound the legacy adapter, which wrote
  * the activity_logs row; phase 4 binds the four new recorders behind this same interface, keyed by subject type, and no
  * caller changed. The action is a BackedEnum whose value names the action in that subject's table.
  *

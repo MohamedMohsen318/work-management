@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The counter rules of paper 4.8.1: the link increments in one statement, the unlink decrements in one statement and
+ * The counter rules: the link increments in one statement, the unlink decrements in one statement and
  * refuses to go below zero, and UNIQUE (cluster_id, occurrence_number) turns a double click into a constraint error
  * instead of two occurrences sharing a number.
  */

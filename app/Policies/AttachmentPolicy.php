@@ -13,7 +13,7 @@ use App\Support\TeamKinds;
 use Illuminate\Auth\Access\Response;
 
 /**
- * An attachment is a row whose access is decided every time somebody asks for the bytes (paper 3.4). A file outside
+ * An attachment is a row whose access is decided every time somebody asks for the bytes. A file outside
  * the person's scope answers 404, so the file never confirms that it exists.
  */
 class AttachmentPolicy
@@ -40,7 +40,7 @@ class AttachmentPolicy
         return $user->can('view', $subject);
     }
 
-    /** The only way bytes leave the disk (paper 3.4, 3.5): the same answer as view, asked by the download route. */
+    /** The only way bytes leave the disk: the same answer as view, asked by the download route. */
     public function download(User $user, Attachment $attachment): Response|bool
     {
         return $this->view($user, $attachment);

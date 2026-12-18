@@ -24,7 +24,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * The timeline is a read-time merge of the activity rows and the comments (architecture paper 2.6.1): the reader sees
+ * The timeline is a read-time merge of the activity rows and the comments: the reader sees
  * one stream, and the audit keeps both tables. The one dedupe rule is for history: a comment wrote an activity row
  * before this phase, so a comment_added row is suppressed whenever the comment it names still exists, which is exactly
  * when the comment itself is already in the stream.

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 /**
- * The deployment half of the public page's rate limit (paper 6.2): behind a reverse proxy every visitor looks like the
+ * The deployment half of the public page's rate limit: behind a reverse proxy every visitor looks like the
  * proxy, so thirty requests from anyone would block everybody at once. TRUSTED_PROXIES names the proxy addresses (or
  * "*") and bootstrap/app.php hands them to Laravel's TrustProxies middleware.
  *

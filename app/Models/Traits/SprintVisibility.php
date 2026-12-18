@@ -31,7 +31,7 @@ trait SprintVisibility
     }
 
     /**
-     * The scope rule of paper 3.2.1: the owner sees everything; every other role sees the sprints of their own team
+     * The scope rule: the owner sees everything; every other role sees the sprints of their own team
      * and the ones they created (sprints have no assignees or followers).
      *
      * @param  Builder<Sprint>  $query

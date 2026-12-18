@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Exceptions;
 
-/** A task is created for the ticket's current team and never moves afterwards (paper 4.7). */
+/** A task is created for the ticket's current team and never moves afterwards. */
 final class TaskTeamMismatchException extends BusinessRuleException
 {
     public function __construct(public readonly string $ticketTeam, public readonly string $taskTeam)

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Exceptions;
 
-/** A company ticket may not join another company's cluster (pairing 2 of the seven, paper 4.8.1). */
+/** A company ticket may not join another company's cluster. */
 final class CrossCompanyClusterException extends BusinessRuleException
 {
     public function __construct(public readonly int $clusterId, public readonly int $ticketCompanyId, public readonly int $clusterCompanyId)

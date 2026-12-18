@@ -9,7 +9,7 @@ use App\Models\Ticket;
 use App\Services\TicketCommentService;
 use Illuminate\Http\RedirectResponse;
 
-/** Writing an internal note or a customer update on a ticket (paper 2.7.1). */
+/** Writing an internal note or a customer update on a ticket. */
 class TicketCommentController extends Controller
 {
     public function __construct(private readonly TicketCommentService $comments) {}

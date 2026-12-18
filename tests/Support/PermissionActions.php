@@ -349,7 +349,7 @@ final class PermissionActions
             'tasks.stalled.index' => self::action('GET', fn (QaWorld $w) => route('tasks.stalled.index'), null, 'members_page'),
 
             // Admin only.
-            // Every role reads the change log; the page narrows the rows (paper 3.3).
+            // Every role reads the change log; the page narrows the rows.
             'activity.index' => self::action('GET', fn (QaWorld $w) => route('activity.index'), null, 'open'),
             'components.index' => self::action('GET', fn (QaWorld $w) => route('components.index'), null, 'admin_only'),
             'companies.index' => self::action('GET', fn (QaWorld $w) => route('companies.index'), null, 'reports_page'),

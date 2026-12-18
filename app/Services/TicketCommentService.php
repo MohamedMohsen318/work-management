@@ -20,7 +20,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The two ticket comment threads (paper 2.7.1 to 2.7.3). Everything a comment may and may not do lives here:
+ * The two ticket comment threads. Everything a comment may and may not do lives here:
  *
  *  - writing, editing or deleting a comment writes no activity row; the timeline merges the comment in at read time;
  *  - a customer-visible comment holds no files, and flipping an internal comment to the customer thread is refused

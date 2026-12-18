@@ -6,7 +6,7 @@ namespace App\Enums;
 
 use App\Enums\Concerns\HasOptions;
 
-/** Every audited thing that can happen to a ticket (architecture paper 2.6.1). Stored in ticket_activities.action. */
+/** Every audited thing that can happen to a ticket. Stored in ticket_activities.action. */
 enum TicketActivityAction: string
 {
     use HasOptions;
@@ -25,7 +25,7 @@ enum TicketActivityAction: string
     case AssigneesChanged = 'assignees_changed';
     case FollowerAdded = 'follower_added';
     case FollowerRemoved = 'follower_removed';
-    /** Historical rows only: a comment writes no activity row any more (paper 2.6.1). */
+    /** Historical rows only: a comment writes no activity row any more. */
     case CommentAdded = 'comment_added';
     case CommentVisibilityChanged = 'comment_visibility_changed';
     case AttachmentAdded = 'attachment_added';

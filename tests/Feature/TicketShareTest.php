@@ -59,7 +59,7 @@ class TicketShareTest extends TestCase
 
     public function test_an_assignee_can_share_and_stop_sharing(): void
     {
-        // sharing is the owner's, the operations manager's, or the assigned operations member's (paper 3.2)
+        // sharing is the owner's, the operations manager's, or the assigned operations member's
         $team = Team::factory()->operations()->create();
         $user = $this->makeUser('operationsMember', $team);
         $ticket = Ticket::factory()->create(['team_id' => $team->id]);

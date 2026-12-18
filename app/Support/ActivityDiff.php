@@ -6,7 +6,7 @@ namespace App\Support;
 
 use Illuminate\Database\Eloquent\Model;
 
-/** The attribute diff an observer writes for a column that has no semantic action of its own (paper 5.5). */
+/** The attribute diff an observer writes for a column that has no semantic action of its own. */
 final class ActivityDiff
 {
     /**

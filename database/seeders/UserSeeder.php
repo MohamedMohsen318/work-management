@@ -22,7 +22,7 @@ class UserSeeder extends Seeder
     /**
      * The demo accounts, one line per person: name, username, email, role, team, locale.
      *
-     * The two client accounts are gone with the read-only role they carried (document 3.1). The owner is the one
+     * The two client accounts are gone with the read-only role they carried. The owner is the one
      * account with no team, and every other role has to agree with the kind of its team, which run() checks.
      *
      * @var list<array{0:string,1:string,2:string,3:UserRole,4:string|null,5:string}>

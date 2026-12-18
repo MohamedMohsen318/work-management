@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * The companies screen (document 3.3): every role reads it, the owner and the operations manager change it.
+ * The companies screen: every role reads it, the owner and the operations manager change it.
  * A company is addressed by id everywhere, never by slug, so reusing a slug after a soft delete cannot point an old
  * bookmark at a different customer (2.1).
  */

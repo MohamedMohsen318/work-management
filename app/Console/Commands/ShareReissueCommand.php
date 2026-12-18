@@ -11,7 +11,7 @@ use App\Services\TicketShareService;
 use Illuminate\Console\Command;
 
 /**
- * Reissue after M-4 (paper 8.6, item 4): one company's open tickets get a brand new link, and a person sends them.
+ * Reissue after M-4 (item 4): one company's open tickets get a brand new link, and a person sends them.
  *
  * It issues and never imports. There is no option, flag or branch that reads a token from a file, a dump or a backup,
  * and no link it writes was ever stored before: every token comes from Str::random inside TicketShareService::share().

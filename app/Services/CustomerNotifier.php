@@ -12,7 +12,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\App;
 
 /**
- * Tells the customer that their ticket was resolved (phase 7, paper 4.4.3): one mail per resolution, to the
+ * Tells the customer that their ticket was resolved: one mail per resolution, to the
  * company's contact address, in the application's language.
  *
  * What it sends is the company name, the ticket reference, the result in one line and the customer-visible summary.

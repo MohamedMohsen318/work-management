@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One row per merge (document 2.2). It keeps the source company's name and slug even though that row still exists,
+ * One row per merge. It keeps the source company's name and slug even though that row still exists,
  * because the ledger has to survive a later purge of the source.
  */
 class CompanyMerge extends Model

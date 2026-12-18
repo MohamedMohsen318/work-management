@@ -8,7 +8,7 @@ use App\Enums\UserRole;
 use App\Models\User;
 
 /**
- * Accounts, the activity log, the report pages and the achievement report (paper 3.3).
+ * Accounts, the activity log, the report pages and the achievement report.
  */
 class UserPolicy
 {
@@ -40,7 +40,7 @@ class UserPolicy
 
     /**
      * Export is not its own privilege: it mirrors the report's own scope, so there is no state where somebody can read
-     * a report and not download the same rows (paper 3.3, 3.6).
+     * a report and not download the same rows.
      */
     public function exportReports(User $user): bool
     {

@@ -6,8 +6,6 @@
 /_bak
 /_reference
 /.apply-backup
-/.basma-backup/
-.mena-backup-*/
 *-refactor/
 *.zip
 apply-*.ps1
@@ -15,3 +13,6 @@ DELIVERY-*.md
 tests-*.txt
 suite*.log
 backup-*/
+
+.apply-backup/
+.*-backup*/

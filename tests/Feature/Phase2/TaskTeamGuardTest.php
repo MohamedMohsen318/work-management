@@ -19,7 +19,7 @@ use Tests\Concerns\Phase2World;
 use Tests\TestCase;
 
 /**
- * Paper 4.7, the whole rule: a task is created with the ticket's team, its team never changes afterwards, a handoff
+ * The whole rule: a task is created with the ticket's team, its team never changes afterwards, a handoff
  * never cascades, and the team that left keeps a read-only window that closes with its last open task.
  */
 class TaskTeamGuardTest extends TestCase

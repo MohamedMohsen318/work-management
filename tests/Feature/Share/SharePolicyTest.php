@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Paper 3.2: sharing narrows to the owner and to operations. The same ability creates, replaces and revokes a link
+ * sharing narrows to the owner and to operations. The same ability creates, replaces and revokes a link
  * (`share` and `unshare`), and "no expiry" is one ability more, for the owner only (Q-14b).
  */
 class SharePolicyTest extends TestCase

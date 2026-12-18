@@ -15,7 +15,7 @@ use Tests\Concerns\Phase2World;
 use Tests\TestCase;
 
 /**
- * Paper 4.2, row by row: the twenty-seven transitions, each accepted for the actor it names on a ticket of the right
+ * Row by row: the twenty-seven transitions, each accepted for the actor it names on a ticket of the right
  * team kind, and refused for every other role and for the wrong team kind.
  *
  * The table is written out here rather than read from the enum on purpose: a test that asks the enum what the enum

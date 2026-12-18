@@ -24,7 +24,7 @@ class OverviewAttentionRulesTest extends TestCase
 
     private function ticket(array $attributes = []): Ticket
     {
-        // the test's own team: a manager's card only counts what their team holds (paper 3.2.1)
+        // the test's own team: a manager's card only counts what their team holds
         return Ticket::factory()->create($attributes + [
             'team_id' => $this->defaultTeam()->id, 'priority' => Priority::Low, 'due_date' => now()->addDays(30),
         ]);

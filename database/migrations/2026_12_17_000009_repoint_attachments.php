@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * M-9 (architecture paper 2.7.2): an attachment names its parent with a foreign key instead of a morph pair.
+ * M-9: an attachment names its parent with a foreign key instead of a morph pair.
  *
  * Four parent columns, because a file hangs on a ticket, a task, a ticket comment or a task comment. A CHECK says
  * exactly one of them is set, which is what the morph pair could only say by convention.

@@ -8,7 +8,7 @@ use App\Enums\SprintActivityAction;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** One audited thing that happened to a sprint (architecture paper 2.6.1). Never edited, so there is no updated_at. */
+/** One audited thing that happened to a sprint. Never edited, so there is no updated_at. */
 class SprintActivity extends Model
 {
     public const UPDATED_AT = null;

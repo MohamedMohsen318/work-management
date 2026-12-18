@@ -7,7 +7,7 @@ namespace App\Enums;
 use App\Enums\Concerns\HasOptions;
 
 /**
- * Who a ticket comment is for (paper 2.7.1). A task comment has no visibility: a task is internal work by definition,
+ * Who a ticket comment is for. A task comment has no visibility: a task is internal work by definition,
  * and a column that can hold only one value is a lie.
  *
  * The customer thread is stored, never emailed: the resolution mail is the product's only outbound message.

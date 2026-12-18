@@ -32,7 +32,7 @@ use Illuminate\Support\Str;
 /**
  * Status moves, resolving and archiving: each in one transaction, on a locked row, with history and audit trail.
  *
- * The whole machine is paper 4.1 to 4.3. This service owns the order of the six refusals in 4.3 and nothing else:
+ * The whole machine is the transition table. This service owns the order of the six refusals and nothing else:
  * which target a status allows is TicketStatus::allowedTransitions(), which role may make the move is
  * TicketStatus::transitionsFor(), and who may attempt a status change at all is TicketPolicy::updateStatus().
  *
@@ -82,7 +82,7 @@ class TicketWorkflowService
             ];
 
             // Reopening takes the closure record with it: the reason and the override are written into the reopened
-            // row's meta and the columns are emptied in the same transaction (paper 4.8.6).
+            // row's meta and the columns are emptied in the same transaction.
             $closure = $this->reopens($from, $to) ? [
                 'closure_reason' => $locked->closure_reason,
                 'closed_with_open_tasks_by' => $locked->closed_with_open_tasks_by,
@@ -98,7 +98,7 @@ class TicketWorkflowService
     }
 
     /**
-     * Resolving, then the customer's mail (phase 7, paper 4.4.3). The mail is dispatched after the transaction has
+     * Resolving, then the customer's mail. The mail is dispatched after the transaction has
      * committed, never inside it: the job is queued and the ticket it reads must be the final row.
      */
     public function resolve(Ticket $ticket, ResolutionResult $result, string $summary, User $actor, ?string $closureReason = null): Ticket
@@ -107,10 +107,10 @@ class TicketWorkflowService
             $locked = Ticket::query()->lockForUpdate()->findOrFail($ticket->getKey());
             $from = $locked->status;
 
-            // The same closure guard as a status move: resolving is a move into a closed status (paper 4.8.6).
+            // The same closure guard as a status move: resolving is a move into a closed status.
             $this->closure->assertCanClose($locked, TicketStatus::Resolved, $actor, $closureReason);
 
-            // Resolving is a row of the same table (paper 4.2), so the role rule is the same one.
+            // Resolving is a row of the same table, so the role rule is the same one.
             if (! TicketStatus::canTransition($actor->role, $from, TicketStatus::Resolved, $this->holdingKind($locked))) {
                 throw new InvalidStatusTransitionException($from, TicketStatus::Resolved, __('workflow.transition_forbidden_for_role', [
                     'from' => $from->label(), 'to' => TicketStatus::Resolved->label(),
@@ -140,7 +140,7 @@ class TicketWorkflowService
     }
 
     /**
-     * The one row a move writes (paper 4.5). It replaces the old history row and the old status_changed activity row
+     * The one row a move writes. It replaces the old history row and the old status_changed activity row
      * at once, which is why a move no longer shows twice in the timeline: the status pair, both workflow owners, both
      * teams, the actor and the note all live on the same row.
      *
@@ -164,7 +164,7 @@ class TicketWorkflowService
     }
 
     /**
-     * The six refusals of paper 4.3, in order, each with its own message so no two read alike.
+     * The six refusals, in order, each with its own message so no two read alike.
      */
     private function guard(
         Ticket $ticket,
@@ -233,7 +233,7 @@ class TicketWorkflowService
             throw new HandoffNoteRequiredException($direction);
         }
 
-        // 5. The closure guard (paper 4.8.6): open tasks stop everyone but the owner, and the owner needs a reason.
+        // 5. The closure guard: open tasks stop everyone but the owner, and the owner needs a reason.
         $this->closure->assertCanClose($ticket, $to, $actor, $closureReason);
     }
 
@@ -257,7 +257,7 @@ class TicketWorkflowService
     }
 
     /**
-     * Paper 4.7: operations may not hand over with open tasks; technical may return only with blocked tasks.
+     * operations may not hand over with open tasks; technical may return only with blocked tasks.
      */
     private function assertTaskRules(Ticket $ticket, TicketStatus $from, TicketStatus $to): void
     {
@@ -318,7 +318,7 @@ class TicketWorkflowService
 
     /**
      * One status_changed row (with both owners, both teams, the note and the pickup when this move is the pickup),
-     * the assignee set and the notification (paper 4.5). The team change rides on the same row: paper 4.5 also asks
+     * the assignee set and the notification. The team change rides on the same row: the same rule also asks
      * for a separate team_changed row, and that event name has no label home until phase 4 rebuilds the activity
      * inventory, so the two team ids are recorded here instead of inventing an event without a translation.
      *
@@ -350,7 +350,7 @@ class TicketWorkflowService
     }
 
     /**
-     * Paper 4.6, answer 2: an assignee belongs to the team that holds the ticket. On a handoff the leaving team's
+     * An assignee belongs to the team that holds the ticket. On a handoff the leaving team's
      * assignees become followers (they keep read access), and on the return they are promoted back in the same
      * transaction, from the list this service recorded when it demoted them.
      *

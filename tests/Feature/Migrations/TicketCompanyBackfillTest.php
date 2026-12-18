@@ -11,7 +11,7 @@ use Tests\Support\ScratchDatabase;
 use Tests\TestCase;
 
 /**
- * M-1 and M-2 on a scratch MySQL database, with the fixture set document 10.4 asks for: two spellings of one company,
+ * M-1 and M-2 on a scratch MySQL database, with the fixture set the architecture asks for: two spellings of one company,
  * a company renamed after the migration, a reclassified person, a ticket with no customer and a whitespace-only one.
  *
  * The sequence is the document's: migrate, seed, snapshot; roll back the phase; compare row by row and byte for byte;

@@ -232,7 +232,7 @@ class OverviewService
 
     /**
      * Newest activity on the tickets and tasks the viewer may see. The four activity tables are per subject now
-     * (paper 2.6.1), so the feed asks the two that carry work items and applies the same policies row by row:
+     *, so the feed asks the two that carry work items and applies the same policies row by row:
      * TicketPolicy::viewInternal keeps a draft away from everybody but its owner and the managers.
      *
      * @return Collection<int, TimelineEntry>

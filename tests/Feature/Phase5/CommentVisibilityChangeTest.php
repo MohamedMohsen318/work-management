@@ -15,7 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Moving a comment between the two ticket threads is a permission, not an edit (paper 2.7.1): the owner and the
+ * Moving a comment between the two ticket threads is a permission, not an edit: the owner and the
  * operations manager of the team that holds the ticket may do it, the author alone may not. The move writes exactly
  * one activity row naming the actor and the two values, and never the body.
  */

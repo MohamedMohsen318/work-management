@@ -8,7 +8,7 @@ use App\Models\User;
 use Illuminate\Support\Collection;
 
 /**
- * The @mention token (paper 2.7.3), in one pure place: a handle is `@` followed by letters, digits, dot, underscore or
+ * The @mention token, in one pure place: a handle is `@` followed by letters, digits, dot, underscore or
  * dash, not glued to a word or to another @. Lower-cased, trailing punctuation trimmed, de-duplicated.
  *
  * This class reads nothing and writes nothing, so the rule can be unit tested without a database. Who a handle resolves
