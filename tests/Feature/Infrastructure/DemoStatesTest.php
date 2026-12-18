@@ -23,20 +23,12 @@ class DemoStatesTest extends TestCase
         config(['demo' => $this->configUnder('demo', $environment + [
             'DEMO_ACCOUNTS' => null,
             'DEMO_ACCOUNTS_PASSWORD' => null,
-            'DEMO_GUEST_ENABLED' => null,
             'SEED_PASSWORD' => null,
         ])]);
-        config(['demo_guest.password' => Str::random(20)]);
     }
 
-    /*
-     * test_guest_only_shows_the_visitor_card_and_no_account lived here: it set DEMO_GUEST_ENABLED and expected the
-     * visitor card. The card is gone by decision (part A delivery note) and config('demo.guest_enabled') is hard false,
-     * so no environment variable can show it. The test below (accounts use the environment password and no visitor
-     * card) is the replacement.
-     */
-
-    public function test_accounts_use_the_password_from_the_environment_and_no_visitor_card(): void
+    /** The published accounts are the way into the demo; the administrator is never one of them. */
+    public function test_accounts_use_the_password_from_the_environment(): void
     {
         $password = Str::random(20);
         $this->useDemo(['DEMO_ACCOUNTS' => 'true', 'DEMO_ACCOUNTS_PASSWORD' => $password]);
@@ -45,8 +37,7 @@ class DemoStatesTest extends TestCase
         $this->get(route('login'))->assertOk()
             ->assertSee(__('demo.title'))
             ->assertSee($password)
-            ->assertDontSee('admin@workmangment.test')
-            ->assertDontSee(__('demo_guest.title'));
+            ->assertDontSee('admin@workmangment.test');
 
         foreach (config('demo.accounts') as $account) {
             $user = User::query()->where('email', $account['email'])->firstOrFail();
@@ -73,9 +64,7 @@ class DemoStatesTest extends TestCase
     {
         $this->useDemo([]);
 
-        $this->get(route('login'))->assertOk()
-            ->assertDontSee(__('demo.title'))
-            ->assertDontSee(__('demo_guest.title'));
+        $this->get(route('login'))->assertOk()->assertDontSee(__('demo.title'));
     }
 
     public function test_the_administrator_gets_the_private_seed_password_only(): void

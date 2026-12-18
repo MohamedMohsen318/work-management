@@ -5,11 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Qa;
 
 use App\Http\Controllers\TicketController;
-use App\Http\Middleware\EnsureNotGuest;
-use App\Http\Middleware\EnsureUserIsActive;
 use App\Models\User;
-use App\Support\DemoGuest;
-use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route;
@@ -22,7 +18,7 @@ use Tests\TestCase;
  *  1. every application route behind "auth" sends a guest to the login page;
  *  2. the routes open to guests are exactly the known ones;
  *  3. every route that CHANGES data refuses a client who has no relation to the item (403 or 404);
- *  4. a deactivated account is logged out before the read-only demo check can answer 403.
+ *  4. a deactivated account is logged out instead of being served a page.
  * The scan of controller source for authorize()/can() calls is kept only as an auxiliary check (test names start
  * with test_aux_): it can be fooled by a refactor, so it never replaces the requests above.
  */
@@ -149,32 +145,15 @@ class RouteProtectionTest extends TestCase
 
     // ------------------------------------------------------------------ 4
 
-    public function test_the_inactive_check_runs_before_the_demo_guest_check(): void
+    public function test_a_deactivated_account_is_logged_out_not_served_a_page(): void
     {
-        // Resolving the HTTP kernel registers the configured web middleware with the router.
-        $this->app->make(Kernel::class);
+        $inactive = $this->makeUser(['technicalMember', 'inactive']);
 
-        $route = Routes::named('tickets.index');
-        $stack = app('router')->gatherRouteMiddleware($route);
-
-        $inactive = array_search(EnsureUserIsActive::class, $stack, true);
-        $guest = array_search(EnsureNotGuest::class, $stack, true);
-
-        $this->assertNotFalse($inactive, 'EnsureUserIsActive is not in the middleware of a normal page.');
-        $this->assertNotFalse($guest, 'EnsureNotGuest is not in the middleware of a normal page.');
-        $this->assertLessThan($guest, $inactive, 'A deactivated account must be logged out before the read-only demo check can answer 403.');
-    }
-
-    public function test_a_deactivated_demo_guest_is_logged_out_not_refused(): void
-    {
-        $world = $this->qaWorld();
-        $guest = $this->makeUser(['outsider', 'inactive'], $world->team, ['email' => DemoGuest::email()]);
-
-        // A write: if the demo check ran first this would be a bare 403 and the session would stay open.
-        $this->actingAs($guest)->post(route('tickets.store'), [])->assertRedirect(route('login'));
+        // A write: the session must end, not answer 403 and stay open.
+        $this->actingAs($inactive)->post(route('tickets.store'), [])->assertRedirect(route('login'));
         $this->assertGuest();
 
-        $this->actingAs($guest)->get(route('tickets.index'))->assertRedirect(route('login'));
+        $this->actingAs($inactive)->get(route('tickets.index'))->assertRedirect(route('login'));
         $this->assertGuest();
     }
 

@@ -97,6 +97,9 @@ is shown once).
 
 - `APP_DEBUG=false`, `APP_ENV=production`, `SESSION_SECURE_COOKIE=true` behind HTTPS.
 - `DEMO_ACCOUNTS=true` **only** with `DEMO_ACCOUNTS_PASSWORD` set to something you are willing to publish.
+- Rebuild the data every night, so nothing a visitor changes survives: one cron line at 04:00
+  `php artisan migrate:fresh --seed --force` (and `php artisan storage:clear` if you keep no attachment you need), with
+  `DEMO_ACCOUNTS_PASSWORD` unchanged so the published logins keep working.
 - No seeded share link exists; mint one per demo ticket you want to show, and revoke it afterwards
   (`php artisan share:inventory` lists what is live).
 - Take a dump and the attachments directory (see the [operations guide](operations-guide.md)) before you let anyone in.

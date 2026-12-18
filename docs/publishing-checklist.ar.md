@@ -85,5 +85,8 @@ composer lint                       # pint --test، من غير تغييرات
 
 - `APP_DEBUG=false` و`APP_ENV=production` و`SESSION_SECURE_COOKIE=true` ورا HTTPS.
 - `DEMO_ACCOUNTS=true` **بس** مع `DEMO_ACCOUNTS_PASSWORD` بكلمة تقبل نشرها.
+- جدول إعادة بناء البيانات كل ليلة عشان أي حاجة الزائر بيعملها ترجع: سطر cron الساعة 04:00
+  `php artisan migrate:fresh --seed --force` (ومعاه `php artisan storage:clear` لو مش محتاج أي مرفق)، وخلي
+  `DEMO_ACCOUNTS_PASSWORD` زي ما هو عشان حسابات الديمو تفضل شغالة.
 - مفيش رابط مشاركة مزروع؛ اعمل رابط لكل تذكرة عايز تعرضها، واقفله بعدها (`php artisan share:inventory` بيسرد الشغّال).
 - خد نسخة من القاعدة ومجلد المرفقات قبل ما تفتح لحد.

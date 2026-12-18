@@ -604,5 +604,4 @@ Constraints: users_team_id_foreign team_id -> teams(id) ON DELETE SET NULL
 `php artisan migrate --seed` runs `TeamSeeder`, `UserSeeder`, `SprintSeeder`, `CompanySeeder`, `TaskSeeder`,
 `TicketSeeder` and `NotificationSeeder` (`DatabaseSeeder`), and writes 9 teams, 14 accounts in all five roles, 6
 companies, 7 sprints, 58 tasks, 104 tickets, 2 clusters and the notification bell. The seeders are idempotent, they
-fake the notification events and the queue, and they mint no share link. `DemoGuestSeeder` is deliberately not part of
-the run: it refuses, because the read-only visitor was built on the customer role that no longer exists.
+fake the notification events and the queue, and they mint no share link.

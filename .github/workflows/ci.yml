@@ -49,7 +49,6 @@ jobs:
       DB_USERNAME: root
       DB_PASSWORD: ''
       DEMO_ACCOUNTS: 'false'
-      DEMO_GUEST_ENABLED: 'false'
       LOG_CHANNEL: 'null'
       LOG_DOMAIN_LEVEL: emergency
       MAIL_MAILER: array

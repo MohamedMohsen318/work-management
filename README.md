@@ -133,8 +133,11 @@ and never again.
 
 Demo accounts are on `workmangment.test`, one per role, and they are behind two environment flags that stay `false`
 outside a demo: `DEMO_ACCOUNTS` with `DEMO_ACCOUNTS_PASSWORD` publishes the per-role logins on the sign-in page, and
-`SEED_PASSWORD` sets the private password of the other accounts (without it the seeder generates random ones). The
-read-only visitor card is off by decision and has no flag that turns it back on.
+`SEED_PASSWORD` sets the private password of the other accounts (without it the seeder generates random ones).
+
+A published account is the only way into the demo. There is no separate read-only visitor and no sign-up: the visitor
+signs in as a role and sees what that role sees. On a public demo the database is rebuilt nightly
+(`docs/publishing-checklist.md`, step 10), so nothing a visitor changes survives the night.
 
 ## Tests
 

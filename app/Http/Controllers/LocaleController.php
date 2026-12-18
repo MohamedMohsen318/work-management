@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Support\DemoGuest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -16,12 +15,7 @@ class LocaleController extends Controller
 
         $request->session()->put('locale', $locale);
 
-        // the shared visitor account keeps its language in the session only
-        $user = $request->user();
-
-        if ($user !== null && ! DemoGuest::is($user)) {
-            $user->update(['locale' => $locale]);
-        }
+        $request->user()?->update(['locale' => $locale]);
 
         return back();
     }

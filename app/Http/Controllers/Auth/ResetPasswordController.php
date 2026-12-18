@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Models\User;
-use App\Support\DemoGuest;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,10 +23,6 @@ class ResetPasswordController extends Controller
 
     public function store(ResetPasswordRequest $request): RedirectResponse
     {
-        if (DemoGuest::isEmail($request->input('email'))) {
-            return back()->withInput($request->only('email'))->withErrors(['email' => __('demo_guest.cannot_reset')]);
-        }
-
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function (User $user, string $password): void {

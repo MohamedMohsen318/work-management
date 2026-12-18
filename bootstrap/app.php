@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Exceptions\BusinessRuleException;
-use App\Http\Middleware\EnsureNotGuest;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\LogRequestContext;
@@ -40,7 +39,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             SetLocale::class,
             EnsureUserIsActive::class,
-            EnsureNotGuest::class,
             LogRequestContext::class,
         ]);
 

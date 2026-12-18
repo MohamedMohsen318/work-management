@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Infrastructure;
 
-use App\Http\Middleware\EnsureNotGuest;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Contracts\Http\Kernel;
@@ -46,25 +45,14 @@ class ProductionConfigurationTest extends TestCase
 
         $this->assertStringContainsString("(bool) env('DEMO_ACCOUNTS', false)", $config);
 
-        // The visitor card is gone by decision, and its flag is hard false rather than env-read: nothing in the
-        // environment can turn it back on (config/demo.php says why).
-        $this->assertStringContainsString("'guest_enabled' => false", $config);
-        $this->assertStringNotContainsString("env('DEMO_GUEST_ENABLED'", $config);
+        // The published accounts are the only way in: no visitor flag exists that could bring a second entry back.
+        $this->assertStringNotContainsString('DEMO_GUEST', $config);
 
         $example = $this->source('.env.example');
 
         $this->assertMatchesRegularExpression('/^DEMO_ACCOUNTS=false$/m', $example);
         $this->assertMatchesRegularExpression('/^DEMO_ACCOUNTS_PASSWORD=$/m', $example);
-        // the visitor's two lines stay in the example, off and empty, even though nothing reads them any more
-        $this->assertMatchesRegularExpression('/^DEMO_GUEST_ENABLED=false$/m', $example);
-        $this->assertMatchesRegularExpression('/^DEMO_GUEST_PASSWORD=$/m', $example);
-    }
-
-    public function test_no_password_is_written_in_the_visitor_account_code(): void
-    {
-        $this->assertStringContainsString("'password' => env('DEMO_GUEST_PASSWORD')", $this->source('config/demo_guest.php'));
-        $this->assertDoesNotMatchRegularExpression("/'password'\\s*=>\\s*'[^']+'/", $this->source('config/demo_guest.php'));
-        $this->assertDoesNotMatchRegularExpression("/'password'\\s*=>\\s*'[^']+'/", $this->source('database/seeders/DemoGuestSeeder.php'));
+        $this->assertStringNotContainsString('DEMO_GUEST', $example);
     }
 
     public function test_the_env_example_holds_no_secret_and_documents_the_production_values(): void
@@ -113,7 +101,6 @@ class ProductionConfigurationTest extends TestCase
     {
         $kernel = app(Kernel::class);
 
-        $this->assertContains(EnsureNotGuest::class, $kernel->getMiddlewareGroups()['web']);
         $this->assertContains(EnsureUserIsActive::class, $kernel->getMiddlewareGroups()['web']);
         $this->assertContains(SecurityHeaders::class, $kernel->getGlobalMiddleware());
     }

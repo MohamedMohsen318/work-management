@@ -11,7 +11,7 @@ this file wins, then [database.md](database.md), then [README.md](../README.md).
 
 ```mermaid
 flowchart LR
-    R["routes/web.php + loaders<br/>(named routes)"] --> M["Middleware: SecurityHeaders, SetLocale,<br/>EnsureUserIsActive, EnsureNotGuest,<br/>LogRequestContext, EnsureRole"]
+    R["routes/web.php + loaders<br/>(named routes)"] --> M["Middleware: SecurityHeaders, SetLocale,<br/>EnsureUserIsActive, LogRequestContext,<br/>EnsureRole"]
     M --> B["Route-model binding<br/>Ticket / Task / Sprint :: resolveRouteBinding<br/>(out of scope = 404)"]
     B --> F["FormRequest<br/>authorize() + rules()"]
     F --> C["Controllers<br/>(thin: validate, one service call, a view or a redirect)"]
@@ -29,8 +29,7 @@ flowchart LR
   `routes/components.php` and `routes/client-accounts.php`. A route file that is not loaded from one of these does not
   exist, and answers 404.
 - **Middleware.** `SecurityHeaders` is global. The `web` group appends `SetLocale` (the user's saved language, then the
-  session, then `APP_LOCALE`), `EnsureUserIsActive`, `EnsureNotGuest` and `LogRequestContext`. The `role` alias is
-  `EnsureRole`.
+  session, then `APP_LOCALE`), `EnsureUserIsActive` and `LogRequestContext`. The `role` alias is `EnsureRole`.
 - **Scope before policy.** `Ticket`, `Task` and `Sprint` override `resolveRouteBinding()` through the
   `TicketVisibility`, `TaskVisibility` and `SprintVisibility` traits. A record outside the person's scope does not exist
   for them: the URL answers **404** before a FormRequest or a policy runs. A record they can see but may not change

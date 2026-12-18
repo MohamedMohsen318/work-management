@@ -12,7 +12,6 @@ use App\Models\Team;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Event;
 
 /** Realistic tasks: finished sprints, the active sprint (with blocked / overdue items), the planned sprint and a large backlog. */
 class TaskSeeder extends Seeder
@@ -55,8 +54,6 @@ class TaskSeeder extends Seeder
 
             return;
         }
-
-        Event::fake(); // seeding must not fan out notifications / mails
 
         $admin = User::query()->where('email', 'admin@workmangment.test')->firstOrFail();
         $users = User::query()->pluck('id', 'username');
@@ -120,8 +117,12 @@ class TaskSeeder extends Seeder
 
     private function task(string $title, Team $team, ?Sprint $sprint, TaskStatus $status, Priority $priority, User $creator, Carbon $createdAt): Task
     {
+        // The reference the observer will store on the "created" row, known before the insert: the run rewrites every
+        // reference at the end, and a created row naming the placeholder would be a line the demo page shows.
+        $reference = 'TSK-'.(1000 + (int) Task::query()->max('id') + 1);
+
         $task = new Task([
-            'reference' => 'TMP-'.uniqid(),
+            'reference' => $reference,
             'title' => $title,
             'description' => 'Seeded task: '.$title.'. Replace with real content.',
             'status' => $status,
@@ -134,7 +135,10 @@ class TaskSeeder extends Seeder
         $task->created_at = $createdAt;
         $task->updated_at = $createdAt;
         $task->completed_at = $status === TaskStatus::Completed ? $createdAt->copy()->addDays(5) : null;
-        $task->saveQuietly();
+
+        // Not saveQuietly: the observer writes the "created" activity row and derives blocked_at, so the demo has a
+        // task timeline and a stalled-task page that are real. The timestamps are already set above, so it keeps them.
+        $task->save();
 
         return $task;
     }

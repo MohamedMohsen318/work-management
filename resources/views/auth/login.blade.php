@@ -38,5 +38,4 @@
         </button>
     </form>
     @include('partials.demo-accounts')
-    @include('partials.demo-guest')
 @endsection
