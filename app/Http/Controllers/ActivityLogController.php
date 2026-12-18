@@ -25,7 +25,7 @@ class ActivityLogController extends Controller
         $this->authorize('viewActivityLog', User::class);
 
         $filters = $request->filters();
-        $rows = $query->paginate($filters);
+        $rows = $query->paginate($filters, $request->user());
         $actors = $query->actors($rows->getCollection());
 
         return view('activity.index', [

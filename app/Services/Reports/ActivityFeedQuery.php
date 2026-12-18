@@ -9,6 +9,7 @@ use App\Models\Task;
 use App\Models\Ticket;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -35,8 +36,14 @@ class ActivityFeedQuery
         'user' => ['user_events', 'user_id'],
     ];
 
-    /** @param array<string, mixed> $filters */
-    public function paginate(array $filters): LengthAwarePaginator
+    /**
+     * The stream, limited to the records this viewer may see. The rule is the model's own visibleTo scope, never a copy
+     * of it, so the page cannot drift from the lists: a ticket, a task or a sprint outside the person's scope has no
+     * row here either.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function paginate(array $filters, User $viewer): LengthAwarePaginator
     {
         $union = null;
 
@@ -49,7 +56,14 @@ class ActivityFeedQuery
                 continue;
             }
 
+            $visible = $this->visibleIds($type, $viewer);
+
+            if ($visible === null) {
+                continue;
+            }
+
             $part = DB::table($table)
+                ->whereIn($column, $visible)
                 ->selectRaw('? as subject_type', [$type])
                 ->selectRaw($column.' as subject_id')
                 ->addSelect(['id', 'actor_id', 'action', 'meta', 'created_at'])
@@ -69,6 +83,23 @@ class ActivityFeedQuery
         return DB::query()->fromSub($union, 'feed')
             ->orderByDesc('created_at')->orderByDesc('id')
             ->paginate(self::PER_PAGE)->withQueryString();
+    }
+
+    /**
+     * The ids of the records this viewer may see for one subject type, or null when the type is not theirs to read at
+     * all. Account events are the users screen's business: only a viewer who may list accounts reads them.
+     *
+     * @return Builder<Ticket>|Builder<Task>|Builder<Sprint>|Builder<User>|null
+     */
+    private function visibleIds(string $type, User $viewer): ?Builder
+    {
+        return match ($type) {
+            'ticket' => Ticket::query()->withTrashed()->visibleTo($viewer)->select('tickets.id'),
+            'task' => Task::query()->visibleTo($viewer)->select('tasks.id'),
+            'sprint' => Sprint::query()->withTrashed()->visibleTo($viewer)->select('sprints.id'),
+            'user' => $viewer->can('viewAny', User::class) ? User::withTrashed()->select('users.id') : null,
+            default => null,
+        };
     }
 
     /**

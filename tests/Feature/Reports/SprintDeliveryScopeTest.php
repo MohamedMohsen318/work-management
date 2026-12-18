@@ -37,7 +37,9 @@ class SprintDeliveryScopeTest extends TestCase
         [$team, $sprint, $colleague, $mine] = $this->sprintWithTwoAssignees();
         $other = $this->makeUser(null, $team);
         $other->assignedTasks()->attach($mine->id);
-        $this->signIn('projectManager');
+        // A manager is held to their own team, like every other report reader (only the owner reads every team), so
+        // the manager who keeps the whole delivery table is one of this sprint's team.
+        $this->signIn('projectManager', $team);
 
         $report = $this->get(route('reports.sprints', ['sprint_id' => $sprint->id]))->assertOk()->viewData('report');
 

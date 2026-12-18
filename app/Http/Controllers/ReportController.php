@@ -64,7 +64,7 @@ class ReportController extends Controller
     {
         $f = $this->scopedFilters($request);
 
-        return view('reports.tasks', ['report' => $this->reports->tasks($f)] + $this->common($request, $f));
+        return view('reports.tasks', ['report' => $this->reports->tasks($f, $request->user())] + $this->common($request, $f));
     }
 
     public function sprints(ReportFilterRequest $request): View
@@ -77,7 +77,12 @@ class ReportController extends Controller
             Gate::authorize('viewAchievement', User::withTrashed()->findOrFail($f->assigneeId));
         }
 
-        $data = ['report' => $this->reports->sprints($f)];
+        // A sprint named in the query string is out of scope for this person, or it is not a page that exists.
+        foreach (array_filter([$f->sprintId, $f->compareSprintId]) as $id) {
+            abort_unless(Sprint::withTrashed()->find($id)?->canBeSeenBy($viewer) ?? false, 404);
+        }
+
+        $data = ['report' => $this->reports->sprints($f, $viewer)];
 
         if (! $viewer->isAdmin()) {
             $data['users'] = collect([$viewer]);
@@ -141,7 +146,9 @@ class ReportController extends Controller
             'teams' => $this->lookups->teams()->when($team !== null, fn ($teams) => $teams->where('id', $team)->values()),
             'categories' => TicketCategory::cases(),
             'users' => $this->lookups->users()->when($team !== null, fn ($users) => $users->filter(fn (User $u): bool => (int) $u->team_id === $team || $u->is($viewer))->values()),
-            'sprintOptions' => Sprint::query()->with('team')->when($team !== null, fn ($q) => $q->where('team_id', $team))->orderByDesc('start_date')->limit(30)->get(),
+            // The picker offers exactly the sprints the report serves: a manager's own team's, never every team's, so
+            // choosing a sprint can no longer land on the 404 the report answers for a sprint outside visibleTo.
+            'sprintOptions' => Sprint::visibleTo($viewer)->with('team')->orderByDesc('start_date')->limit(30)->get(),
             'priorities' => Priority::cases(),
             // Phase 7: the cluster dimension needs the clusters to name them in the filter.
             'clusters' => IssueCluster::query()->orderBy('title')->limit(200)->get(['id', 'title', 'scope']),

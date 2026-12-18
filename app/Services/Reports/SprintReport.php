@@ -21,17 +21,17 @@ final class SprintReport
     public function __construct(private readonly ReportClock $clock) {}
 
     /** @return array<string, mixed> `['sprint' => null]` when there is no sprint to report on */
-    public function build(ReportFilters $f): array
+    public function build(ReportFilters $f, ?User $viewer = null): array
     {
-        $sprint = $this->selected($f);
+        $sprint = $this->selected($f, $viewer);
 
         if ($sprint === null) {
             return ['sprint' => null];
         }
 
         $compare = $f->compareSprintId
-            ? Sprint::query()->find($f->compareSprintId)
-            : Sprint::query()->where('team_id', $sprint->team_id)->where('start_date', '<', $sprint->start_date)->orderByDesc('start_date')->first();
+            ? $this->visible($viewer)->find($f->compareSprintId)
+            : $this->visible($viewer)->where('team_id', $sprint->team_id)->where('start_date', '<', $sprint->start_date)->orderByDesc('start_date')->first();
 
         $metrics = $this->metrics($sprint, $f->assigneeId);
         $before = $compare ? $this->metrics($compare, $f->assigneeId) : null;
@@ -57,13 +57,26 @@ final class SprintReport
         ];
     }
 
-    private function selected(ReportFilters $f): ?Sprint
+    /**
+     * The sprints this viewer may report on: the same visibleTo scope the sprints screen uses, so a query string can
+     * never name a sprint of another team.
+     *
+     * @return Builder<Sprint>
+     */
+    private function visible(?User $viewer): Builder
+    {
+        $query = Sprint::query();
+
+        return $viewer === null ? $query : $query->visibleTo($viewer);
+    }
+
+    private function selected(ReportFilters $f, ?User $viewer): ?Sprint
     {
         if ($f->sprintId) {
-            return Sprint::query()->find($f->sprintId);
+            return $this->visible($viewer)->find($f->sprintId);
         }
 
-        return Sprint::query()->when($f->teamId !== null, fn ($q) => $q->where('team_id', $f->teamId))
+        return $this->visible($viewer)->when($f->teamId !== null, fn ($q) => $q->where('team_id', $f->teamId))
             ->orderByRaw("case status when 'active' then 0 when 'completed' then 1 else 2 end")->orderByDesc('start_date')->first();
     }
 

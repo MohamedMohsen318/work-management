@@ -43,15 +43,15 @@ class ReportService
     }
 
     /** @return array<string, mixed> */
-    public function tasks(ReportFilters $f): array
+    public function tasks(ReportFilters $f, ?User $viewer = null): array
     {
-        return $this->tasks->build($f);
+        return $this->tasks->build($f, $viewer);
     }
 
     /** @return array<string, mixed> */
-    public function sprints(ReportFilters $f): array
+    public function sprints(ReportFilters $f, ?User $viewer = null): array
     {
-        return $this->sprints->build($f);
+        return $this->sprints->build($f, $viewer);
     }
 
     /**
