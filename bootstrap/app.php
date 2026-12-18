@@ -24,10 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         then: function (): void {
             Route::middleware('web')->group(function (): void {
-                require base_path('routes/reports-export.php');
-                require base_path('routes/tasks.php');
-                require base_path('routes/tickets.php');
-                require base_path('routes/components.php');
+                require base_path('routes/admin.php');
+                require base_path('routes/tech.php');
+                require base_path('routes/operations.php');
             });
         },
     )
