@@ -6,7 +6,6 @@ namespace Tests\Feature\ComponentsGallery;
 
 use App\Services\Presentation\ComponentsGallery\SectionRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class ComponentsGalleryPageTest extends TestCase
@@ -17,10 +16,6 @@ class ComponentsGalleryPageTest extends TestCase
     {
         parent::setUp();
 
-        if (! Route::has('components.index')) {
-            Route::middleware('web')->group(base_path('routes/components.php'));
-            app('router')->getRoutes()->refreshNameLookups();
-        }
     }
 
     public function test_guests_are_sent_to_login(): void

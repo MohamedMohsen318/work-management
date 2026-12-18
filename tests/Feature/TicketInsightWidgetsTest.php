@@ -12,7 +12,6 @@ use App\Models\User;
 use App\Services\Tech\Tickets\TicketInsightService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class TicketInsightWidgetsTest extends TestCase
@@ -22,11 +21,6 @@ class TicketInsightWidgetsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        if (! Route::has('tickets.workload')) {
-            Route::middleware('web')->group(base_path('routes/tickets.php'));
-            app('router')->getRoutes()->refreshNameLookups();
-        }
 
         $this->travelTo(Carbon::parse('2026-12-11 15:30:00'));
     }

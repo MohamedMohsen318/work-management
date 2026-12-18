@@ -31,9 +31,9 @@ class ComponentsGalleryConventionsTest extends TestCase
     {
         return array_merge(
             glob(resource_path('views/components-gallery/*.blade.php')) ?: [],
-            glob(app_path('Support/ComponentsGallery/*.php')) ?: [],
-            glob(app_path('Support/ComponentsGallery/Sections/*.php')) ?: [],
-            [app_path('Http/Controllers/ComponentsGalleryController.php'), base_path('routes/components.php')],
+            glob(app_path('Services/Presentation/ComponentsGallery/*.php')) ?: [],
+            glob(app_path('Services/Presentation/ComponentsGallery/Sections/*.php')) ?: [],
+            [app_path('Http/Controllers/ComponentsGalleryController.php'), base_path('routes/admin.php')],
         );
     }
 
