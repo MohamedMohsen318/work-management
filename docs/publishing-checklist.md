@@ -1,34 +1,102 @@
 # Publishing checklist
 
-Use this checklist before publishing an update or handing the repository to anyone outside the team. [Arabic copy](publishing-checklist.ar.md).
+From an empty machine to a running demo, in the order that works. Every command is one you can paste; nothing here
+assumes a file that is not in the repository.
 
-## 1. Tests
+## 1. The machine
 
-- [ ] `php vendor/bin/phpunit` ends with **0 failures and 0 errors** on `mohsen_test` (MySQL).
-- [ ] The owner reported 1,664 tests and 10,982 assertions passing on 16 December 2026 before committing the report refactor (`6b1bab8`). GitHub Actions is configured in `.github/workflows/ci.yml`; this result was from a local run.
-- [ ] `RichTextFlowTest` is green, and no view contains `{!! !!}` other than `components/rich-text.blade.php`.
+- PHP 8.2 or newer with `ctype`, `curl`, `dom`, `fileinfo`, `filter`, `gd`, `hash`, `iconv`, `intl`, `json`, `libxml`,
+  `mbstring`, `openssl`, `pcre`, `pdo_mysql`, `session`, `tokenizer`, `xmlreader`, `xmlwriter`, `zip`, `zlib`
+  (`php -m` prints the list).
+- MySQL 8.0.16 or newer (`select version();`). The migrations refuse anything below it.
+- Composer 2, Node.js 18+ with npm.
 
-## 2. Dependencies
+## 2. The code
 
-- [ ] `composer audit --locked` prints *No security vulnerability advisories found*. Repeat after any `composer update` (see `docs/qa/dependency-audit.md` for the last recorded run).
-- [ ] `ext-intl` is available (used by `Attachment::humanSize`); it is not yet declared in `composer.json` (known issue S-13).
+```bash
+git clone <this repository> work-management
+cd work-management
+composer install
+```
 
-## 3. Known issues to decide before publishing
+## 3. The environment
 
-See [status](status.md) for open issues. `2fd4251` fixed the ticket-create cleanup (K-1) and the missing destination sprint lock (K-6).
+```bash
+cp .env.example .env
+php artisan key:generate
+```
 
-## 4. Remove the leftovers (required)
+Then edit `.env`:
 
-The paste-ready list is [repo-cleanup.md](repo-cleanup.md). In short: `backup-category-enum-*/`, `suite*.log`, `STRUCTURE.md` (a style guide for another project), `make-zip.ps1` if unused, any `DELIVERY-*.md`, `apply-*.ps1`, `_bak/`, `_reference/`, `*.zip`, `*.pdf` that were committed, and the internal handoff notes. None of these were found referenced by `composer.json`, `phpunit.xml`, `app/`, `routes/` or `tests/`. Run the suite again after deleting.
+| Key | Set it to |
+|---|---|
+| `APP_URL` | the address you will open (`http://127.0.0.1:8000` locally) |
+| `DB_DATABASE` | `WorkMangment` (the spelling is the project's own) |
+| `DB_USERNAME`, `DB_PASSWORD` | your MySQL account |
+| `MAIL_MAILER` | `log` locally; `smtp` for real mail |
+| `SEED_PASSWORD` | a private password, if you are going to seed (see step 5) |
 
-`.env` and `.phpunit.result.cache` are already in `.gitignore`; confirm with `git ls-files .env` that `.env` was never committed. If it was, treat every secret in it as exposed and rotate it.
+## 4. The databases
 
-## 5. Naming and access
+```sql
+CREATE DATABASE WorkMangment CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE mohsen_test  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
 
-- [ ] The product name is **Mohsen Work Management** (`composer.json` name `mohsen/work-management`, which requires Laravel `^12.74`). Search the whole tree for the previous product name before publishing: there must be no hit.
-- [ ] Registration is closed (decision D-2): `routes/web.php` has no `/register`, and `/register` returns 404. Client accounts are created by an admin at `/admin/clients/create`.
-- [ ] Ticket visibility: `Ticket::visibleTo` and `canBeSeenBy` exist (`TicketVisibility`); tickets, tasks and sprints are scoped; out-of-scope records return 404.
+The second one is the test database: `phpunit.xml` points at it, and the suite wipes it. Never point the tests at the
+application database.
 
-## 6. A clean-machine test
+## 5. Schema and demo data
 
-- [ ] Clone into an empty folder and follow section 13 of the [operations guide](operations-guide.md) exactly, then run the suite. This catches the missing-folder problem (empty `storage/framework/views`).
+```bash
+php artisan migrate
+php artisan db:seed
+```
+
+`migrate` builds the schema; `db:seed` writes the demo dataset described in the [README](../README.md). Both are safe to
+repeat: the migrations are tracked, and every seeder is idempotent.
+
+## 6. Assets
+
+```bash
+npm ci
+npm run build
+```
+
+`public/build/manifest.json` must exist before the first page load, or every page fails with "Vite manifest not found".
+
+## 7. The first account
+
+The seeders create the owner account `admin@workmangment.test` with the password from `SEED_PASSWORD` (a random one if
+that is empty). Sign in and change it from the profile page. There is no registration (`/register` is a 404 by
+decision) and no create-an-owner screen: outside a demo, the owner row is created once with
+`php artisan tinker` and `App\Models\User::create([...])`, or the seeders are used with `SEED_PASSWORD` and every other
+demo account is then deleted from the users page.
+
+## 8. Run it
+
+```bash
+php artisan serve          # http://127.0.0.1:8000
+php artisan queue:work     # a second terminal: mail and notifications
+php artisan schedule:work  # a third: reminders, escalation, housekeeping
+```
+
+## 9. Prove it
+
+```bash
+php artisan migrate:fresh --seed    # green, on the application database
+php vendor/bin/phpunit              # green, on mohsen_test
+composer lint                       # pint --test, no changes
+```
+
+Then open, in this order: the sign-in page, the overview, the ticket list, a ticket (both comment threads and the
+timeline), the clusters, a company, the reports, and a public share page (mint a link from a ticket: the plaintext token
+is shown once).
+
+## 10. Before a public demo
+
+- `APP_DEBUG=false`, `APP_ENV=production`, `SESSION_SECURE_COOKIE=true` behind HTTPS.
+- `DEMO_ACCOUNTS=true` **only** with `DEMO_ACCOUNTS_PASSWORD` set to something you are willing to publish.
+- No seeded share link exists; mint one per demo ticket you want to show, and revoke it afterwards
+  (`php artisan share:inventory` lists what is live).
+- Take a dump and the attachments directory (see the [operations guide](operations-guide.md)) before you let anyone in.

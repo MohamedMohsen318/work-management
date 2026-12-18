@@ -17,7 +17,7 @@ use Tests\Support\QaWorld;
 use Tests\TestCase;
 
 /**
- * Who sees which task (docs/qa/permission-target.md, T-01 / T-02 / T-06), beyond the one-request-per-role matrix:
+ * Who sees which task (the role rules in docs/architecture.md, T-01 / T-02 / T-06), beyond the one-request-per-role matrix:
  * the rule must hold on the QUERY (lists, counters, cards), not only on the detail page.
  * Out of scope = 404, visible but not allowed = 403, clients = no tasks at all.
  */

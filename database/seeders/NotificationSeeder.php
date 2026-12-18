@@ -16,6 +16,13 @@ class NotificationSeeder extends Seeder
 {
     public function run(): void
     {
+        // The bell is seeded once: a second run writes nothing.
+        if (UserNotification::query()->exists()) {
+            $this->command?->info('NotificationSeeder: the demo notifications are already there; nothing was written.');
+
+            return;
+        }
+
         $tickets = Ticket::query()->orderBy('id')->limit(6)->get();
         $tasks = Task::query()->orderBy('id')->limit(4)->get();
 

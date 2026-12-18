@@ -11,10 +11,10 @@ use Tests\Support\QaWorld;
 use Tests\TestCase;
 
 /**
- * Who sees which ticket (docs/qa/permission-target.md, T-01 to T-04), beyond the one-request-per-role matrix:
+ * Who sees which ticket (the role rules in docs/architecture.md, T-01 to T-04), beyond the one-request-per-role matrix:
  * the scope is a query rule (Ticket::visibleTo), the single-ticket check agrees with it, out of scope is 404
  * and visible but not allowed is 403. Counters, tabs, suggestions, files and comments live in other files
- * (see docs/handoff/tickets.md) and are not tested here.
+ * (see docs/architecture.md) and are not tested here.
  */
 class TicketVisibilityTest extends TestCase
 {

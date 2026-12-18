@@ -49,6 +49,13 @@ class TaskSeeder extends Seeder
 
     public function run(): void
     {
+        // The first task this seeder writes is its own marker: a second run writes nothing.
+        if (Task::query()->where('title', 'Implement user SSO (OIDC)')->exists()) {
+            $this->command?->info('TaskSeeder: the demo tasks are already there; nothing was written.');
+
+            return;
+        }
+
         Event::fake(); // seeding must not fan out notifications / mails
 
         $admin = User::query()->where('email', 'admin@workmangment.test')->firstOrFail();

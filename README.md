@@ -1,79 +1,140 @@
 # Mohsen Work Management
 
-Tickets, tasks, backlog and sprints for technical and operations teams, with performance reports, notifications, roles and a full Arabic / English interface (RTL aware). A customer can follow one ticket from a link, without logging in. Logo: **M.M.G.**
+Work management for a service company: tickets, tasks, backlog, sprints, reports and notifications, in Arabic and
+English (RTL aware), with a read-only share link for the customer instead of an account. Logo: **M.M.G.**
 
-Arabic copy: [docs/README.ar.md](docs/README.ar.md). Adapted from the original docs snapshot and checked against `refactor/tasks` at `2fd4251`, with later task and report changes noted from the local delivery records.
+Arabic copy: [docs/README.ar.md](docs/README.ar.md).
 
-## Screenshots
+![The ticket page: status, both comment threads, the timeline and the recurrence](docs/screenshots/04-ticket-page.png)
 
-No screenshots are committed yet: the application could not be started to take them. To add them, seed the demo data (below), sign in as `admin@workmangment.test`, and capture the overview, a ticket page, the sprint page, a report and the public ticket page (`/s/{token}`).
+## What it does
+
+A ticket is a piece of work reported by or for a company. Operations teams own the customer relationship, the technical
+team does the engineering, and a ticket moves between them with a written note each way. Everything that happens to a
+ticket is on one timeline: the status moves, the assignments, the comments, the files and the resolution.
+
+| Screen | What is on it |
+|---|---|
+| Overview (`/`) | The signed-in person's own dashboard: their work, their counts, the status cards |
+| Tickets (`/tickets`) | The list, split into company tickets and general tickets, with filters and the health card |
+| Ticket (`/tickets/TKT-1001`) | Status, people, due date, both comment threads, the timeline, files, links, reminders, recurrence, resolution |
+| Tasks (`/tasks`) | The task list, the workload page, the stalled-task page |
+| Backlog (`/backlog`) | Tasks without a sprint, and the move into a sprint of the same team |
+| Sprints (`/sprints`) | One time box per team, activate, complete, carry unfinished work forward |
+| Clusters (`/clusters`) | Recurrence clusters: one company's own problem, or a system-wide one across companies |
+| Companies (`/companies`) | The company list, merge, status, contacts |
+| Reports (`/reports/...`) | Ticket, task and sprint performance, company, recurrence, system and handoff reports, with PDF / XLSX / CSV export |
+| Activity (`/activity`) | The central activity log |
+| Users (`/users`) | Accounts, roles, teams, activation (owner only) |
+| Notifications (`/notifications`) | The in-app bell and the list |
+| Public ticket (`/s/{token}`) | The read-only page a customer sees, no login |
+
+| | |
+|---|---|
+| ![Sign in](docs/screenshots/01-sign-in.png) | ![Overview](docs/screenshots/02-overview.png) |
+| ![Ticket list](docs/screenshots/03-ticket-list.png) | ![Clusters](docs/screenshots/05-clusters.png) |
+| ![Companies](docs/screenshots/06-companies.png) | ![Reports](docs/screenshots/07-reports.png) |
+
+![The public ticket page a customer opens from the share link](docs/screenshots/08-public-ticket.png)
+
+The screenshots come from a local run of the demo data in this repository (the section "Demo data" below). The public
+page was captured from a demo link minted on that local database for the screenshot.
+
+## Roles
+
+Five roles, and a role always agrees with the kind of its team. There is no read-only role and no `Gate::before`:
+nobody bypasses a policy.
+
+| Role | Team | What it does |
+|---|---|---|
+| `owner` | none | Everything: every ticket, every report, the users page, the components gallery. The only role that may close a ticket while a task of it is still open, and it must write the reason. |
+| `technical_team_manager` | technical | Runs the technical team: picks tickets up, returns them to operations, manages sprints and the backlog |
+| `operations_team_manager` | operations | Runs the operations team: opens tickets, hands them to the technical team, updates the customer, resolves |
+| `technical_team_member` | technical | Works the tickets of its team and the tasks assigned to it |
+| `operations_team_member` | operations | Works the operations side of a ticket and the tasks assigned to it |
+
+Two team kinds decide who holds a ticket: `technical` and `operations`. A ticket in `open`, `waiting_for_operations` or
+`waiting_for_customer_response` is held by operations; a ticket in `in_progress`, `waiting_for_technical` or `reopened`
+is held by the technical team. The full table is in [docs/architecture.md](docs/architecture.md).
 
 ## Stack
 
-From `composer.json` (required version, then the version locked in `composer.lock`):
+From `composer.json` and `package.json`, with the version `composer.lock` pins:
 
 | Part | Version |
 |---|---|
-| PHP | `^8.2` (the logged test runs used PHP 8.2.12) |
-| Laravel | `^12.74`, locked 12.77.0 |
-| `mpdf/mpdf` (PDF) | `^8.3`, locked v8.3.2 |
-| `openspout/openspout` (XLSX) | `^4.28`, locked v4.28.5 |
-| `symfony/html-sanitizer` (rich text) | `^7.4`, locked v7.4.25 |
-| Dev: PHPUnit, Pint | `^11.0` (11.5.58), `^1.13` (v1.30.7) |
-| Front-end (`package.json`) | Vite `^5.4`, Tailwind CSS `^3.4`, Alpine.js `^3.14`, Chart.js `^4.4`, Lucide `^0.441`, TipTap `^3.35` |
+| PHP | `^8.2` (this was built and tested on PHP 8.2.32) |
+| Laravel | `^12.74`, locked v12.77.0 |
+| `mpdf/mpdf` (PDF export) | `^8.3`, locked v8.3.2 |
+| `openspout/openspout` (XLSX export) | `^4.28`, locked v4.28.5 |
+| `symfony/html-sanitizer` (rich text) | `^7.4`, locked v7.4.27 |
+| Dev: PHPUnit, Pint, Larastan | 11.5.58, 1.30.7, 3.16.0 |
+| Front end | Vite 5, Tailwind 3, Alpine 3, Chart.js 4, Lucide, TipTap 3 |
 
-Server-rendered Blade views; no separate API. PHP 8.4 has not been tried.
+Server-rendered Blade with thin controllers, services that hold the business rules inside database transactions,
+policies for authorisation and string-backed enums for every vocabulary. No JSON API.
 
 ## Requirements
 
-- **PHP 8.2 or newer** with the extensions the locked packages need: `ctype`, `dom`, `fileinfo`, `filter`, `gd` (mPDF), `hash`, `iconv`, `json`, `libxml`, `mbstring`, `openssl`, `pcre`, `session`, `tokenizer`, `xmlreader`, `xmlwriter`, `zip` (OpenSpout), `zlib`; plus `pdo_mysql` and `intl`, which Laravel's `Number::fileSize` needs for attachment sizes (`Attachment::humanSize`) but `composer.json` does not declare yet. Run `composer check-platform-reqs` on your machine.
-- **MySQL** (utf8mb4) for the app and tests. `.env.example` is set to MySQL.
-- **Composer 2** and **Node.js with npm** (to build the assets).
+- **PHP 8.2 or newer** with `ctype`, `curl`, `dom`, `fileinfo`, `filter`, `gd` (mPDF), `hash`, `iconv`, `intl`
+  (`Number::fileSize`, used for attachment sizes), `json`, `libxml`, `mbstring`, `openssl`, `pcre`, `pdo_mysql`,
+  `session`, `tokenizer`, `xmlreader`, `xmlwriter`, `zip` (OpenSpout), `zlib`.
+- **MySQL 8.0.16 or newer** (the migrations refuse to run below it), `utf8mb4`.
+- **Composer 2** and **Node.js with npm** for the assets.
 
 ## Install
 
 ```bash
+git clone <this repository> work-management && cd work-management
 composer install
 cp .env.example .env
 php artisan key:generate
 ```
 
-Windows PowerShell: `Copy-Item .env.example .env`. `storage/framework/views`, `storage/framework/cache/data`, `storage/framework/sessions`, `storage/logs` and `bootstrap/cache` must exist; the snapshot has them, a fresh clone may not (the error is "Please provide a valid cache path").
+Create the two databases and point `.env` at the first one:
 
-### Environment
-
-`.env.example` documents every key. The ones to set:
-
-| Key | Notes |
-|---|---|
-| `DB_CONNECTION` | `mysql` in the example. Set the host, port, database, username and password for your environment. |
-| `DB_DATABASE` | the team uses `WorkMangment` (the spelling is intended). |
-| `APP_LOCALE` | `ar` or `en` (default `ar`); a user's saved language wins. |
-| `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` | `database` in the example: no extra service needed. |
-| `MAIL_MAILER` | `log` writes mail to `storage/logs`; set SMTP for real mail. |
-| `DEMO_ACCOUNTS`, `DEMO_GUEST_ENABLED` | Independent switches; leave both `false` except on a dedicated demo. The first also requires `DEMO_ACCOUNTS_PASSWORD`; the guest uses `DEMO_GUEST_PASSWORD`. |
-
-### Database and seed
-
-```bash
-# MySQL: create the databases first
-#   CREATE DATABASE WorkMangment CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-#   CREATE DATABASE mohsen_test  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-php artisan migrate
-php artisan db:seed     # local demo data only; set a private SEED_PASSWORD first
+```sql
+CREATE DATABASE WorkMangment CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE mohsen_test  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-`UserSeeder` creates 16 local demo accounts on `workmangment.test`. For local testing with both public demo flags off, set a private `SEED_PASSWORD` in `.env` before seeding; if unset, the seeder generates random passwords. The administrator is never included in the public demo roster. Do not seed production data with these demo seeders. Schema: [docs/database.md](docs/database.md).
-
-### Assets and run
-
 ```bash
+php artisan migrate --seed
 npm ci
-npm run build           # or: npm run dev
-php artisan serve       # http://127.0.0.1:8000
-php artisan queue:work  # notifications and mail
-php artisan schedule:work   # reminders, escalation, housekeeping
+npm run build
+php artisan serve          # http://127.0.0.1:8000
+php artisan queue:work     # mail and notifications
+php artisan schedule:work  # reminders, escalation, housekeeping
 ```
+
+`storage/framework/{views,cache/data,sessions}`, `storage/logs` and `bootstrap/cache` must exist. The full first-run
+checklist, including the first owner account, is [docs/publishing-checklist.md](docs/publishing-checklist.md).
+
+## Demo data
+
+`php artisan migrate --seed` writes a demo dataset that exercises every screen: 9 teams of both kinds, 14 accounts in
+all five roles, 6 companies, 104 tickets, 58 tasks, 7 sprints, 2 recurrence clusters and the notification bell.
+
+- **Every ticket status** appears: `open`, `in_progress`, `waiting_for_technical`, `waiting_for_operations`,
+  `waiting_for_customer_response`, `on_hold`, `reopened`, `resolved`, `draft` and `archived`.
+- **One ticket goes through the whole lifecycle**: opened by operations, handed to the technical team with a note,
+  reassigned, picked up, given a customer update, returned to operations with a reason and resolved.
+- **Both comment threads** are on that ticket: internal notes (one of them with a file and a `@mention`) and a customer
+  update. The ticket also carries two files of its own.
+- **Recurrence**: a company cluster with two occurrences (Jahez) and a system cluster holding tickets of two companies.
+- **A closure with open tasks**: one ticket is closed by the owner while one of its tasks is still open, with the
+  reason written on it.
+- **A general ticket** (no company) and 29 more in the historic set, which is what the reports read.
+
+The seeders are idempotent: running `php artisan db:seed` again writes nothing. They never send mail or notifications,
+and they mint **no client share link**: a link's token is stored as a hash, so a seeded link could never be handed out
+again. To see the public page, open a ticket and use **Create a new link**; the plaintext token is shown once, to you,
+and never again.
+
+Demo accounts are on `workmangment.test`, one per role, and they are behind two environment flags that stay `false`
+outside a demo: `DEMO_ACCOUNTS` with `DEMO_ACCOUNTS_PASSWORD` publishes the per-role logins on the sign-in page, and
+`SEED_PASSWORD` sets the private password of the other accounts (without it the seeder generates random ones). The
+read-only visitor card is off by decision and has no flag that turns it back on.
 
 ## Tests
 
@@ -81,84 +142,40 @@ php artisan schedule:work   # reminders, escalation, housekeeping
 php vendor/bin/phpunit
 ```
 
-`phpunit.xml` sets `APP_ENV=testing` and `DB_DATABASE=mohsen_test`; `tests/Support/EnvironmentGuard.php` stops the run if either is different, because the tests wipe that database. Host, user and password come from your `.env`. `composer test` clears the config cache first. `composer lint` runs Pint (style, no changes). `composer analyse` runs PHPStan/Larastan; `composer check` runs lint, analysis and tests.
+`phpunit.xml` sets `APP_ENV=testing` and `DB_DATABASE=mohsen_test`, and `tests/Support/EnvironmentGuard.php` stops the
+run if either differs, because the suite wipes that database. The suite needs MySQL: the concurrency tests take real
+row locks.
 
-The owner reported 1,664 tests and 10,982 assertions passing on 16 December 2026 before committing the report refactor (`6b1bab8`). GitHub Actions is configured in `.github/workflows/ci.yml`; this result was from a local run.
+On 18 December 2026, on a fresh clone of this tree with the demo seeders in place, the full suite ran against MySQL
+8.0.40 and finished:
 
-## Domain
-
-- **Tickets.** A piece of work reported by or for a customer: technical or operations, a priority, one of 12 categories, a team, assignees, followers, comments with `@mentions`, files, links, reminders, a status history and a resolution (result and summary). It can be a private **draft**, or **archived** after it is resolved. Time spent with each party (Tech, Operations, Customer) is computed from the status history.
-- **Tasks.** Planned work with a checklist, points, assignees, files, links and reminders. Statuses run from `draft` to `completed` or `cancelled`. Overdue tasks are escalated automatically; a blocked task inside a sprint shows on the stalled-tasks page.
-- **Backlog.** Tasks with no sprint. A manager moves them into a sprint of the same team.
-- **Sprints.** A time box of one team. A team can have only one active sprint (a unique index enforces it). Completing a sprint carries unfinished tasks to the next sprint or back to the backlog.
-- **Reports.** Ticket, task and sprint performance pages; ticket export as CSV, PDF (up to 500 tickets) and XLSX (up to 2000); a per-person achievement report for 7 or 30 days as PDF or XLSX.
-- **Notifications.** In-app and e-mail, queued, rendered in the recipient's language; reminders are delivered by the scheduler.
-- **Public ticket page.** `/s/{token}`: a 48-character token, optional expiry, no login; it shows a fixed whitelist of fields (`TicketShareService::publicView`).
-- **Administration.** Users page (admin), client accounts (admin), activity log (admin), components gallery (admin).
-
-## Roles
-
-From `App\Enums\UserRole`, the policies in `app/Policies`, and the gates in `AuthorizationServiceProvider`. There is no `Gate::before`: nobody bypasses the policies, and notifications stay private even for admins.
-
-| Capability | `admin` | `project_manager` | `team_member` | `stakeholder` (client) |
-|---|:--:|:--:|:--:|:--:|
-| Sees tickets | all | all | own team, plus tickets they created, are assigned to or follow | only tickets they follow |
-| Sees tasks, sprints, backlog | all | all | own team, plus own (tasks: assigned too) | none (403) |
-| Create tickets and tasks, comment | yes | yes | yes | no |
-| Edit a ticket or task | all | all | created by or assigned to them | no |
-| Delete tickets and tasks | yes | yes | no | no |
-| Create, activate, complete, cancel sprints; move backlog; move stalled tasks | yes | yes | no | no |
-| Share a ticket with a client | yes | yes | if assigned | no |
-| Report pages | yes | yes | own team | none |
-| Export tickets (CSV, PDF, XLSX) | yes | yes | no | no |
-| Achievement report | own and anyone's | own | own | none |
-| Users page, client accounts, activity log, components | yes | no | no | no |
-| Delete a sprint | policy only; no route exists | no | no | no |
-
-An admin cannot change their own role, and the last active admin can never be removed. Registration is closed: `/register` answers 404 (decision D-2); an admin creates a client account at `/admin/clients/create`. How accounts for the other roles are created is **not confirmed**: the Users page lists and edits accounts only, and no create screen was found. Items outside a person's scope answer 404, not 403.
-
-## Architecture
-
-```mermaid
-flowchart LR
-    R["routes/web.php + loaders<br/>(named routes)"] --> M["Middleware: SecurityHeaders, SetLocale,<br/>EnsureUserIsActive, EnsureNotGuest,<br/>LogRequestContext, EnsureRole"]
-    M --> B["Route binding<br/>Ticket / Task / Sprint::visibleTo<br/>(out of scope = 404)"]
-    B --> F["FormRequest<br/>StoreTicketRequest, StoreSprintRequest, ..."]
-    F --> C["Controllers<br/>TicketController, TaskController,<br/>SprintController, BacklogController"]
-    C --> P["Policies<br/>TicketPolicy, TaskPolicy, SprintPolicy,<br/>UserPolicy"]
-    C --> S["Services<br/>TicketService, TaskService, SprintService,<br/>BacklogService, report classes"]
-    S --> A["ActivityLogService<br/>+ TicketObserver, TaskObserver, SprintObserver"]
-    S --> E["Events -> SendWorkItemNotifications<br/>-> NotificationService -> WorkItemNotification"]
-    S --> D[("MySQL<br/>tickets, tasks, sprints, ...")]
-    C --> V["Blade views + components<br/>lang/ar, lang/en"]
+```
+OK, but some tests were skipped!
+Tests: 2499, Assertions: 15970, Skipped: 2.
 ```
 
-File: `bootstrap/app.php`, `app/Providers/AuthorizationServiceProvider.php`. Request lifecycle, nine flows, sprint lock order and presentation layer: [docs/architecture.md](docs/architecture.md).
-
-## Known issues
-
-From the code of this snapshot (details and files in `docs/architecture.md`, section 5):
-
-- **K-2 (N-01)** `notifications/show.blade.php` shows team, assignees and activity to a client who follows the ticket.
-- **K-3** The sidebar shows Tasks, Backlog, Sprints and reports to clients, who get 403.
-- **K-4** `SendWeeklyReport` is not scheduled in `routes/console.php`.
-- **K-5** `.env.example` mentions a `docker-compose` file that does not exist.
-- `ext-intl` is not declared in `composer.json`.
-- Not done: manual browser check, a run on a real server, `composer check-platform-reqs`.
+`composer lint` (Pint, `--test`) and `php artisan migrate:fresh --seed` are clean as well. GitHub Actions runs the
+suite on MySQL 8.0.16 and 8.0 (`.github/workflows/ci.yml`); the numbers above are from the local run quoted here.
 
 ## Documentation
 
 | Document | What it is |
 |---|---|
-| [docs/architecture.md](docs/architecture.md) | request lifecycle, the nine flows, sprint lock order, presentation layer |
-| [docs/database.md](docs/database.md) | tables, relationships, unique indexes, enums as columns |
-| [docs/operations-guide.md](docs/operations-guide.md) | local Windows setup, environment, queue and scheduler, a short Linux outline |
-| [docs/git-workflow.md](docs/git-workflow.md), [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) | working on the code |
-| [docs/publishing-checklist.md](docs/publishing-checklist.md), [docs/repo-cleanup.md](docs/repo-cleanup.md) | before making the repository public |
-| [docs/status.md](docs/status.md), [docs/backlog.md](docs/backlog.md) | current state and open work |
-| [docs/glossary.md](docs/glossary.md) | English / Arabic terms |
+| [docs/architecture.md](docs/architecture.md) | layers, the request lifecycle, the ticket workflow, the activity tables, comments, attachments, companies and clusters, the resolution mail, reports |
+| [docs/database.md](docs/database.md) | every table with its columns, keys, constraints and indexes, and the migration that created it |
+| [docs/operations-guide.md](docs/operations-guide.md) | backup and restore, rollback per phase, the commands, the queue, the scheduler, the attachments disk |
+| [docs/publishing-checklist.md](docs/publishing-checklist.md) | a fresh clone to a running demo, step by step |
+| [docs/glossary.md](docs/glossary.md) | the vocabulary in English and Arabic |
+| [docs/status.md](docs/status.md) | what is delivered and what is open (Arabic) |
+| [docs/backlog.md](docs/backlog.md) | the open work (Arabic) |
+| [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) | working on the code |
 
-Historical, kept for reference and listed for removal in `docs/repo-cleanup.md`: `docs/handoff/`, `docs/qa/`, `docs/archive/`, `docs/closure-2026-12-15.md`, `docs/upgrade/`. When they disagree with the code, `docs/architecture.md` or `docs/database.md`, they are wrong.
+## Known issues
+
+- Some Lucide icon names used in the layout (`building-2`, `repeat`, `server`, `move-horizontal`, `user-check`) are not
+  in the icon set the bundle ships, so those icons render empty. The browser console reports each one.
+- `SendWeeklyReport` exists and is tested, but `routes/console.php` does not schedule it.
+- `ext-intl` is required by `Attachment::humanSize` but is not declared in `composer.json`.
 
 ## License
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// read-only visitor account for a public demo (see docs/handoff/basma-auth-infra.md)
+// read-only visitor account for a public demo (removed; see the decisions in docs/status.md)
 return [
     // the account is recognised by this address, whether or not it exists yet: fail closed
     'email' => env('DEMO_GUEST_EMAIL') ?: 'visitor@workmangment.test',

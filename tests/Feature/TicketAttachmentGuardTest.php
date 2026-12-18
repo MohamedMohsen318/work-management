@@ -15,7 +15,7 @@ use Tests\TestCase;
 /**
  * The ticket attachment rule: 10 files and 50 MB in total (existing + new), the same rule as tasks.
  * This tests the guard itself. It does not test the upload routes: AttachmentService::storeMany has to call the guard
- * first, and that hook is a request to the owner of that file (docs/handoff/tickets.md), so UploadLimitsTest keeps its two
+ * first, and that hook is a request to the owner of that file (docs/architecture.md), so UploadLimitsTest keeps its two
  * incomplete ticket tests until it exists.
  */
 class TicketAttachmentGuardTest extends TestCase

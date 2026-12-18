@@ -1,34 +1,89 @@
-# قائمة التحقق قبل النشر
+# قائمة النشر
 
-راجع هذه القائمة قبل مشاركة المشروع خارج الفريق أو نشر تحديث جديد. [النسخة الإنجليزية](publishing-checklist.md).
+من جهاز فاضي لتجربة شغّالة، بالترتيب اللي بيمشي.
 
-## 1. الاختبارات
+## ١. الجهاز
 
-- [ ] `php vendor/bin/phpunit` ينتهي بـ**صفر failures وصفر errors** على `mohsen_test` (MySQL).
-- [ ] سجّل مالك المشروع نجاح 1664 اختبارًا و10982 assertion يوم 16 ديسمبر 2026 قبل تسجيل تعديل التقارير (`6b1bab8`). يوجد إعداد GitHub Actions في `.github/workflows/ci.yml`، لكن هذه النتيجة من تشغيل محلي.
-- [ ] `RichTextFlowTest` أخضر، ولا يوجد view فيه `{!! !!}` غير `components/rich-text.blade.php`.
+- PHP 8.2 أو أحدث مع `ctype`, `curl`, `dom`, `fileinfo`, `filter`, `gd`, `hash`, `iconv`, `intl`, `json`, `libxml`,
+  `mbstring`, `openssl`, `pcre`, `pdo_mysql`, `session`, `tokenizer`, `xmlreader`, `xmlwriter`, `zip`, `zlib`
+  (`php -m` بيطبع القائمة).
+- MySQL 8.0.16 أو أحدث (`select version();`). الميجريشن بيرفض أقل من كده.
+- Composer 2، وNode.js 18+ مع npm.
 
-## 2. الاعتماديات
+## ٢. الكود
 
-- [ ] `composer audit --locked` يطبع *No security vulnerability advisories found*. أعد تشغيله بعد أي `composer update` (آخر تشغيل مسجَّل في `docs/qa/dependency-audit.md`).
-- [ ] امتداد `ext-intl` متاح (يستخدمه `Attachment::humanSize`)، وغير مُعلَن بعد في `composer.json` (مشكلة معروفة S-13).
+```bash
+git clone <this repository> work-management
+cd work-management
+composer install
+```
 
-## 3. مشكلات معروفة تُحسم قبل النشر
+## ٣. البيئة
 
-راجع [الحالة](status.md) لمعرفة ما بقي مفتوحًا. أُصلح التقاط الاستثناءات في إنشاء التذكرة (K-1) وقفل السبرنت الوجهة (K-6) في `2fd4251`.
+```bash
+cp .env.example .env
+php artisan key:generate
+```
 
-## 4. إزالة المخلّفات (إلزامي)
+وبعدها عدّل `.env`: `APP_URL` (العنوان اللي هتفتحه)، و`DB_DATABASE=WorkMangment`، و`DB_USERNAME` و`DB_PASSWORD`،
+و`MAIL_MAILER=log` محليًا و`smtp` للبريد الحقيقي، و`SEED_PASSWORD` كلمة سر خاصة لو هتزرع بيانات.
 
-القائمة الجاهزة للصق: [repo-cleanup.md](repo-cleanup.md). باختصار: `backup-category-enum-*/` و`suite*.log` و`STRUCTURE.md` (دليل أسلوب لمشروع آخر) و`make-zip.ps1` إن لم يُستخدم، وأي `DELIVERY-*.md` و`apply-*.ps1` و`_bak/` و`_reference/` و`*.zip` و`*.pdf` تم رفعها، وملاحظات التسليم الداخلية. لم يُوجد ما يشير إليها في `composer.json` ولا `phpunit.xml` ولا `app/` ولا `routes/` ولا `tests/`. أعد تشغيل الاختبارات بعد الحذف.
+## ٤. قواعد البيانات
 
-`.env` و`.phpunit.result.cache` موجودان في `.gitignore`؛ تأكد بـ`git ls-files .env` أن `.env` لم يُرفع قط. وإن رُفع فاعتبر كل سرّ فيه مكشوفاً وبدّله.
+```sql
+CREATE DATABASE WorkMangment CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE mohsen_test  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
 
-## 5. الاسم والوصول
+التانية قاعدة الاختبارات: `phpunit.xml` بيشاور عليها، والاختبارات بتمسحها. متوجّهش الاختبارات على قاعدة التطبيق أبدًا.
 
-- [ ] اسم المنتج **Mohsen Work Management** (في `composer.json` الاسم `mohsen/work-management` ويتطلب Laravel `^12.74`). ابحث في الشجرة كلها عن اسم المنتج السابق قبل النشر: يجب ألا توجد أي نتيجة.
-- [ ] التسجيل مغلق (القرار D-2): لا يوجد `/register` في `routes/web.php` ويرجع 404. حسابات العملاء ينشئها الأدمن من `/admin/clients/create`.
-- [ ] نطاق التذاكر: `Ticket::visibleTo` و`canBeSeenBy` موجودان (`TicketVisibility`)؛ التذاكر والمهام والسبرنتات محصورة بنطاق، والسجل خارج النطاق يرجع 404.
+## ٥. الجداول وبيانات الديمو
 
-## 6. اختبار على جهاز نظيف
+```bash
+php artisan migrate
+php artisan db:seed
+```
 
-- [ ] استنسخ في مجلد فارغ واتبع القسم 13 من [دليل التشغيل](operations-guide.ar.md) حرفياً ثم شغّل الاختبارات. هذا يكشف مشكلة المجلد الناقص (`storage/framework/views` الفارغ).
+الاتنين آمنين للتكرار: الميجريشن متسجّل، وكل seeder بيكتب مرة واحدة بس.
+
+## ٦. الأصول
+
+```bash
+npm ci
+npm run build
+```
+
+لازم `public/build/manifest.json` يكون موجود قبل أول فتحة، وإلا كل صفحة بتفشل بـ"Vite manifest not found".
+
+## ٧. أول حساب
+
+الـseeders بيعملوا حساب المالك `admin@workmangment.test` بكلمة السر من `SEED_PASSWORD` (أو كلمة عشوائية لو فاضية).
+سجّل دخول وغيّرها من صفحة البروفايل. مفيش تسجيل (`/register` بيرجّع 404 بقرار)، ومفيش شاشة لإنشاء مالك: على السيرفر
+الحقيقي الصف بيتعمل مرة واحدة بـ`php artisan tinker` و`App\Models\User::create([...])`، أو بزرع البيانات بكلمة سر
+خاصة وبعدها حذف باقي حسابات الديمو من صفحة المستخدمين.
+
+## ٨. التشغيل
+
+```bash
+php artisan serve          # http://127.0.0.1:8000
+php artisan queue:work     # تيرمينال تاني: البريد والإشعارات
+php artisan schedule:work  # تالت: التذكيرات والتصعيد والأعمال اليومية
+```
+
+## ٩. الإثبات
+
+```bash
+php artisan migrate:fresh --seed    # أخضر، على قاعدة التطبيق
+php vendor/bin/phpunit              # أخضر، على mohsen_test
+composer lint                       # pint --test، من غير تغييرات
+```
+
+وبعدها افتح بالترتيب: صفحة الدخول، النظرة العامة، قائمة التذاكر، تذكرة (الخيطين والخط الزمني)، التجمّعات، شركة،
+التقارير، وصفحة مشاركة عامة (اعمل رابط من تذكرة: النص الأصلي للتوكن بيظهر مرة واحدة).
+
+## ١٠. قبل ديمو عام
+
+- `APP_DEBUG=false` و`APP_ENV=production` و`SESSION_SECURE_COOKIE=true` ورا HTTPS.
+- `DEMO_ACCOUNTS=true` **بس** مع `DEMO_ACCOUNTS_PASSWORD` بكلمة تقبل نشرها.
+- مفيش رابط مشاركة مزروع؛ اعمل رابط لكل تذكرة عايز تعرضها، واقفله بعدها (`php artisan share:inventory` بيسرد الشغّال).
+- خد نسخة من القاعدة ومجلد المرفقات قبل ما تفتح لحد.

@@ -12,7 +12,7 @@ use Illuminate\Http\UploadedFile;
  * Attachment limits of a TICKET: at most MAX_FILES files and MAX_TOTAL_BYTES in total (existing + new), which also
  * caps the size of one request. The per-file limit (50 MB) stays in the form requests. Same shape as TaskAttachmentGuard.
  * Meant to be called by AttachmentService::storeMany before anything is written to disk (that one hook is requested in
- * docs/handoff/tickets.md: AttachmentService is not a tickets file), so a refused upload leaves no files behind.
+ * the attachment gate in docs/architecture.md: AttachmentService is not a tickets file), so a refused upload leaves no files behind.
  */
 class TicketAttachmentGuard
 {

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 /**
- * The permission matrix, written down once (docs/qa/permission-target.md).
+ * The permission matrix, written down once (the role rules in docs/architecture.md).
  *
  * Two tables live here:
  *   - MATRIX: for every KIND of action, the answer of each role. A row is role => answer, so a row never depends

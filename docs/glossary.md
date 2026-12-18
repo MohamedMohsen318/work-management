@@ -1,102 +1,89 @@
 # Glossary / المسرد
 
-**Rule:** the Arabic terms below are taken from `lang/ar/ui.php`, `lang/ar/enums.php` and `lang/ar/ticket_list.php`. Those files are the reference. Where the team's earlier agreed term differs from `lang/ar`, `lang/ar` wins and the docs follow it (see "Differences" at the end).
+The vocabulary of the product, in the two languages the interface speaks. The Arabic column follows `lang/ar`; when a
+term in this table and `lang/ar` disagree, `lang/ar` wins and this table is wrong.
 
-## Core terms
+## The five roles (`App\Enums\UserRole`)
 
-| English | العربي | Source in `lang/ar` |
-|---|---|---|
-| Overview | نظرة عامة | `ui.nav.overview` |
-| Ticket / Tickets | تذكرة / التذاكر | `ui.common.ticket`, `ui.nav.tickets` |
-| Task / Tasks | مهمة / المهام | `ui.common.task`, `ui.nav.tasks` |
-| Backlog | الـ Backlog | `ui.nav.backlog` (kept in Latin letters) |
-| Sprint / Sprints | السبرنت / السبرنتات | `ui.sprints.sprint`, `ui.nav.sprints` |
-| Assignee / Assignees | المسؤول / المسؤولون | `ui.common.assignee`, `ui.common.assignees` |
-| Status | الحالة | `ui.common.status` |
-| Priority | الأولوية | `ui.common.priority` |
-| Team | الفريق | `ui.common.team` |
-| Category | التصنيف | `ui.common.category` |
-| Customer / company | العميل / الشركة | `ticket_list.customer` |
-| Comments | التعليقات | `ui.tickets.comments` |
-| Attachments | المرفقات | `ui.tickets.attachments` |
-| Links | الروابط | `ui.tickets.links` |
-| Checklist | قائمة المهام | `ui.tasks.checklist` |
-| Activity log | سجل النشاط | `ui.common.activity` |
-| Notifications | الإشعارات | `ui.nav.notifications` |
-| Points | النقاط | `task_planning.workload.points` |
-| Overloaded | حمل زائد | `task_planning.workload.overloaded` |
-| Unassigned | بلا مسؤول | `task_planning.workload.unassigned` |
-| Task workload | توزيع المهام | `task_planning.workload.title` |
-| Ticket workload | توزيع التذاكر | `ticket_insights.workload.title` |
-| Task health | صحة المهام | `task_planning.health.title` |
-| Ticket health | صحة التذاكر | `ticket_insights.health.title` |
-| Stalled tasks | المهام المتوقفة | `task_area.stalled.title` |
-| Users | المستخدمون | `ui.nav.users` |
-| Ticket performance | أداء التذاكر | `ui.nav.ticket_performance` |
-| Task performance | أداء المهام | `ui.nav.task_performance` |
-| Sprint performance | أداء السبرنتات | `ui.nav.sprint_performance` |
-| Ticket type: technical / operations | فنية / عمليات | `ticket_list.type` |
+| Value | English | العربي | Team kind |
+|---|---|---|---|
+| `owner` | Owner | المالك | none |
+| `technical_team_manager` | Technical team manager | مدير الفريق التقني | technical |
+| `operations_team_manager` | Operations team manager | مدير فريق العمليات | operations |
+| `technical_team_member` | Technical team member | عضو الفريق التقني | technical |
+| `operations_team_member` | Operations team member | عضو فريق العمليات | operations |
 
-## Roles (`lang/ar/enums.php`)
+## The two team kinds (`App\Enums\TeamKind`)
 
 | Value | English | العربي |
 |---|---|---|
-| `admin` | Admin | مدير النظام |
-| `project_manager` | Project manager | مدير مشروع |
-| `team_member` | Team member | عضو فريق |
-| `stakeholder` | Stakeholder (read-only) | جهة معنية (قراءة فقط) |
+| `technical` | Technical | تقني |
+| `operations` | Operations | عمليات |
 
-## Statuses and values (`lang/ar/enums.php`)
+## The ten ticket statuses (`App\Enums\TicketStatus`)
 
-| Group | Value | العربي |
+| Value | English | العربي | Held by |
+|---|---|---|---|
+| `open` | Open | مفتوحة | operations |
+| `waiting_for_technical` | Waiting for the technical team | بانتظار الفريق التقني | technical |
+| `in_progress` | In progress | قيد التنفيذ | technical |
+| `waiting_for_operations` | Waiting for operations | بانتظار العمليات | operations |
+| `waiting_for_customer_response` | Waiting for the customer | بانتظار رد العميل | operations |
+| `on_hold` | On hold | معلّقة | whoever had it |
+| `reopened` | Reopened | أُعيد فتحها | technical |
+| `resolved` | Resolved | تم الحل | whoever had it |
+| `draft` | Draft | مسودة | whoever had it |
+| `archived` | Archived | مؤرشفة | whoever had it |
+
+## The ticket kind (`tickets.kind`, generated)
+
+| Value | English | العربي | Meaning |
+|---|---|---|---|
+| `company` | Company ticket | تذكرة شركة | `company_id` is set |
+| `general` | General ticket | تذكرة عامة | no company |
+
+## The cluster scope (`App\Enums\ClusterScope`)
+
+| Value | English | العربي | Meaning |
+|---|---|---|---|
+| `company` | Company cluster | تجمّع شركة | one company's own recurring problem; must name a company |
+| `system` | System cluster | تجمّع نظام | one problem across companies; names no company |
+
+Cluster status (`App\Enums\ClusterStatus`): `open` مفتوح, `monitoring` تحت المراقبة, `resolved` محلول.
+
+## The actions vocabulary
+
+Every activity row carries an `action` from the enum of its subject:
+
+- `TicketActivityAction`: `created`, `status_changed`, `reopened`, `resolved`, `assigned`, `unassigned`,
+  `priority_changed`, `team_changed`, `company_changed`, `reclassified`, `comment_added`, `attachment_added`,
+  `attachment_removed`, `link_added`, `link_removed`, `reminder_created`, `cluster_linked`, `cluster_unlinked`,
+  `share_created`, `share_revoked`, `customer_notified`, `deleted`, and the closure rows.
+- `TaskActivityAction`: `created`, `status_changed`, `task_completed`, `assigned`, `unassigned`, `priority_changed`,
+  `moved_to_sprint`, `moved_to_backlog`, `carried_over`, `attachment_added`, `comment_added`, `deleted`.
+- `SprintActivityAction`: `created`, `activated`, `completed`, `cancelled`, `updated`.
+- `UserEventAction`: `created`, `role_changed`, `team_changed`, `activated`, `deactivated`, `password_reset`.
+
+The exact case list is the enum itself (`app/Enums/*Action.php`); a value that is not in the enum cannot be stored by
+the application.
+
+## Other terms
+
+| English | العربي | Notes |
 |---|---|---|
-| Ticket status | `open` | مفتوحة |
-| | `in_progress` | قيد التنفيذ |
-| | `waiting_for_operations` | بانتظار العمليات |
-| | `waiting_for_customer_response` | بانتظار رد العميل |
-| | `on_hold` | معلّقة |
-| | `reopened` | أُعيد فتحها |
-| | `resolved` | تم الحل |
-| | `draft` | مسودة |
-| | `archived` | مؤرشفة |
-| Task status | `draft` | مسودة |
-| | `to_do` | للتنفيذ |
-| | `in_progress` | قيد التنفيذ |
-| | `ready_for_review` | جاهزة للمراجعة |
-| | `blocked` | متوقفة |
-| | `completed` | مكتملة |
-| | `cancelled` | ملغاة |
-| Sprint status | `planned` | مخطط |
-| | `active` | نشط |
-| | `completed` | مكتمل |
-| | `cancelled` | ملغى |
-| Priority | `critical` | حرجة |
-| | `high` | عالية |
-| | `medium` | متوسطة |
-| | `low` | منخفضة |
-| Resolution result | `fixed` | تم الإصلاح |
-| | `wont_fix` | لن يتم الإصلاح |
-| | `duplicate` | مكررة |
-| Workflow owner | `tech` | الفريق التقني |
-| | `operations` | العمليات |
-| | `customer` | العميل |
-| Complete-sprint mode | `next_sprint` | نقل إلى السبرنت التالي لنفس الفريق |
-| | `backlog` | إرجاع إلى الـ Backlog |
+| Ticket | تذكرة | the unit of customer work |
+| Task | مهمة | planned work, optionally on a ticket and in a sprint |
+| Backlog | الـ Backlog | tasks with no sprint (kept in Latin letters in the UI) |
+| Sprint | السبرنت | a time box of one team |
+| Assignee | المسؤول | |
+| Follower | المتابع | is notified and sees the ticket |
+| Internal note | ملاحظة داخلية | `CommentVisibility::internal`: staff only, takes files |
+| Customer update | تحديث للعميل | `CommentVisibility::customer`: stored, never emailed, no files |
+| Handoff | تسليم للفريق التقني | operations -> technical, needs a note, blocked by open tasks |
+| Return | إرجاع للعمليات | technical -> operations, needs a reason, blocked by active tasks |
+| Closure reason | سبب الإغلاق | required when the owner closes a ticket with open tasks |
+| Recurrence cluster | تجمّع تكرار | two or more tickets of one problem |
+| Share link | رابط المشاركة | `/s/{token}`, read-only, expiring, revocable |
+| Resolution result | نتيجة الحل | `fixed` تم الإصلاح, `wont_fix` لن يتم الإصلاح, `duplicate` مكررة |
 
-## Differences from the earlier agreed list
-
-| Term | Earlier agreed | `lang/ar` (used) |
-|---|---|---|
-| Backlog | قائمة الانتظار | الـ Backlog |
-| Assignee | المُكلَّف | المسؤول |
-
-Ticket, Task, Sprint, Status and Priority matched `lang/ar` exactly.
-
-## Never translated
-
-Commands, file names and paths, package names, `.env` keys, code, enum values in backticks, and product names (Laravel, PHP, PHPUnit, Composer, MySQL, Vite).
-
-## Notes on the Arabic
-
-- Sprint and Backlog stay as the UI shows them: السبرنت / السبرنتات in Arabic letters, the Backlog in Latin letters with the Arabic article.
-- "Customer" appears in the UI as العميل / الشركة (customer or company) because the field is free text.
+Never translated: commands, file names, paths, package names, `.env` keys, code, enum values and product names.
