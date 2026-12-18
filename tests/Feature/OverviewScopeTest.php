@@ -14,7 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use ReflectionMethod;
 use Tests\TestCase;
 
-/** OverviewService applies Task::visibleTo and Sprint::visibleTo for the viewer (tickets are not scoped yet: Ticket::visibleTo is Amal's). */
+/** OverviewService applies Task::visibleTo and Sprint::visibleTo for the viewer; tickets are scoped earlier, by Ticket::visibleTo. */
 class OverviewScopeTest extends TestCase
 {
     use RefreshDatabase;

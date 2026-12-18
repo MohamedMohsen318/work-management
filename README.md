@@ -175,7 +175,7 @@ suite on MySQL 8.0.16 and 8.0 (`.github/workflows/ci.yml`); the numbers above ar
 | [docs/glossary.md](docs/glossary.md) | the vocabulary in English and Arabic |
 | [docs/status.md](docs/status.md) | what is delivered and what is open (Arabic) |
 | [docs/backlog.md](docs/backlog.md) | the open work (Arabic) |
-| [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) | working on the code |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | working on the code |
 
 ## Known issues
 
