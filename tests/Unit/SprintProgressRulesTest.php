@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
-use App\Services\Activity\ActivityRecorder;
 use App\Enums\TaskStatus;
 use App\Models\Task;
 use App\Models\User;
-use App\Services\Operations\Work\SprintService;
+use App\Services\Activity\ActivityRecorder;
 use App\Services\Activity\Timeline;
+use App\Services\Operations\Work\SprintService;
 use Illuminate\Support\Collection;
 use Tests\TestCase;
 

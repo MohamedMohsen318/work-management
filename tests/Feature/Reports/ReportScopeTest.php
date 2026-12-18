@@ -10,9 +10,9 @@ use App\Models\Sprint;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\Ticket;
+use App\Services\Reports\ReportFilters;
 use App\Services\ReportService;
 use App\Services\SearchService;
-use App\Services\Reports\ReportFilters;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

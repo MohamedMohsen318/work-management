@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\NotificationType;
-use App\Models\Traits\UserNotificationBehavior;
 use App\Models\Relations\UserNotificationRelations;
+use App\Models\Traits\UserNotificationBehavior;
 use App\Models\Traits\UserNotificationScopes;
 use Illuminate\Database\Eloquent\Model;
 
 class UserNotification extends Model
 {
-    use UserNotificationRelations, UserNotificationScopes, UserNotificationBehavior;
+    use UserNotificationBehavior, UserNotificationRelations, UserNotificationScopes;
 
     protected $fillable = [
         'user_id',

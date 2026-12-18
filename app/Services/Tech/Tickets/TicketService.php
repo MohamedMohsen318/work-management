@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Tech\Tickets;
 
-use App\Services\Activity\ActivityRecorder;
 use App\Enums\ResolutionResult;
 use App\Enums\TicketActivityAction;
 use App\Enums\TicketStatus;
@@ -12,7 +11,10 @@ use App\Events\WorkItemPriorityChanged;
 use App\Models\Company;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\Activity\ActivityRecorder;
+use App\Services\AttachmentService;
 use App\Services\Content\RichText;
+use App\Services\LinkService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;

@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Services\Tech\Tickets;
 
-use App\Services\Activity\ActivityRecorder;
 use App\Enums\TicketActivityAction;
 use App\Enums\UserRole;
 use App\Events\UserAssigned;
-use App\Services\Rules\AssigneeTeamMismatchException;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\Activity\ActivityRecorder;
+use App\Services\Rules\AssigneeTeamMismatchException;
 use App\Services\Teams\TeamKinds;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;

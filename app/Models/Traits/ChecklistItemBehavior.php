@@ -16,8 +16,9 @@ trait ChecklistItemBehavior
         $query = $this->resolveRouteBindingQuery($this, $value, $field);
         $user = Auth::user();
         if ($user instanceof User) {
-            $query->whereHas('task', fn($task) => $task->visibleTo($user));
+            $query->whereHas('task', fn ($task) => $task->visibleTo($user));
         }
+
         return $query->first();
     }
 }

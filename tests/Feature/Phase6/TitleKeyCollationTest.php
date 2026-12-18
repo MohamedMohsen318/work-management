@@ -177,7 +177,7 @@ class TitleKeyCollationTest extends TestCase
 
     public function test_no_php_comparison_touches_a_title(): void
     {
-        $source = (string) file_get_contents(app_path('Services/IssueClusterService.php'));
+        $source = (string) file_get_contents(app_path('Services/Tech/Tickets/IssueClusterService.php'));
 
         foreach (['strcasecmp', 'strcoll', 'mb_strtolower', 'strtolower', 'Collator', 'strtoupper', 'mb_strtoupper'] as $forbidden) {
             $this->assertStringNotContainsString($forbidden, $source, 'the merge must not compare titles with '.$forbidden.'()');

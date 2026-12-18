@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Operations\Work;
 
-use App\Http\Controllers\Controller;
 use App\Enums\Priority;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreReminderRequest;
 use App\Http\Requests\StoreTaskRequest;
 use App\Http\Requests\TaskFilterRequest;
@@ -14,10 +14,10 @@ use App\Models\Sprint;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\LookupService;
-use App\Services\ReminderService;
 use App\Services\Operations\Work\TaskLookupService;
 use App\Services\Operations\Work\TaskService;
 use App\Services\Operations\Work\TaskStatsService;
+use App\Services\ReminderService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

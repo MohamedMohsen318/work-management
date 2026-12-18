@@ -30,6 +30,7 @@ trait TicketScopes
     public function scopeOverdue(Builder $query): Builder
     {
         $dateOnly = "time(due_date) = '00:00:00'";
+
         return $query->open()->whereNotNull('due_date')->whereRaw("(({$dateOnly} and due_date < ?) or (not ({$dateOnly}) and due_date < ?))", [now()->startOfDay(), now()]);
     }
 
@@ -56,18 +57,19 @@ trait TicketScopes
      */
     public function scopeFilter(Builder $query, array $filters, ?User $viewer = null): Builder
     {
-        return $query->when($viewer, fn(Builder $q, User $v) => $q->visibleTo($v))->when($filters['q'] ?? null, function (Builder $q, string $term): void {
+        return $query->when($viewer, fn (Builder $q, User $v) => $q->visibleTo($v))->when($filters['q'] ?? null, function (Builder $q, string $term): void {
             $q->where(function (Builder $inner) use ($term): void {
                 $inner->where('reference', 'like', "%{$term}%")->orWhere('title', 'like', "%{$term}%")->orWhere('description', 'like', "%{$term}%");
-                $inner->orWhere('reporter_name', 'like', "%{$term}%")->orWhereHas('company', fn(Builder $company) => $company->matchingName($term));
+                $inner->orWhere('reporter_name', 'like', "%{$term}%")->orWhereHas('company', fn (Builder $company) => $company->matchingName($term));
             });
         })->when($filters['company'] ?? null, function (Builder $q, string $v): void {
             if ($v === self::NO_COMPANY_FILTER) {
                 $q->where('kind', 'general');
+
                 return;
             }
-            $q->whereHas('company', fn(Builder $company) => $company->matchingName($v));
-        })->when($filters['type'] ?? null, fn(Builder $q, string $v) => $q->where('needs_tech', TicketType::from($v)->needsTech()))->when($filters['team_id'] ?? null, fn(Builder $q, $v) => $q->where('team_id', $v))->when($filters['category'] ?? null, fn(Builder $q, $v) => $q->where('category', $v))->when($filters['priority'] ?? null, fn(Builder $q, $v) => $q->where('priority', $v))->when($filters['status'] ?? null, fn(Builder $q, $v) => $q->where('status', $v))->when(($filters['status'] ?? null) === TicketStatus::Draft->value, fn(Builder $q) => $q->draftOf($viewer))->when(blank($filters['status'] ?? null), fn(Builder $q) => $q->whereNotIn('status', [TicketStatus::Draft->value, TicketStatus::Archived->value]))->when($filters['assignee_id'] ?? null, fn(Builder $q, $v) => $q->whereHas('assignees', fn(Builder $a) => $a->where('users.id', $v)));
+            $q->whereHas('company', fn (Builder $company) => $company->matchingName($v));
+        })->when($filters['type'] ?? null, fn (Builder $q, string $v) => $q->where('needs_tech', TicketType::from($v)->needsTech()))->when($filters['team_id'] ?? null, fn (Builder $q, $v) => $q->where('team_id', $v))->when($filters['category'] ?? null, fn (Builder $q, $v) => $q->where('category', $v))->when($filters['priority'] ?? null, fn (Builder $q, $v) => $q->where('priority', $v))->when($filters['status'] ?? null, fn (Builder $q, $v) => $q->where('status', $v))->when(($filters['status'] ?? null) === TicketStatus::Draft->value, fn (Builder $q) => $q->draftOf($viewer))->when(blank($filters['status'] ?? null), fn (Builder $q) => $q->whereNotIn('status', [TicketStatus::Draft->value, TicketStatus::Archived->value]))->when($filters['assignee_id'] ?? null, fn (Builder $q, $v) => $q->whereHas('assignees', fn (Builder $a) => $a->where('users.id', $v)));
     }
 
     /**
@@ -84,10 +86,11 @@ trait TicketScopes
         if ($user->role === UserRole::Owner) {
             return $query;
         }
+
         return $query->where(function (Builder $q) use ($user): void {
-            $q->where('tickets.created_by', $user->getKey())->orWhereHas('assignees', fn(Builder $a) => $a->where('users.id', $user->getKey()))->orWhereHas('followers', fn(Builder $f) => $f->where('users.id', $user->getKey()));
+            $q->where('tickets.created_by', $user->getKey())->orWhereHas('assignees', fn (Builder $a) => $a->where('users.id', $user->getKey()))->orWhereHas('followers', fn (Builder $f) => $f->where('users.id', $user->getKey()));
             if ($user->team_id !== null) {
-                $q->orWhere('tickets.team_id', $user->team_id)->orWhereHas('tasks', fn(Builder $t) => $t->where('tasks.team_id', $user->team_id)->whereIn('tasks.status', TaskStatus::valuesOf(TaskStatus::countsAsOpen())));
+                $q->orWhere('tickets.team_id', $user->team_id)->orWhereHas('tasks', fn (Builder $t) => $t->where('tasks.team_id', $user->team_id)->whereIn('tasks.status', TaskStatus::valuesOf(TaskStatus::countsAsOpen())));
             }
         });
     }

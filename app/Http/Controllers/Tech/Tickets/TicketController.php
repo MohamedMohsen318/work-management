@@ -4,22 +4,25 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Tech\Tickets;
 
-use App\Http\Controllers\Controller;
 use App\Enums\Priority;
 use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreReminderRequest;
 use App\Http\Requests\StoreTicketRequest;
 use App\Http\Requests\TicketFilterRequest;
 use App\Http\Requests\UpdateTicketRequest;
 use App\Models\Ticket;
+use App\Policies\TicketPolicy;
 use App\Services\ReminderService;
 use App\Services\StatsService;
+use App\Services\Tech\Tickets\TicketClosureGuard;
 use App\Services\Tech\Tickets\TicketListService;
 use App\Services\Tech\Tickets\TicketLookupService;
+use App\Services\Tech\Tickets\TicketPermissions;
 use App\Services\Tech\Tickets\TicketService;
 use App\Services\Tech\Tickets\TicketStatusCardsService;
-use App\Services\Tech\Tickets\TicketPermissions;
+use App\Services\Tech\Tickets\TicketTimeService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -85,8 +88,14 @@ class TicketController extends Controller
             : __('ui.flash.ticket_created', ['reference' => $ticket->reference]));
     }
 
-    public function show(Request $request, Ticket $ticket): View
-    {
+    public function show(
+        Request $request,
+        Ticket $ticket,
+        TicketPolicy $policy,
+        TicketLookupService $lookup,
+        TicketTimeService $time,
+        TicketClosureGuard $closure,
+    ): View {
         $this->authorize('view', $ticket);
 
         // Both threads, the deleted lines included, with their author and files: the page reads them, it does not query.
@@ -95,7 +104,7 @@ class TicketController extends Controller
             'customerComments' => fn ($query) => $query->with(['author', 'attachments']),
         ]);
 
-        return view('tickets.show', TicketPermissions::present($ticket, $request->user()));
+        return view('tickets.show', TicketPermissions::present($ticket, $request->user(), $policy, $lookup, $time, $closure));
     }
 
     public function update(UpdateTicketRequest $request, Ticket $ticket): RedirectResponse

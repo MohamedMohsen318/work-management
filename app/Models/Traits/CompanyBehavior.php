@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Models\Traits;
 
 use App\Enums\TicketStatus;
-use App\Models\Ticket;
 
 trait CompanyBehavior
 {

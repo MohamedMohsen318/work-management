@@ -7,8 +7,8 @@ namespace App\Models\Traits;
 use App\Enums\UserRole;
 use App\Models\Task;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+
 /** Who may see a task, and how that rule is applied to a URL and to every list, counter and lookup. */
 trait TaskVisibility
 {
@@ -40,6 +40,7 @@ trait TaskVisibility
         if ($viewer instanceof User) {
             $query->visibleTo($viewer);
         }
+
         return $query->first();
     }
 
@@ -52,6 +53,7 @@ trait TaskVisibility
         if ((int) $this->created_by === (int) $user->getKey()) {
             return true;
         }
+
         return $this->relationLoaded('assignees') ? $this->assignees->contains($user) : $this->assignees()->whereKey($user->getKey())->exists();
     }
 
@@ -70,6 +72,7 @@ trait TaskVisibility
         if ((int) $this->team_id === (int) $user->team_id) {
             return true;
         }
+
         return $this->ticket !== null && (int) $this->ticket->team_id === (int) $user->team_id;
     }
 }

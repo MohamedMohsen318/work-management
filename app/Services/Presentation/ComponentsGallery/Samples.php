@@ -8,10 +8,10 @@ use App\Enums\TicketStatus;
 use App\Enums\UserRole;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Services\Operations\Work\TaskInsightService;
-use App\Services\Tech\Tickets\TicketInsightService;
 use App\Services\Activity\Timeline;
 use App\Services\Activity\TimelineEntry;
+use App\Services\Operations\Work\TaskInsightService;
+use App\Services\Tech\Tickets\TicketInsightService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -177,7 +177,7 @@ final class Samples
             kind: 'activity',
             at: $at,
             icon: Timeline::ICONS[$action] ?? 'pencil',
-            text: app(Timeline::class)->describe($action, $meta, $actor?->name),
+            text: (new Timeline)->describe($action, $meta, $actor?->name),
             actor: $actor?->name,
         );
     }

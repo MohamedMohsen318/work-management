@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Models\Traits\TicketCustomerLegacyBehavior;
 use App\Models\Relations\TicketCustomerLegacyRelations;
+use App\Models\Traits\TicketCustomerLegacyBehavior;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class TicketCustomerLegacy extends Model
 {
-    use TicketCustomerLegacyRelations, TicketCustomerLegacyBehavior;
+    use TicketCustomerLegacyBehavior, TicketCustomerLegacyRelations;
 
     protected $fillable = [
         'ticket_id',

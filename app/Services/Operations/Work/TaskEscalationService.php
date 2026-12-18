@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Operations\Work;
 
-use App\Services\Activity\ActivityRecorder;
 use App\Enums\NotificationType;
 use App\Enums\Priority;
 use App\Enums\TaskActivityAction;
@@ -13,6 +12,8 @@ use App\Enums\UserRole;
 use App\Models\Task;
 use App\Models\User;
 use App\Notifications\WorkItemNotification;
+use App\Services\Activity\ActivityRecorder;
+use App\Services\NotificationService;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;

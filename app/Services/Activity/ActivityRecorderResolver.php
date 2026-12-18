@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Activity;
 
-use App\Services\Activity\ActivityRecorder;
 use App\Models\Sprint;
 use App\Models\Task;
 use App\Models\Ticket;

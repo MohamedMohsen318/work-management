@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Models\Traits;
 
 use App\Enums\ClusterScope;
-use App\Models\Company;
 use Illuminate\Database\Eloquent\Builder;
 
 trait IssueClusterScopes

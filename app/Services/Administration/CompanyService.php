@@ -4,15 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services\Administration;
 
-use App\Services\Activity\ActivityRecorder;
 use App\Enums\CompanyStatus;
 use App\Enums\TicketActivityAction;
 use App\Enums\TicketStatus;
-use App\Services\Rules\CompanyRuleException;
 use App\Models\Company;
 use App\Models\CompanyMerge;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\Activity\ActivityRecorder;
+use App\Services\Rules\CompanyRuleException;
+use App\Services\Tech\Tickets\IssueClusterService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 

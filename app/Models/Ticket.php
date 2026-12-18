@@ -8,8 +8,8 @@ use App\Enums\Priority;
 use App\Enums\ResolutionResult;
 use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
-use App\Models\Traits\TicketBehavior;
 use App\Models\Relations\TicketRelations;
+use App\Models\Traits\TicketBehavior;
 use App\Models\Traits\TicketScopes;
 use App\Models\Traits\TicketVisibility;
 use App\Observers\TicketObserver;
@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Ticket extends Model
 {
     /** @use HasFactory<TicketFactory> */
-    use HasFactory, SoftDeletes, TicketVisibility, TicketRelations, TicketScopes, TicketBehavior;
+    use HasFactory, SoftDeletes, TicketBehavior, TicketRelations, TicketScopes, TicketVisibility;
 
     protected $fillable = [
         'reference',

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Tech\Tickets;
 
-use App\Services\Activity\ActivityRecorder;
 use App\Enums\TicketActivityAction;
 use App\Jobs\SendTicketResolvedMail;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\Activity\ActivityRecorder;
 use Illuminate\Support\Facades\App;
 
 /**

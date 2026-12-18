@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\UserRole;
-use App\Models\Traits\UserBehavior;
 use App\Models\Relations\UserRelations;
+use App\Models\Traits\UserBehavior;
 use App\Models\Traits\UserScopes;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Translation\HasLocalePreference;
@@ -21,7 +21,7 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable implements HasLocalePreference
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, SoftDeletes, UserRelations, UserScopes, UserBehavior;
+    use HasFactory, Notifiable, SoftDeletes, UserBehavior, UserRelations, UserScopes;
 
     protected $fillable = [
         'name',

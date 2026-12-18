@@ -8,11 +8,8 @@ use App\Models\SprintActivity;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\User;
-use App\Services\Activity\Timeline;
-use App\Services\Activity\TimelineEntry;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Collection;
 
 trait SprintRelations
 {

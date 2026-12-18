@@ -12,8 +12,8 @@ use App\Models\Task;
 use App\Models\TaskActivity;
 use App\Models\Team;
 use App\Models\User;
-use App\Services\OverviewService;
 use App\Services\Operations\Work\SprintService;
+use App\Services\OverviewService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

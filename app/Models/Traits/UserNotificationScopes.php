@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Models\Traits;
 
-use App\Models\User;
 use App\Models\UserNotification;
 use Illuminate\Database\Eloquent\Builder;
 

@@ -6,11 +6,11 @@ namespace App\Services\Tech\Tickets;
 
 use App\Enums\TaskStatus;
 use App\Enums\TicketStatus;
-use App\Services\Rules\ClosureReasonRequiredException;
-use App\Services\Rules\TicketHasOpenTasksException;
 use App\Models\Task;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\Rules\ClosureReasonRequiredException;
+use App\Services\Rules\TicketHasOpenTasksException;
 
 /**
  * The closure guard: the open-task check and the reason requirement, in one place.

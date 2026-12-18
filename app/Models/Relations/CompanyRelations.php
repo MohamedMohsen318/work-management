@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Models\Relations;
 
-use App\Models\Company;
 use App\Models\CompanyMerge;
 use App\Models\Ticket;
 use Illuminate\Database\Eloquent\Relations\HasMany;

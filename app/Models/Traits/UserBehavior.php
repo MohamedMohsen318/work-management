@@ -31,6 +31,6 @@ trait UserBehavior
 
     public function getInitialsAttribute(): string
     {
-        return Str::of($this->name)->explode(' ')->filter()->map(fn(string $part): string => Str::upper(Str::substr($part, 0, 1)))->take(2)->implode('');
+        return Str::of($this->name)->explode(' ')->filter()->map(fn (string $part): string => Str::upper(Str::substr($part, 0, 1)))->take(2)->implode('');
     }
 }

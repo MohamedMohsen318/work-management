@@ -7,8 +7,8 @@ namespace App\Models;
 use App\Enums\TicketActivityAction;
 use App\Enums\TicketStatus;
 use App\Enums\WorkflowOwner;
-use App\Models\Traits\TicketActivityBehavior;
 use App\Models\Relations\TicketActivityRelations;
+use App\Models\Traits\TicketActivityBehavior;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class TicketActivity extends Model
 {
-    use TicketActivityRelations, TicketActivityBehavior;
+    use TicketActivityBehavior, TicketActivityRelations;
 
     protected $fillable = [
         'ticket_id',

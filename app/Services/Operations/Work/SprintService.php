@@ -4,22 +4,22 @@ declare(strict_types=1);
 
 namespace App\Services\Operations\Work;
 
-use App\Services\Activity\ActivityRecorder;
 use App\Enums\CompleteSprintMode;
 use App\Enums\SprintActivityAction;
 use App\Enums\SprintStatus;
 use App\Enums\TaskActivityAction;
 use App\Enums\TaskStatus;
 use App\Events\SprintCompleted;
-use App\Services\Rules\ActiveSprintExistsException;
-use App\Services\Rules\SprintStateException;
-use App\Services\Rules\TeamMismatchException;
 use App\Models\Sprint;
 use App\Models\Task;
 use App\Models\User;
-use App\Services\Reports\Percent;
+use App\Services\Activity\ActivityRecorder;
 use App\Services\Activity\Timeline;
 use App\Services\Activity\TimelineEntry;
+use App\Services\Reports\Percent;
+use App\Services\Rules\ActiveSprintExistsException;
+use App\Services\Rules\SprintStateException;
+use App\Services\Rules\TeamMismatchException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;

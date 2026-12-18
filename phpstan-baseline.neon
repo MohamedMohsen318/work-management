@@ -139,40 +139,40 @@ parameters:
 			path: app/Services/Reports/EmployeeWork.php
 
 		-
-			message: '#^Method App\\Services\\SprintService\:\:progress\(\) should return array\{stats\: array\<string, int\>, workload\: Illuminate\\Support\\Collection\<int, array\<string, mixed\>\>\} but returns array\{stats\: array\{total\: int\<0, max\>, completed\: int\<0, max\>, in_progress\: int\<0, max\>, blocked\: int\<0, max\>, overdue\: int\<0, max\>, not_started\: int\<0, max\>, percent\: int, draft\: int\<0, max\>, \.\.\.\}, workload\: Illuminate\\Support\\Collection\<int, array\{user\: App\\Models\\User, assigned\: int, completed\: int, percent\: int\}\>\}\.$#'
+			message: '#^Method App\\Services\\Operations\\Work\\SprintService\:\:progress\(\) should return array\{stats\: array\<string, int\>, workload\: Illuminate\\Support\\Collection\<int, array\<string, mixed\>\>\} but returns array\{stats\: array\{total\: int\<0, max\>, completed\: int\<0, max\>, in_progress\: int\<0, max\>, blocked\: int\<0, max\>, overdue\: int\<0, max\>, not_started\: int\<0, max\>, percent\: int, draft\: int\<0, max\>, \.\.\.\}, workload\: Illuminate\\Support\\Collection\<int, array\{user\: App\\Models\\User, assigned\: int, completed\: int, percent\: int\}\>\}\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Services/SprintService.php
+			path: app/Services/Operations/Work/SprintService.php
 
 		-
-			message: '#^Method App\\Services\\TaskInsightService\:\:workload\(\) should return array\{rows\: Illuminate\\Support\\Collection\<int, array\<string, mixed\>\>, unassigned\: int\} but returns array\{rows\: Illuminate\\Support\\Collection\<int, array\{user_id\: int, name\: string, open\: int, in_progress\: int, blocked\: int, overdue\: int, points\: int, overloaded\: bool\}\>, unassigned\: int\<0, max\>\}\.$#'
+			message: '#^Method App\\Services\\Operations\\Work\\TaskInsightService\:\:workload\(\) should return array\{rows\: Illuminate\\Support\\Collection\<int, array\<string, mixed\>\>, unassigned\: int\} but returns array\{rows\: Illuminate\\Support\\Collection\<int, array\{user_id\: int, name\: string, open\: int, in_progress\: int, blocked\: int, overdue\: int, points\: int, overloaded\: bool\}\>, unassigned\: int\<0, max\>\}\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Services/TaskInsightService.php
+			path: app/Services/Operations/Work/TaskInsightService.php
 
 		-
 			message: '#^Parameter \#1 \$array \(list\<array\{id\?\: int\|string\|null, title\?\: string\|null, is_done\?\: mixed\}\>\) of array_values is already a list, call has no effect\.$#'
 			identifier: arrayValues.list
 			count: 1
-			path: app/Services/TaskService.php
+			path: app/Services/Operations/Work/TaskService.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>completed_at" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
-			path: app/Services/TaskService.php
+			path: app/Services/Operations/Work/TaskService.php
 
 		-
-			message: '#^Method App\\Services\\TicketInsightService\:\:workload\(\) should return array\{rows\: Illuminate\\Support\\Collection\<int, array\<string, mixed\>\>, unassigned\: int\} but returns array\{rows\: Illuminate\\Support\\Collection\<int, array\{user_id\: int, name\: string, open\: int, in_progress\: int, waiting\: int, soon\: int, overdue\: int\}\>, unassigned\: int\<0, max\>\}\.$#'
+			message: '#^Method App\\Services\\Tech\\Tickets\\TicketInsightService\:\:workload\(\) should return array\{rows\: Illuminate\\Support\\Collection\<int, array\<string, mixed\>\>, unassigned\: int\} but returns array\{rows\: Illuminate\\Support\\Collection\<int, array\{user_id\: int, name\: string, open\: int, in_progress\: int, waiting\: int, soon\: int, overdue\: int\}\>, unassigned\: int\<0, max\>\}\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Services/TicketInsightService.php
+			path: app/Services/Tech/Tickets/TicketInsightService.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>created_at" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
-			path: app/Services/TicketTimeService.php
+			path: app/Services/Tech/Tickets/TicketTimeService.php
 
 
 

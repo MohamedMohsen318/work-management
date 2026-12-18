@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\Phase6;
 
 use App\Enums\ClusterScope;
-use App\Services\Rules\ClusterMergeIntegrityException;
 use App\Models\Company;
 use App\Models\IssueCluster;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\Rules\ClusterMergeIntegrityException;
 use App\Services\Tech\Tickets\IssueClusterService;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;

@@ -6,12 +6,12 @@ namespace Tests\Feature\Phase6;
 
 use App\Enums\ClusterScope;
 use App\Enums\TicketStatus;
-use App\Services\Rules\GeneralTicketClusterException;
 use App\Models\Company;
 use App\Models\IssueCluster;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\Rules\GeneralTicketClusterException;
 use App\Services\Tech\Tickets\IssueClusterService;
 use App\Services\Tech\Tickets\TicketService;
 use Illuminate\Foundation\Testing\RefreshDatabase;

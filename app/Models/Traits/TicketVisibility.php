@@ -8,9 +8,9 @@ use App\Enums\TaskStatus;
 use App\Enums\UserRole;
 use App\Models\Ticket;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+
 /** Who may see a ticket, and how that rule is applied to a URL and to every list, counter and lookup. */
 trait TicketVisibility
 {
@@ -25,6 +25,7 @@ trait TicketVisibility
         if ($user instanceof User) {
             $query->visibleTo($user);
         }
+
         return $query->first();
     }
 
@@ -48,8 +49,10 @@ trait TicketVisibility
             if ((int) $this->team_id === (int) $user->team_id) {
                 return true;
             }
+
             return $this->tasks()->where('tasks.team_id', $user->team_id)->whereIn('tasks.status', TaskStatus::valuesOf(TaskStatus::countsAsOpen()))->exists();
         }
+
         return false;
     }
 }

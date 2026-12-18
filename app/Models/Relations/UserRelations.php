@@ -7,7 +7,6 @@ namespace App\Models\Relations;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\Ticket;
-use App\Models\User;
 use App\Models\UserNotification;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;

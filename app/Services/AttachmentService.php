@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Services\Activity\ActivityRecorder;
-use App\Services\Rules\CommentAttachmentRefusedException;
-use App\Services\Rules\FileStorageException;
 use App\Models\Attachment;
 use App\Models\Task;
 use App\Models\TaskComment;
 use App\Models\Ticket;
 use App\Models\TicketComment;
 use App\Models\User;
+use App\Services\Activity\ActivityRecorder;
 use App\Services\Activity\SubjectAction;
+use App\Services\Operations\Work\TaskAttachmentGuard;
+use App\Services\Rules\CommentAttachmentRefusedException;
+use App\Services\Rules\FileStorageException;
+use App\Services\Tech\Tickets\TicketAttachmentGuard;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;

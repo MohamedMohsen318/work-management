@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Phase4;
 
-use App\Services\Activity\ActivityRecorder;
 use App\Enums\SprintActivityAction;
 use App\Enums\TaskActivityAction;
 use App\Enums\TicketActivityAction;
@@ -12,6 +11,7 @@ use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\TicketActivity;
 use App\Models\User;
+use App\Services\Activity\ActivityRecorder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use InvalidArgumentException;
 use Tests\TestCase;
@@ -54,7 +54,7 @@ class TicketActivityRecorderTest extends TestCase
         $ticket = Ticket::factory()->create();
         app(ActivityRecorder::class)->record($ticket, TicketActivityAction::Created, null, []);
 
-        $this->assertNull(TicketActivity::UPDATED_AT);
+        $this->assertNull((new TicketActivity)->getUpdatedAtColumn());
     }
 
     public function test_it_refuses_an_action_its_table_does_not_have(): void

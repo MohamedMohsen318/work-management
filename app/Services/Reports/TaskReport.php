@@ -8,8 +8,6 @@ use App\Enums\Priority;
 use App\Enums\TaskStatus;
 use App\Models\Task;
 use App\Models\User;
-use App\Services\Reports\Percent;
-use App\Services\Reports\ReportFilters;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;

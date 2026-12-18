@@ -4,17 +4,18 @@ declare(strict_types=1);
 
 namespace App\Services\Tech\Tickets;
 
-use App\Services\Activity\ActivityRecorder;
 use App\Enums\CommentVisibility;
 use App\Enums\TicketActivityAction;
 use App\Events\UserMentioned;
-use App\Services\Rules\CommentAttachmentRefusedException;
 use App\Models\Attachment;
 use App\Models\CommentMention;
 use App\Models\Ticket;
 use App\Models\TicketComment;
 use App\Models\User;
+use App\Services\Activity\ActivityRecorder;
+use App\Services\AttachmentService;
 use App\Services\Comments\MentionParser;
+use App\Services\Rules\CommentAttachmentRefusedException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;

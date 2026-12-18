@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Services\Activity\ActivityRecorder;
 use App\Models\Link;
 use App\Models\Task;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\Activity\ActivityRecorder;
 use App\Services\Activity\SubjectAction;
 
 class LinkService

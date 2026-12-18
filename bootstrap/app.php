@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Services\Rules\BusinessRuleException;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\LogRequestContext;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Providers\TrustedProxies;
+use App\Services\Rules\BusinessRuleException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;

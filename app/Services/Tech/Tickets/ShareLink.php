@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Tech\Tickets;
 
 use App\Models\Ticket;
-use App\Services\Tech\Tickets\TicketShareService;
 use Carbon\CarbonInterface;
 
 /**

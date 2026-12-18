@@ -6,11 +6,11 @@ namespace Tests\Feature\Phase6;
 
 use App\Enums\TaskStatus;
 use App\Enums\TicketStatus;
-use App\Services\Rules\TicketHasOpenTasksException;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\Rules\TicketHasOpenTasksException;
 use App\Services\Tech\Tickets\TicketClosureGuard;
 use App\Services\Tech\Tickets\TicketService;
 use Illuminate\Foundation\Testing\RefreshDatabase;

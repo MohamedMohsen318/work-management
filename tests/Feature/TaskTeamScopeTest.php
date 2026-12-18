@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Services\Rules\TaskScopeException;
 use App\Models\Sprint;
 use App\Models\Task;
 use App\Models\Team;
 use App\Services\Operations\Work\TaskLookupService;
 use App\Services\Operations\Work\TaskService;
+use App\Services\Rules\TaskScopeException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

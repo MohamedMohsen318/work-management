@@ -32,6 +32,7 @@ trait TaskBehavior
         $rows = Attachment::query()->where(function ($query): void {
             $query->where('task_id', $this->getKey())->orWhereIn('task_comment_id', TaskComment::query()->where('task_id', $this->getKey())->select('id'));
         })->toBase()->selectRaw('count(*) as files, coalesce(sum(size), 0) as bytes')->first();
+
         return ['count' => (int) ($rows->files ?? 0), 'bytes' => (int) ($rows->bytes ?? 0)];
     }
 

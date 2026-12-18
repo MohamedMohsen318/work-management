@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Tech\Tickets;
 
-use App\Http\Controllers\Controller;
 use App\Enums\ClusterScope;
 use App\Enums\ClusterStatus;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreIssueClusterRequest;
 use App\Http\Requests\UpdateIssueClusterRequest;
 use App\Models\Company;

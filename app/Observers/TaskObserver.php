@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Observers;
 
-use App\Services\Activity\ActivityRecorder;
 use App\Enums\TaskActivityAction;
 use App\Enums\TaskStatus;
 use App\Models\Task;
 use App\Services\Activity\ActivityDiff;
+use App\Services\Activity\ActivityRecorder;
 
 class TaskObserver
 {

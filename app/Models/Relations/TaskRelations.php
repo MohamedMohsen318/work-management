@@ -14,13 +14,10 @@ use App\Models\TaskComment;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Services\Activity\Timeline;
-use App\Services\Activity\TimelineEntry;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
-use Illuminate\Support\Collection;
 
 trait TaskRelations
 {

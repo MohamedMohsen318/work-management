@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-use App\Enums\Concerns\HasOptions;
-
 /**
  * What a recurrence cluster belongs to: one company's own problem, or a system-wide one that holds
  * tickets from several companies at once. A cluster's scope is a separate fact from a ticket's kind: a ticket stays a

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Enums\Concerns;
+namespace App\Enums;
 
 /**
  * Shared helpers for string-backed enums that are translated through lang/{locale}/enums.php.

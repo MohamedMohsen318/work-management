@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Services\Activity\ActivityRecorder;
 use App\Enums\NotificationType;
 use App\Events\ReminderCreated;
 use App\Models\Reminder;
@@ -12,6 +11,7 @@ use App\Models\Task;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Notifications\WorkItemNotification;
+use App\Services\Activity\ActivityRecorder;
 use App\Services\Activity\SubjectAction;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;

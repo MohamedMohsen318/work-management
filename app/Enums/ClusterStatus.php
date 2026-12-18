@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-use App\Enums\Concerns\HasOptions;
-
 /**
  * The three states of a recurrence cluster. Closing a cluster never closes, reopens or blocks a ticket:
  * a resolved cluster that still holds open tickets is a normal state, and the tickets keep their own statuses.

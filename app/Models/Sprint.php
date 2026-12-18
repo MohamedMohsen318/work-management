@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Sprint extends Model
 {
     /** @use HasFactory<SprintFactory> */
-    use HasFactory, SoftDeletes, SprintRelations, SprintScopes, SprintState, SprintVisibility, SprintBehavior;
+    use HasFactory, SoftDeletes, SprintBehavior, SprintRelations, SprintScopes, SprintState, SprintVisibility;
 
     protected $fillable = [
         'name',

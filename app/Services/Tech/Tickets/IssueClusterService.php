@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Services\Tech\Tickets;
 
-use App\Services\Activity\ActivityRecorder;
 use App\Enums\ClusterScope;
 use App\Enums\ClusterStatus;
 use App\Enums\TicketActivityAction;
-use App\Services\Rules\ClusterMergeIntegrityException;
-use App\Services\Rules\CrossCompanyClusterException;
-use App\Services\Rules\GeneralTicketClusterException;
 use App\Models\Company;
 use App\Models\IssueCluster;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\Activity\ActivityRecorder;
+use App\Services\Rules\ClusterMergeIntegrityException;
+use App\Services\Rules\CrossCompanyClusterException;
+use App\Services\Rules\GeneralTicketClusterException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;

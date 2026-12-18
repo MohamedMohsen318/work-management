@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-use App\Enums\Concerns\HasOptions;
-
 /**
  * Who a ticket comment is for. A task comment has no visibility: a task is internal work by definition,
  * and a column that can hold only one value is a lie.

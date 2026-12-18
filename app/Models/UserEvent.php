@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\UserEventAction;
-use App\Models\Traits\UserEventBehavior;
 use App\Models\Relations\UserEventRelations;
+use App\Models\Traits\UserEventBehavior;
 use Illuminate\Database\Eloquent\Model;
 
 /** One audited thing that happened to an account. Never edited, so no updated_at. */
 class UserEvent extends Model
 {
-    use UserEventRelations, UserEventBehavior;
+    use UserEventBehavior, UserEventRelations;
 
     protected $fillable = [
         'user_id',

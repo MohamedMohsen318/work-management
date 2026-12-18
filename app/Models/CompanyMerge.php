@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Models\Traits\CompanyMergeBehavior;
 use App\Models\Relations\CompanyMergeRelations;
+use App\Models\Traits\CompanyMergeBehavior;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class CompanyMerge extends Model
 {
-    use CompanyMergeRelations, CompanyMergeBehavior;
+    use CompanyMergeBehavior, CompanyMergeRelations;
 
     protected $fillable = [
         'from_company_id',

@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Phase6;
 
-use App\Services\Activity\ActivityRecorder;
 use App\Enums\ClusterScope;
 use App\Enums\ClusterStatus;
-use App\Services\Rules\ClusterMergeIntegrityException;
 use App\Models\Company;
 use App\Models\CompanyMerge;
 use App\Models\IssueCluster;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\Activity\ActivityRecorder;
 use App\Services\Administration\CompanyService;
+use App\Services\Rules\ClusterMergeIntegrityException;
 use App\Services\Tech\Tickets\IssueClusterService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

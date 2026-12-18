@@ -17,8 +17,6 @@ use App\Models\TicketActivity;
 use App\Models\TicketComment;
 use App\Models\User;
 use App\Services\Comments\MentionParser;
-use App\Services\Reports\Percent;
-use App\Services\Reports\ReportFilters;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;

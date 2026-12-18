@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Phase4;
 
-use App\Services\Activity\ActivityRecorder;
 use App\Enums\TaskActivityAction;
 use App\Models\Sprint;
 use App\Models\Task;
 use App\Models\TaskActivity;
 use App\Models\User;
+use App\Services\Activity\ActivityRecorder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

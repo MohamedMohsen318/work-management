@@ -22,6 +22,7 @@ trait CompanyScopes
         if ($term === '') {
             return $query;
         }
+
         return $query->where(function (Builder $inner) use ($term): void {
             $inner->matchingName($term)->orWhere('contact_name', 'like', "%{$term}%")->orWhere('contact_email', 'like', "%{$term}%");
         });
@@ -33,11 +34,12 @@ trait CompanyScopes
      */
     public function scopeMatchingName(Builder $query, string $term): Builder
     {
-        if (!ArabicSearch::hasArabic($term)) {
+        if (! ArabicSearch::hasArabic($term)) {
             return $query->where('name', 'like', "%{$term}%");
         }
         $name = ArabicSearch::comparable('companies.name');
         $needle = ArabicSearch::comparable('CONVERT(? USING utf8mb4)');
+
         return $query->whereRaw("{$needle} <> '' AND {$name} COLLATE utf8mb4_unicode_ci LIKE CONCAT('%', {$needle}, '%')", [$term, $term]);
     }
 

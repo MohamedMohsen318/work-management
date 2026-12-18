@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-use App\Enums\Concerns\HasOptions;
-
 /** The three states a company row may hold (the same vocabulary is a CHECK on the table). */
 enum CompanyStatus: string
 {

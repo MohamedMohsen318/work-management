@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Models\Traits;
 
-use App\Services\Rules\InvalidStatusTransitionException;
 use App\Enums\ResolutionResult;
 use App\Enums\TicketStatus;
 use App\Models\Attachment;
@@ -13,6 +12,7 @@ use App\Models\TicketComment;
 use App\Models\User;
 use App\Services\Activity\Timeline;
 use App\Services\Activity\TimelineEntry;
+use App\Services\Rules\InvalidStatusTransitionException;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -25,7 +25,9 @@ trait TicketBehavior
     }
 
     public const PENDING_REFERENCE_PREFIX = '~';
+
     public const NO_COMPANY_FILTER = '__none__';
+
     public function getRouteKeyName(): string
     {
         return 'reference';
@@ -35,7 +37,7 @@ trait TicketBehavior
     public function assignReference(): void
     {
         if (str_starts_with((string) $this->reference, self::PENDING_REFERENCE_PREFIX)) {
-            $this->forceFill(['reference' => 'TKT-' . (1000 + $this->getKey())])->saveQuietly();
+            $this->forceFill(['reference' => 'TKT-'.(1000 + $this->getKey())])->saveQuietly();
         }
     }
 
@@ -48,7 +50,7 @@ trait TicketBehavior
     /** A move of the status machine. $clearResolution wipes the resolution in the same write (re-opening). */
     public function transitionTo(TicketStatus $to, bool $clearResolution = false): void
     {
-        if (!$this->status->canTransitionTo($to)) {
+        if (! $this->status->canTransitionTo($to)) {
             throw new InvalidStatusTransitionException($this->status, $to);
         }
         $attributes = ['status' => $to];
@@ -60,7 +62,7 @@ trait TicketBehavior
 
     public function publish(): void
     {
-        if (!$this->status->isDraft()) {
+        if (! $this->status->isDraft()) {
             throw new InvalidStatusTransitionException($this->status, TicketStatus::Open);
         }
         $this->transitionTo(TicketStatus::Open);
@@ -78,7 +80,7 @@ trait TicketBehavior
 
     public function resolve(ResolutionResult $result, string $summary, User $by): void
     {
-        if (!$this->status->canBeResolved()) {
+        if (! $this->status->canBeResolved()) {
             // a draft is published first, an archived ticket restored first
             throw new InvalidStatusTransitionException($this->status, TicketStatus::Resolved, $this->status === TicketStatus::Resolved ? __('exceptions.already_resolved') : null);
         }
@@ -93,7 +95,7 @@ trait TicketBehavior
 
     public function unarchive(): void
     {
-        if (!$this->status->isArchived()) {
+        if (! $this->status->isArchived()) {
             throw new InvalidStatusTransitionException($this->status, TicketStatus::Open);
         }
         $this->transitionTo(TicketStatus::Open, clearResolution: true);
@@ -121,6 +123,7 @@ trait TicketBehavior
         $rows = Attachment::query()->where(function (Builder $query): void {
             $query->where('ticket_id', $this->getKey())->orWhereIn('ticket_comment_id', TicketComment::query()->where('ticket_id', $this->getKey())->select('id'));
         })->toBase()->selectRaw('count(*) as files, coalesce(sum(size), 0) as bytes')->first();
+
         return ['count' => (int) ($rows->files ?? 0), 'bytes' => (int) ($rows->bytes ?? 0)];
     }
 

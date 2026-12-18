@@ -10,8 +10,8 @@ use App\Enums\TicketActivityAction;
 use App\Enums\UserEventAction;
 use App\Http\Requests\ActivityLogFilterRequest;
 use App\Models\User;
-use App\Services\Reports\ActivityFeedQuery;
 use App\Services\Activity\Timeline;
+use App\Services\Reports\ActivityFeedQuery;
 use Illuminate\View\View;
 
 /**

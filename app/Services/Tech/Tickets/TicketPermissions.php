@@ -10,9 +10,7 @@ use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Policies\TicketPolicy;
-use App\Services\Tech\Tickets\TicketClosureGuard;
-use App\Services\Tech\Tickets\TicketLookupService;
-use App\Services\Tech\Tickets\TicketTimeService;
+use App\Services\Teams\TeamKinds;
 use Illuminate\Auth\Access\Response;
 
 /** Every TicketPolicy answer the ticket page needs, asked once per page through one policy instance. */
@@ -38,9 +36,8 @@ final readonly class TicketPermissions
         public bool $close,
     ) {}
 
-    public static function for(User $user, Ticket $ticket): self
+    public static function for(User $user, Ticket $ticket, TicketPolicy $policy): self
     {
-        $policy = app(TicketPolicy::class);
         $attach = $policy->attach($user, $ticket);
 
         return new self(
@@ -69,22 +66,26 @@ final readonly class TicketPermissions
      *
      * @return array<string, mixed>
      */
-    public static function present(Ticket $ticket, User $viewer): array
-    {
-        $permissions = self::for($viewer, $ticket);
+    public static function present(
+        Ticket $ticket,
+        User $viewer,
+        TicketPolicy $policy,
+        TicketLookupService $lookup,
+        TicketTimeService $time,
+        TicketClosureGuard $closure,
+    ): array {
+        $permissions = self::for($viewer, $ticket, $policy);
         $internal = $permissions->viewInternal;
 
         if ($internal) {
             $ticket->load(['company', 'team', 'creator', 'assignees', 'followers', 'attachments.uploader', 'links', 'comments.author', 'activities.actor']);
         }
 
-        $lookup = app(TicketLookupService::class);
-
         return [
             'ticket' => $ticket,
             'permissions' => $permissions,
             'internal' => $internal,
-            'times' => $internal ? app(TicketTimeService::class)->formatted($ticket) : [],
+            'times' => $internal ? $time->formatted($ticket) : [],
             'transitions' => collect(self::transitionsFor($viewer, $ticket)),
             'users' => $internal ? $lookup->followers($viewer, $ticket) : collect(), // followers and reminders
             'assigneeUsers' => $internal ? $lookup->assignees($viewer, $ticket) : collect(),
@@ -95,7 +96,7 @@ final readonly class TicketPermissions
             'priorities' => Priority::cases(),
             'isFollowing' => $internal && $ticket->followers->contains($viewer),
             // The open tasks the closure guard looks at, so the page can name them and link to each one.
-            'openTasks' => $internal ? app(TicketClosureGuard::class)->openTasks($ticket) : [],
+            'openTasks' => $internal ? $closure->openTasks($ticket) : [],
             'cluster' => $ticket->cluster,
         ];
     }

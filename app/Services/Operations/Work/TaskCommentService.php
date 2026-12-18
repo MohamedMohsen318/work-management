@@ -10,6 +10,7 @@ use App\Models\CommentMention;
 use App\Models\Task;
 use App\Models\TaskComment;
 use App\Models\User;
+use App\Services\AttachmentService;
 use App\Services\Comments\MentionParser;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;

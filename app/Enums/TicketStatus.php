@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-use App\Enums\Concerns\HasOptions;
-
 /**
  * The ten ticket statuses, and the two facts the whole workflow is built on:
  * who holds the clock in a status, and which team kind holds the ticket. Both live here and nowhere else.

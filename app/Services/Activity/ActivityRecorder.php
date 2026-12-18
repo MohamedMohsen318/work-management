@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Activity;
 
 use App\Models\User;
-use App\Services\Activity\ActivityRecorderResolver;
 use BackedEnum;
 use Illuminate\Container\Attributes\Bind;
 use Illuminate\Database\Eloquent\Model;

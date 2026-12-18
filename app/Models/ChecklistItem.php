@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Models\Traits\ChecklistItemBehavior;
 use App\Models\Relations\ChecklistItemRelations;
+use App\Models\Traits\ChecklistItemBehavior;
 use Illuminate\Database\Eloquent\Model;
 
 class ChecklistItem extends Model
 {
-    use ChecklistItemRelations, ChecklistItemBehavior;
+    use ChecklistItemBehavior, ChecklistItemRelations;
 
     protected $fillable = [
         'task_id',

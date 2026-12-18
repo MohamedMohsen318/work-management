@@ -6,8 +6,8 @@ namespace App\Http\Requests;
 
 use App\Enums\Priority;
 use App\Models\Task;
-use App\Services\Operations\Work\TaskTeamGuard;
 use App\Services\Content\RichText;
+use App\Services\Operations\Work\TaskTeamGuard;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;

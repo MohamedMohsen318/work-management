@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Tech\Tickets;
 
-use App\Http\Controllers\Controller;
 use App\Enums\TicketStatus;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\ChangeTicketStatusRequest;
 use App\Models\Ticket;
 use App\Services\Tech\Tickets\TicketService;

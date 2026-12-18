@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models\Relations;
 
-use App\Models\Task;
 use App\Models\TaskComment;
-use App\Models\Ticket;
 use App\Models\TicketComment;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;

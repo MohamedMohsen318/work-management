@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Observers;
 
-use App\Services\Activity\ActivityRecorder;
 use App\Enums\TicketActivityAction;
 use App\Models\Ticket;
 use App\Services\Activity\ActivityDiff;
+use App\Services\Activity\ActivityRecorder;
 use Illuminate\Support\Str;
 
 /**

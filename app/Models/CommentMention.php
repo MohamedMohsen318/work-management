@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Models\Traits\CommentMentionBehavior;
 use App\Models\Relations\CommentMentionRelations;
+use App\Models\Traits\CommentMentionBehavior;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class CommentMention extends Model
 {
-    use CommentMentionRelations, CommentMentionBehavior;
+    use CommentMentionBehavior, CommentMentionRelations;
 
     protected $fillable = [
         'user_id',

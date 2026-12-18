@@ -6,9 +6,9 @@ namespace Tests\Feature\Phase2;
 
 use App\Enums\TeamKind;
 use App\Enums\UserRole;
+use App\Services\Administration\UserService;
 use App\Services\Rules\LastAdminException;
 use App\Services\Rules\TeamKindMismatchException;
-use App\Services\Administration\UserService;
 use App\Services\Teams\TeamKinds;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\Phase2World;

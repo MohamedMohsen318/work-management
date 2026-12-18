@@ -597,7 +597,7 @@ Constraints: users_team_id_foreign team_id -> teams(id) ON DELETE SET NULL
 
 ## 5. Seed data
 
-`php artisan migrate --seed` runs `TeamSeeder`, `UserSeeder`, `SprintSeeder`, `CompanySeeder`, `TaskSeeder`,
+`php artisan migrate --seed` runs `TeamSeeder` (teams and companies), `UserSeeder`, `SprintSeeder`, `TaskSeeder`,
 `TicketSeeder` and `NotificationSeeder` (`DatabaseSeeder`), and writes 9 teams, 14 accounts in all five roles, 6
 companies, 7 sprints, 58 tasks, 104 tickets, 2 clusters and the notification bell. The seeders are idempotent, they
 fake the notification events and the queue, and they mint no share link.

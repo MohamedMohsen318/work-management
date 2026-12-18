@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Policies\TicketPolicy;
 use App\Services\Tech\Tickets\TicketPermissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -97,7 +98,7 @@ class TicketPolicyTest extends TestCase
 
             DB::flushQueryLog();
             DB::enableQueryLog();
-            TicketPermissions::for($user, $ticket);
+            TicketPermissions::for($user, $ticket, app(TicketPolicy::class));
             $count = count(DB::getQueryLog());
             DB::disableQueryLog();
 

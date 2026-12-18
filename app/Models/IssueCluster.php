@@ -6,8 +6,8 @@ namespace App\Models;
 
 use App\Enums\ClusterScope;
 use App\Enums\ClusterStatus;
-use App\Models\Traits\IssueClusterBehavior;
 use App\Models\Relations\IssueClusterRelations;
+use App\Models\Traits\IssueClusterBehavior;
 use App\Models\Traits\IssueClusterScopes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -38,7 +38,7 @@ use Illuminate\Support\Carbon;
  */
 class IssueCluster extends Model
 {
-    use SoftDeletes, IssueClusterRelations, IssueClusterScopes, IssueClusterBehavior;
+    use IssueClusterBehavior, IssueClusterRelations, IssueClusterScopes, SoftDeletes;
 
     protected $fillable = [
         'title',

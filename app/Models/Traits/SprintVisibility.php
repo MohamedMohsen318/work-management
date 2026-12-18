@@ -7,9 +7,9 @@ namespace App\Models\Traits;
 use App\Enums\UserRole;
 use App\Models\Sprint;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+
 /** Who may see a sprint, and how that rule is applied to a URL and to every list, counter and lookup. */
 trait SprintVisibility
 {
@@ -24,6 +24,7 @@ trait SprintVisibility
         if ($user instanceof User) {
             $query->visibleTo($user);
         }
+
         return $query->first();
     }
 
@@ -33,6 +34,7 @@ trait SprintVisibility
         if ($user->role === UserRole::Owner) {
             return true;
         }
+
         return $user->team_id !== null && (int) $this->team_id === (int) $user->team_id || (int) $this->created_by === (int) $user->id;
     }
 }

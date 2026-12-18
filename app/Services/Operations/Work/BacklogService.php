@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Operations\Work;
 
-use App\Services\Activity\ActivityRecorder;
 use App\Enums\Priority;
 use App\Enums\TaskActivityAction;
-use App\Services\Rules\SprintStateException;
 use App\Models\Sprint;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\Activity\ActivityRecorder;
+use App\Services\Rules\SprintStateException;
 use Illuminate\Support\Facades\DB;
 
 class BacklogService

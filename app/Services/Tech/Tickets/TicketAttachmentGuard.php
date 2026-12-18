@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Tech\Tickets;
 
-use App\Services\Rules\TicketAttachmentLimitException;
 use App\Models\Ticket;
+use App\Services\Rules\TicketAttachmentLimitException;
 use Illuminate\Http\UploadedFile;
 
 /**

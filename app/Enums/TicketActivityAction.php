@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-use App\Enums\Concerns\HasOptions;
-
 /** Every audited thing that can happen to a ticket. Stored in ticket_activities.action. */
 enum TicketActivityAction: string
 {

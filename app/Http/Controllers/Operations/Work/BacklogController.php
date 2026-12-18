@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Operations\Work;
 
-use App\Http\Controllers\Controller;
 use App\Enums\UserRole;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\BacklogFilterRequest;
 use App\Http\Requests\MoveBacklogRequest;
 use App\Models\Task;
-use App\Services\Operations\Work\BacklogService;
 use App\Services\LookupService;
+use App\Services\Operations\Work\BacklogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 

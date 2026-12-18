@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Tech\Tickets;
 
 use App\Enums\TicketStatus;
-use App\Services\Rules\InvalidStatusTransitionException;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Services\Tech\Tickets\ShareLink;
+use App\Services\Rules\InvalidStatusTransitionException;
 use Carbon\CarbonInterface;
 
 /** What may leave the building: whether a draft is ready to go live, and the client share link. */

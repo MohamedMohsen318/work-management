@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Traits;
 
 use App\Models\Task;
+
 /** Derived state of one task, so no view or service has to repeat the rule. */
 trait TaskState
 {
@@ -32,6 +33,7 @@ trait TaskState
     public function checklistPercent(): int
     {
         $items = $this->relationLoaded('checklistItems') ? $this->checklistItems : $this->checklistItems()->get();
+
         return $items->isEmpty() ? 0 : (int) round($items->where('is_done', true)->count() / $items->count() * 100);
     }
 }

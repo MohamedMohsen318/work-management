@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-use App\Enums\Concerns\HasOptions;
-
 /** What happens to unfinished tasks when a sprint is completed. */
 enum CompleteSprintMode: string
 {

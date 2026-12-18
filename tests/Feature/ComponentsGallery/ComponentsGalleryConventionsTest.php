@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\ComponentsGallery;
 
 use App\Services\Operations\Work\TaskInsightService;
-use App\Services\Tech\Tickets\TicketInsightService;
 use App\Services\Presentation\ComponentsGallery\Demo;
 use App\Services\Presentation\ComponentsGallery\Gallery;
 use App\Services\Presentation\ComponentsGallery\GalleryContext;
@@ -13,6 +12,7 @@ use App\Services\Presentation\ComponentsGallery\Samples;
 use App\Services\Presentation\ComponentsGallery\Section;
 use App\Services\Presentation\ComponentsGallery\SectionDefinition;
 use App\Services\Presentation\ComponentsGallery\SectionRegistry;
+use App\Services\Tech\Tickets\TicketInsightService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;

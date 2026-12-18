@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-use App\Enums\Concerns\HasOptions;
-
 /**
  * The five roles of the target architecture. The read-only client role is gone with the customer
  * accounts: every role that is left belongs to the owner or to one of the two teams.

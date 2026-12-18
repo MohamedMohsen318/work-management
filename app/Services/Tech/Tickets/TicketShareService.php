@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Tech\Tickets;
 
-use App\Services\Activity\ActivityRecorder;
 use App\Enums\Priority;
 use App\Enums\ResolutionResult;
 use App\Enums\TicketActivityAction;
@@ -12,7 +11,7 @@ use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use App\Models\TicketActivity;
 use App\Models\User;
-use App\Services\Tech\Tickets\ShareLink;
+use App\Services\Activity\ActivityRecorder;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;

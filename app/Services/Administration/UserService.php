@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Services\Administration;
 
-use App\Services\Activity\ActivityRecorder;
 use App\Enums\UserEventAction;
 use App\Enums\UserRole;
-use App\Services\Rules\LastAdminException;
-use App\Services\Rules\TeamKindMismatchException;
 use App\Jobs\SendWelcomeEmail;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\Activity\ActivityRecorder;
+use App\Services\Rules\LastAdminException;
+use App\Services\Rules\TeamKindMismatchException;
 use App\Services\Teams\TeamKinds;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Arr;

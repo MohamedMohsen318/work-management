@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Task extends Model
 {
     /** @use HasFactory<TaskFactory> */
-    use HasFactory, SoftDeletes, TaskRelations, TaskScopes, TaskState, TaskVisibility, TaskBehavior;
+    use HasFactory, SoftDeletes, TaskBehavior, TaskRelations, TaskScopes, TaskState, TaskVisibility;
 
     protected $fillable = [
         'reference',

@@ -8,8 +8,8 @@ use App\Enums\TicketStatus;
 use App\Models\ReportExport;
 use App\Models\Team;
 use App\Models\Ticket;
-use App\Services\ReportService;
 use App\Services\Reports\ReportFilters;
+use App\Services\ReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
