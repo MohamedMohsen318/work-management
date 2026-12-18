@@ -20,15 +20,12 @@ class UpdateTaskRequest extends FormRequest
         $user = $this->user();
         $task = $this->route('task');
 
-        // One read of the assignees for the whole request: the policy below and after() reuse it.
         $task?->loadMissing('assignees');
 
         if (! ($user?->can('update', $task) ?? false)) {
             return false;
         }
 
-        // T-06: moving a task between sprints (or to the backlog) is for admins and project managers only, like the backlog.
-        // Sending the sprint it already has is fine, so the edit form can keep submitting it.
         if ($this->has('sprint_id') && ! $user->can('plan', $task)) {
             $requested = $this->input('sprint_id') ?: null;
 
@@ -37,7 +34,6 @@ class UpdateTaskRequest extends FormRequest
             }
         }
 
-        // Moving a task to another team is for admins and project managers only. Sending the team it already has is fine.
         if ($this->has('team_id') && ! $guard->canManage($user)) {
             return (int) $this->input('team_id') === (int) $task->team_id;
         }
@@ -71,7 +67,7 @@ class UpdateTaskRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if ($this->has('sprint_id')) { // only normalise a field that was sent: leaving it out must not clear the sprint
+        if ($this->has('sprint_id')) {
             $this->merge(['sprint_id' => $this->input('sprint_id') ?: null]);
         }
 

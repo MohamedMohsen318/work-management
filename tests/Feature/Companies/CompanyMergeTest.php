@@ -13,7 +13,6 @@ use App\Models\TicketActivity;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Company merge: the tickets move, the ledger records it, the source name is free again. */
 class CompanyMergeTest extends TestCase
 {
     use RefreshDatabase;
@@ -42,7 +41,6 @@ class CompanyMergeTest extends TestCase
         $this->assertSame(0, $merge->clusters_moved);
         $this->assertNotNull($merge->merged_at);
 
-        // The freed name can be used by a new company in the same breath (active_key turns NULL on the soft delete).
         $this->actingAs($this->makeUser('admin'))
             ->post(route('companies.store'), ['name' => 'Acme Co', 'status' => 'active'])
             ->assertSessionHasNoErrors();

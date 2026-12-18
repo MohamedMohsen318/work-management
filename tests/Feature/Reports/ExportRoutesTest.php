@@ -9,7 +9,6 @@ use App\Models\ReportExport;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\Ticket;
-use App\Models\User;
 use App\Services\Reports\AchievementReportBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -66,7 +65,7 @@ class ExportRoutesTest extends TestCase
         $inside = Ticket::factory()->resolved()->create(['resolved_at' => $edge, 'due_date' => $edge->copy()->addDay()]);
         $before = Ticket::factory()->resolved()->create(['resolved_at' => $edge->copy()->subSecond()]);
         $earlier = Ticket::factory()->resolved()->create(['resolved_at' => $edge->copy()->subDays(3)]);
-        Ticket::factory()->resolved()->create(); // not assigned to the user
+        Ticket::factory()->resolved()->create();
         $late = Task::factory()->status(TaskStatus::Completed)->create([
             'completed_at' => now()->subDay(), 'due_date' => now()->subDays(3)->toDateString(),
         ]);

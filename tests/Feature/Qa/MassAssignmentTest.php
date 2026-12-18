@@ -15,10 +15,6 @@ use Illuminate\Support\Facades\Storage;
 use Tests\Support\QaWorld;
 use Tests\TestCase;
 
-/**
- * Extra fields a client adds to a form (reference, share token, owner, role, status, disk...) must be ignored:
- * only what the form request validates may reach the database.
- */
 class MassAssignmentTest extends TestCase
 {
     use RefreshDatabase;
@@ -152,7 +148,7 @@ class MassAssignmentTest extends TestCase
         $after = $user->fresh();
         $this->assertSame('Renamed Person', $after->name);
         $this->assertEquals($before, $after->only(['role', 'is_active', 'team_id', 'email', 'username']));
-        $this->assertSame(UserRole::OperationsTeamMember, $after->role); // signInIntake signs in an operations member
+        $this->assertSame(UserRole::OperationsTeamMember, $after->role);
     }
 
     public function test_self_registration_is_closed_and_creates_no_account(): void

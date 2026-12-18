@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-// Interface texts (generated from one source so en/ar stay in sync).
-
 return [
     'app' => [
         'tagline' => 'إدارة العمل',

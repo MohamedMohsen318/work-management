@@ -69,7 +69,6 @@ class LocaleAndPagesTest extends TestCase
 
         $this->get('/does-not-exist')->assertNotFound()->assertSeeText('Page not found');
 
-        // intake belongs to the owner and the two operations roles; a technical member is the refused one
         $this->actingAs($this->makeUser(null, attributes: ['locale' => 'ar']))->get(route('tickets.create'))->assertForbidden();
         $this->get('/does-not-exist')->assertNotFound()->assertSeeText('الصفحة غير موجودة');
     }

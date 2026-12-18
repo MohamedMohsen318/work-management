@@ -11,11 +11,6 @@ use App\Models\Relations\TicketActivityRelations;
 use App\Models\Traits\TicketActivityBehavior;
 use Illuminate\Database\Eloquent\Model;
 
-/**
- * One audited thing that happened to a ticket. A row is never edited: there is no
- * updated_at, and the status pair and the workflow owners live in columns so a report can read them without
- * opening the payload.
- */
 class TicketActivity extends Model
 {
     use TicketActivityBehavior, TicketActivityRelations;

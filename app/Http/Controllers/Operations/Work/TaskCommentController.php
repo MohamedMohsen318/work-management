@@ -10,7 +10,6 @@ use App\Models\Task;
 use App\Services\Operations\Work\TaskCommentService;
 use Illuminate\Http\RedirectResponse;
 
-/** Writing a comment on a task. A task has one thread: the work is internal. */
 class TaskCommentController extends Controller
 {
     public function __construct(private readonly TaskCommentService $comments) {}

@@ -22,8 +22,6 @@ class StoreReminderRequest extends FormRequest
     {
         $subject = $this->route('ticket') ?? $this->route('task');
 
-        // QA-01: a reminder must not hand an item to someone who cannot see it. The allowed list is built
-        // from the submitted ids only (no scan of every user) and uses the item's own visibility rule.
         $requested = collect((array) $this->input('user_ids', []))
             ->filter(fn ($id): bool => is_numeric($id))
             ->map(fn ($id): int => (int) $id)

@@ -12,13 +12,6 @@ use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
-/**
- * The system report (phase 7): the general tickets, the ones that belong to no customer.
- *
- * It answers the question a system outage asks: how many general tickets came in over time, which clusters they sit
- * on, and which team they landed in. One outage that hit ten companies is one line of the cluster table with the ten
- * linked tickets, not ten lines.
- */
 final class SystemReport
 {
     /** @return array<string, mixed> */

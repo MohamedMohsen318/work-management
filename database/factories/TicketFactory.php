@@ -25,8 +25,7 @@ class TicketFactory extends Factory
             'reference' => 'TKT-'.fake()->unique()->numberBetween(2000, 999999),
             'title' => ucfirst(fake()->unique()->sentence(6, true)),
             'description' => fake()->paragraph(3),
-            // A ticket made while somebody is signed in belongs to that person's team, which is what the visibility
-            // rule (Ticket::visibleTo) expects from a test that signs in and then looks at "its" tickets.
+
             'team_id' => fn () => auth()->user()?->team_id ?? Team::factory(),
             'category' => fake()->randomElement(TicketCategory::cases()),
             'priority' => fake()->randomElement(Priority::cases()),

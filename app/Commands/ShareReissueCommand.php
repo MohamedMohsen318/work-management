@@ -10,15 +10,6 @@ use App\Models\Ticket;
 use App\Services\Tech\Tickets\TicketShareService;
 use Illuminate\Console\Command;
 
-/**
- * Reissue after M-4 (item 4): one company's open tickets get a brand new link, and a person sends them.
- *
- * It issues and never imports. There is no option, flag or branch that reads a token from a file, a dump or a backup,
- * and no link it writes was ever stored before: every token comes from Str::random inside TicketShareService::share().
- *
- * Nothing is emailed here: sending a customer a link is a message in the owner's name, and the phase does not
- * authorise one. The CSV is the hand-off to the person who sends.
- */
 final class ShareReissueCommand extends Command
 {
     /** @var string */

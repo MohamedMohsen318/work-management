@@ -17,7 +17,6 @@ use App\Services\Activity\ActivityRecorderResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** One interface, four recorders, one row in the right table per subject type. */
 class ActivityRecorderBindingTest extends TestCase
 {
     use RefreshDatabase;
@@ -48,7 +47,7 @@ class ActivityRecorderBindingTest extends TestCase
 
     public function test_no_service_asks_the_container_for_a_recorder_inside_a_method(): void
     {
-        // The four recorders are constructor dependencies; this is the phase 4 twin of NoContainerCallsInServicesTest.
+
         foreach (glob(app_path('Services/Activity').'/*.php') as $file) {
             $source = (string) file_get_contents($file);
 

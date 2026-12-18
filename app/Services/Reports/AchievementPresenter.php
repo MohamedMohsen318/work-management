@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Reports;
 
-/** Turns an AchievementReport into the labelled text the PDF and the Excel file show, in the current locale. */
 final class AchievementPresenter
 {
-    /** The declared columns of the items table, in order; each is also the key of its label in reports.php. */
     public const ITEM_COLUMNS = ['number', 'type', 'item_title', 'priority', 'completed_at', 'timing'];
 
     /** @return list<array{label: string, value: int|string}> */

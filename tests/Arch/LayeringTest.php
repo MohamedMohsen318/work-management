@@ -6,10 +6,6 @@ namespace Tests\Arch;
 
 use App\Http\Controllers\Controller;
 
-/**
- * Rules about the layers (route -> controller -> service -> model -> view, see STRUCTURE.md). The first four hold
- * today. The last two are ASPIRATIONAL: written, correct, and switched off until the phase that fixes them has landed.
- */
 class LayeringTest extends ArchTestCase
 {
     public function test_every_controller_extends_the_base_controller(): void
@@ -76,9 +72,6 @@ class LayeringTest extends ArchTestCase
         $this->assertSame(1, preg_match('/\bDB\s*::/', '@php $n = DB::table("x")->count(); @endphp'));
     }
 
-    // ------------------------------------------------------------------ aspirational (off)
-
-    /** Phase: "controllers go through services" (the service-extraction pass). Fails today in several controllers. */
     public function test_controllers_do_not_build_queries(): void
     {
         $this->skipUnlessAspirational('the service-extraction phase (controllers call services, never ::query() or DB::)');
@@ -94,7 +87,6 @@ class LayeringTest extends ArchTestCase
         $this->assertNoViolations($violations, 'Controllers call a service instead of building a query:');
     }
 
-    /** Phase: "strict_types sweep" (one Pint pass with declare_strict_types). Fails today in many files. */
     public function test_every_file_in_app_declares_strict_types(): void
     {
         $this->skipUnlessAspirational('the strict_types sweep (a Pint pass over app/)');

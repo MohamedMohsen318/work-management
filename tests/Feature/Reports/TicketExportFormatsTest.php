@@ -16,7 +16,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use OpenSpout\Reader\XLSX\Reader;
 use Tests\TestCase;
 
-/** What the PDF and the Excel file actually hold, and that the CSV reads the same rows. */
 class TicketExportFormatsTest extends TestCase
 {
     use RefreshDatabase;
@@ -86,7 +85,7 @@ class TicketExportFormatsTest extends TestCase
         $this->assertSame(array_values((new TicketRows)->labels()), $rows[0]);
         $this->assertSame(count(TicketRows::COLUMNS), count($rows[1]));
         $this->assertSame([$this->ticket->reference, '=1+1', 'Payments', __('company.general')], array_slice($rows[1], 0, 4));
-        // Phase 7 added the kind and the cluster after the company, so the description moved: read its index.
+
         $this->assertSame('Payment failed', $rows[1][array_search('description', TicketRows::COLUMNS, true)]);
     }
 

@@ -8,7 +8,6 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Route middleware: `->middleware('role:admin,project_manager')`. */
 class EnsureRole
 {
     public function handle(Request $request, Closure $next, string ...$roles): Response

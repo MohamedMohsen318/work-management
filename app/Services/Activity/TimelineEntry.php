@@ -6,7 +6,6 @@ namespace App\Services\Activity;
 
 use Carbon\CarbonInterface;
 
-/** One line of a timeline, whichever table it came from (an activity row or a comment). */
 final class TimelineEntry
 {
     public function __construct(

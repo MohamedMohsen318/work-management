@@ -6,18 +6,8 @@ namespace Tests\Support;
 
 use Illuminate\Support\Facades\DB;
 
-/**
- * Content and schema digests for the migration harness.
- *
- * The digest is computed in PHP, never in SQL: md5(group_concat(...)) truncates at group_concat_max_len (1024 bytes by
- * default), so a digest over more than a handful of rows would compare two truncated prefixes and pass. Here the rows
- * are read in chunks of 1000, in a fixed order, and hashed with hash_update() over hash('sha256'), so no SQL string
- * limit exists on the path. The column list is read once per table from information_schema in ordinal order: a column
- * added later changes the digest on purpose.
- */
 final class SchemaDigest
 {
-    /** Rows per query. Big enough to be cheap, small enough to stay out of memory on a real table. */
     private const CHUNK = 1000;
 
     /** @return list<string> the base tables of the connection's database, in name order */
@@ -92,7 +82,6 @@ final class SchemaDigest
         return ['rows' => $rows, 'sha256' => hash_final($hash)];
     }
 
-    /** One hash over every table, column, index and foreign key: the shape of the schema, not its content. */
     public static function schema(string $connection): string
     {
         $database = self::database($connection);

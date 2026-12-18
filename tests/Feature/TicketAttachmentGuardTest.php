@@ -12,12 +12,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
-/**
- * The ticket attachment rule: 10 files and 50 MB in total (existing + new), the same rule as tasks.
- * This tests the guard itself. It does not test the upload routes: AttachmentService::storeMany has to call the guard
- * first, and that hook is a request to the owner of that file (docs/architecture.md), so UploadLimitsTest keeps its two
- * incomplete ticket tests until it exists.
- */
 class TicketAttachmentGuardTest extends TestCase
 {
     use RefreshDatabase;
@@ -31,7 +25,6 @@ class TicketAttachmentGuardTest extends TestCase
         $this->ticket = Ticket::factory()->create();
     }
 
-    /** Pretend the ticket already holds $count files of $bytesEach bytes (rows only, no real files needed). */
     private function seedAttachments(int $count, int $bytesEach): void
     {
         for ($i = 0; $i < $count; $i++) {
@@ -84,7 +77,7 @@ class TicketAttachmentGuardTest extends TestCase
 
         $this->expectException(TicketAttachmentLimitException::class);
 
-        $this->guard()->assertWithin($this->ticket, $this->pdfs(1, 6 * 1024)); // 45 MB + 6 MB
+        $this->guard()->assertWithin($this->ticket, $this->pdfs(1, 6 * 1024));
     }
 
     public function test_exactly_fifty_megabytes_in_total_is_allowed(): void
@@ -100,7 +93,7 @@ class TicketAttachmentGuardTest extends TestCase
     {
         $this->expectException(TicketAttachmentLimitException::class);
 
-        $this->guard()->assertWithin($this->ticket, $this->pdfs(10, 6 * 1024)); // 10 x 6 MB = 60 MB
+        $this->guard()->assertWithin($this->ticket, $this->pdfs(10, 6 * 1024));
     }
 
     public function test_the_messages_exist_in_both_languages(): void

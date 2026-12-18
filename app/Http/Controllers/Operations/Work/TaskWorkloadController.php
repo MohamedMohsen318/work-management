@@ -10,7 +10,6 @@ use App\Services\Operations\Work\TaskInsightService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** Read-only table: how much open work each person carries. */
 class TaskWorkloadController extends Controller
 {
     public function __construct(private readonly TaskInsightService $insights) {}

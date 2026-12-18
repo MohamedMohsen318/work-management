@@ -6,7 +6,6 @@ namespace Tests\Feature\Components;
 
 use PHPUnit\Framework\Attributes\Group;
 
-/** <x-multi-select>: chips picker that posts name[] hidden inputs. */
 class MultiSelectTest extends ComponentTestCase
 {
     private const OPTIONS = [1 => 'Mona', 2 => 'Sara', 3 => 'Omar'];

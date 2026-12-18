@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-// Recurrence clusters: the list, the cluster page, the ticket's own cluster block and the flash messages.
 return [
     'title' => 'Recurrence clusters',
     'index_subtitle' => 'Tickets that describe the same problem, grouped once and counted every time it comes back.',

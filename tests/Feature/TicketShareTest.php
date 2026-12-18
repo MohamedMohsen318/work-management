@@ -28,8 +28,6 @@ class TicketShareTest extends TestCase
         return $link->url();
     }
 
-    // ------------------------------------------------------------ staff side
-
     public function test_an_admin_creates_a_link_and_the_page_shows_it_exactly_once(): void
     {
         $this->signIn('admin');
@@ -45,7 +43,6 @@ class TicketShareTest extends TestCase
         $this->assertNotNull($ticket->share_token_hash);
         $this->assertSame('en', $ticket->share_locale);
 
-        // The link is shown once, on the page the redirect lands on, and only as a flash: the database has its hash.
         $this->get(route('tickets.show', $ticket))->assertOk()
             ->assertSee('data-share-card', false)
             ->assertSee('data-share-once', false)
@@ -59,7 +56,7 @@ class TicketShareTest extends TestCase
 
     public function test_an_assignee_can_share_and_stop_sharing(): void
     {
-        // sharing is the owner's, the operations manager's, or the assigned operations member's
+
         $team = Team::factory()->operations()->create();
         $user = $this->makeUser('operationsMember', $team);
         $ticket = Ticket::factory()->create(['team_id' => $team->id]);
@@ -81,9 +78,8 @@ class TicketShareTest extends TestCase
         $ticket->forceFill(['created_by' => $creator->id])->saveQuietly();
 
         $client = $this->makeUser('outsider');
-        $ticket->followers()->attach($client->id); // a client reaches only the tickets they follow (T-02)
+        $ticket->followers()->attach($client->id);
 
-        // The project manager is no longer in this list: T-03 lets them share (TicketVisibilityTest).
         foreach ([$creator, $client] as $user) {
             $this->actingAs($user);
             $this->post(route('tickets.share', $ticket))->assertForbidden();
@@ -162,8 +158,6 @@ class TicketShareTest extends TestCase
 
         $this->get(route('tickets.show', $link->ticket))->assertOk()->assertSee('data-share-expired', false);
     }
-
-    // ----------------------------------------------------------- public page
 
     public function test_a_guest_sees_the_client_summary_without_signing_in(): void
     {
@@ -327,8 +321,6 @@ class TicketShareTest extends TestCase
 
         $this->get('/s/'.$link->ticket->reference)->assertNotFound();
     }
-
-    // -------------------------------------------------------------- plumbing
 
     public function test_the_content_language_header_follows_the_real_language_of_regular_pages(): void
     {

@@ -11,7 +11,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
-/** Defaults that matter on a live server, read from the files so a developer's own .env cannot change the result. */
 class ProductionConfigurationTest extends TestCase
 {
     use RefreshDatabase;
@@ -20,8 +19,6 @@ class ProductionConfigurationTest extends TestCase
     {
         return (string) file_get_contents(base_path($file));
     }
-
-    // ------------------------------------------------------------ safe defaults
 
     public function test_the_framework_defaults_are_the_production_ones(): void
     {
@@ -45,7 +42,6 @@ class ProductionConfigurationTest extends TestCase
 
         $this->assertStringContainsString("(bool) env('DEMO_ACCOUNTS', false)", $config);
 
-        // The published accounts are the only way in: no visitor flag exists that could bring a second entry back.
         $this->assertStringNotContainsString('DEMO_GUEST', $config);
 
         $example = $this->source('.env.example');
@@ -70,8 +66,6 @@ class ProductionConfigurationTest extends TestCase
         $this->assertStringContainsString('/.env', $this->source('.gitignore'));
     }
 
-    // ------------------------------------------------------------ nothing extra is exposed
-
     public function test_the_built_in_storage_routes_are_not_registered(): void
     {
         $this->assertStringContainsString("'serve' => false", $this->source('config/filesystems.php'));
@@ -94,8 +88,6 @@ class ProductionConfigurationTest extends TestCase
         $this->assertSame('private', config('filesystems.disks.attachments.visibility'));
         $this->assertStringContainsString('storage_path(\'app/attachments\')', $this->source('config/filesystems.php'));
     }
-
-    // ------------------------------------------------------------ the shared files the delivery relies on
 
     public function test_the_new_middleware_is_registered(): void
     {

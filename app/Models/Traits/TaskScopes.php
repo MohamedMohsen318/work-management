@@ -11,7 +11,6 @@ use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 
-/** The queries every task list is built from: the backlog, the open work, the late work and the filter bar. */
 trait TaskScopes
 {
     /**

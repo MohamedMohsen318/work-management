@@ -13,13 +13,6 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
-/**
- * Sends the resolution mail to the company's contact address (phase 7).
- *
- * The job carries plain strings, not the models: it is queued after the commit and runs later, so it must not depend
- * on a row that may have changed in between. One attempt only, like SendWeeklyReport: a retry would mail the customer
- * twice for one resolution.
- */
 class SendTicketResolvedMail implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;

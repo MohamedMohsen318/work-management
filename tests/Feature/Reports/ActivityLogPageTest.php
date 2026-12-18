@@ -16,10 +16,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * The activity page over the four activity tables. A row is identified by its subject type
- * and its id together, because two tables can hold the same id.
- */
 class ActivityLogPageTest extends TestCase
 {
     use RefreshDatabase;
@@ -54,7 +50,6 @@ class ActivityLogPageTest extends TestCase
         $ticket = Ticket::factory()->create();
         $task = Task::factory()->create();
 
-        // The factories write their own rows; the test starts from an empty stream so each filter has one answer.
         TicketActivity::query()->delete();
         TaskActivity::query()->delete();
         UserEvent::query()->delete();
@@ -75,7 +70,7 @@ class ActivityLogPageTest extends TestCase
     {
         $this->signIn('admin');
         $ticket = Ticket::factory()->create();
-        // 00:30 in Cairo is still the previous day in UTC.
+
         $at = CarbonImmutable::parse('2026-03-02 00:30:00', 'Africa/Cairo')->setTimezone(config('app.timezone'));
         $row = $this->ticketRow($ticket, ['created_at' => $at->format('Y-m-d H:i:s')]);
 

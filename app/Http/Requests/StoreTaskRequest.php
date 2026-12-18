@@ -23,12 +23,10 @@ class StoreTaskRequest extends FormRequest
             return false;
         }
 
-        // A member creates tasks for their own team only. A missing / non-numeric team falls through to the normal validation error.
         if (is_numeric($this->input('team_id')) && ! $guard->canUseTeam($user, (int) $this->input('team_id'))) {
             return false;
         }
 
-        // Adding a task to a sprint is for admins and project managers; everybody else creates it in the backlog.
         return ! filled($this->input('sprint_id')) || $user->can('plan', Task::class);
     }
 

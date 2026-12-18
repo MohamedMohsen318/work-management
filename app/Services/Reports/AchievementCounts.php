@@ -6,10 +6,6 @@ namespace App\Services\Reports;
 
 use Carbon\CarbonImmutable;
 
-/**
- * Achievement counts for many employees at once (the users page). The definition is AchievementQuery's, the same as
- * the exported report: tickets resolved + tasks completed inside the period, credited to every current assignee.
- */
 final class AchievementCounts
 {
     public const PERIODS = AchievementPeriod::DAYS;

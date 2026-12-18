@@ -11,23 +11,6 @@ use App\Models\User;
 use App\Services\Activity\ActivityRecorder;
 use Illuminate\Support\Facades\App;
 
-/**
- * Tells the customer that their ticket was resolved: one mail per resolution, to the
- * company's contact address, in the application's language.
- *
- * What it sends is the company name, the ticket reference, the result in one line and the customer-visible summary.
- * Nothing internal goes out: no staff name, no internal comment, no workflow owner, no team, no internal link.
- *
- * Two skips are real answers and are recorded on the ticket's own timeline as a customer_notified row, so the person
- * who resolved the ticket can see what happened to the mail:
- *   - a general ticket has no company, so it has no address: skipped_no_company;
- *   - a company without a usable contact e-mail: skipped_no_address.
- * The person resolving the ticket is told nothing on screen beyond the resolution flash it always showed: the mail is
- * a courtesy to the customer, and a missing address must not turn a finished resolution into an error.
- *
- * The mail is queued through a job, so it is dispatched after the resolution transaction commits (QUEUE_AFTER_COMMIT,
- * the same rule the existing notifications follow) and never from inside it.
- */
 class CustomerNotifier
 {
     public const QUEUED = 'queued';
@@ -85,13 +68,11 @@ class CustomerNotifier
         return ['outcome' => $outcome, 'to' => $to, 'locale' => $locale];
     }
 
-    /** The customer-visible summary, as typed, with its whitespace collapsed and nothing else added. */
     private function summaryOf(Ticket $ticket): string
     {
         return trim((string) preg_replace('/\s+/u', ' ', (string) $ticket->resolution_summary));
     }
 
-    /** A missing, malformed or obviously unusable address is a skip, never a send and never an exception. */
     private function isUsableAddress(?string $address): bool
     {
         $address = trim((string) $address);

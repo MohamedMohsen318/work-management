@@ -9,10 +9,6 @@ use App\Models\Task;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * The current counters and the historical ones must use one rule. scopeOpenAt is that rule: only committed work
- * (TaskStatus::countsAsOpen()) is open, so finished work and drafts are out, exactly as in scopeCountsAsOpen().
- */
 class TaskOpenAtScopeTest extends TestCase
 {
     use RefreshDatabase;
@@ -27,7 +23,6 @@ class TaskOpenAtScopeTest extends TestCase
         Task::factory()->status(TaskStatus::Cancelled)->create(['created_at' => now()->subDays(10)]);
         Task::factory()->status(TaskStatus::ToDo)->create(['created_at' => now()->subDays(2)]);
 
-        // Only the old To Do was open work at $moment: a draft is not committed work.
         $this->assertSame(1, Task::query()->openAt($moment)->count());
     }
 
@@ -37,8 +32,6 @@ class TaskOpenAtScopeTest extends TestCase
 
         Task::factory()->status(TaskStatus::Cancelled)->create(['created_at' => now()->subDays(10)]);
 
-        // Documented trade-off: without a cancellation timestamp the rule cannot tell "cancelled before" from
-        // "cancelled after", so both are excluded and the two counters agree.
         $this->assertSame(0, Task::query()->openAt($moment)->count());
     }
 }

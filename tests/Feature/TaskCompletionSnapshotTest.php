@@ -13,7 +13,6 @@ use App\Services\Operations\Work\TaskService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** The assignees at the moment a task is completed are written to activity_logs, so reports do not credit today's assignees. */
 class TaskCompletionSnapshotTest extends TestCase
 {
     use RefreshDatabase;

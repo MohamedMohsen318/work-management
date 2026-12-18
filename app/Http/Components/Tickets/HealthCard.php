@@ -8,7 +8,6 @@ use App\Services\Tech\Tickets\TicketInsightService;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 
-/** Deadline health card (on time / due soon / overdue / no deadline). Usage: <x-tickets.health-card /> */
 class HealthCard extends Component
 {
     public function __construct(private readonly TicketInsightService $insights) {}

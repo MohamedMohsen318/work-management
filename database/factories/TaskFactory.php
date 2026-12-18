@@ -33,7 +33,6 @@ class TaskFactory extends Factory
         ];
     }
 
-    /** Put the task in a sprint of the same team. */
     public function inSprint(?Sprint $sprint = null): static
     {
         return $this->state(function (array $attributes) use ($sprint): array {

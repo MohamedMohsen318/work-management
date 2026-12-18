@@ -12,10 +12,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
-/**
- * G-1 and G-5: the database holds no working token in plain text, and the hash it holds is compared
- * exactly. A dump, a backup or a screenshot of the table is not a key.
- */
 class ShareTokenStorageTest extends TestCase
 {
     use RefreshDatabase;
@@ -82,10 +78,6 @@ class ShareTokenStorageTest extends TestCase
         $this->assertSame(1, Ticket::query()->whereNotNull('share_token_hash')->count());
     }
 
-    /**
-     * G-5: the column is ascii_bin, so the comparison is byte for byte. Under the table's default collation an upper
-     * case copy of the hash would find the row, which is exactly what a case-insensitive token column did before.
-     */
     public function test_the_hash_column_compares_exactly(): void
     {
         $link = $this->share(Ticket::factory()->create());

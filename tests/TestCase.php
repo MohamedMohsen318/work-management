@@ -19,23 +19,20 @@ abstract class TestCase extends BaseTestCase
 
     protected function setUp(): void
     {
-        // Boot the application first so the guard reads the real configuration BEFORE any trait
-        // (RefreshDatabase and friends) is allowed to migrate or wipe a database.
+
         $this->refreshApplication();
         EnvironmentGuard::assertSafe($this->app);
 
         parent::setUp();
 
-        $this->withoutVite(); // views are rendered without a compiled asset manifest
+        $this->withoutVite();
     }
 
-    /** The team makeUser() puts people in when a test does not name one: one per test, created on first use. */
     protected function defaultTeam(): Team
     {
         return $this->qaDefaultTeam ??= Team::factory()->create();
     }
 
-    /** The lazy, memoised permission scenario of this test (see QaWorld). */
     protected function qaWorld(): QaWorld
     {
         return $this->qaWorldInstance ??= QaWorld::lazy();
@@ -94,16 +91,11 @@ abstract class TestCase extends BaseTestCase
         return $user;
     }
 
-    /**
-     * The person who opens a ticket: in the five-role model intake is operations work, so this signs in an operations
-     * member of an operations team.
-     */
     protected function signInIntake(): User
     {
         return $this->signIn('operationsMember', team: Team::factory()->operations()->create());
     }
 
-    /** A colleague of the same role and team as the given person. */
     protected function colleagueOf(User $user, ?Team $team = null): User
     {
         return $this->makeUser($user->role->value, $team ?? $user->team);

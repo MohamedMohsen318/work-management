@@ -15,7 +15,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
-/** Tickets backlog item 3: open-tickets card, health card and the workload table. */
 class TicketInsightWidgetsTest extends TestCase
 {
     use RefreshDatabase;
@@ -24,7 +23,6 @@ class TicketInsightWidgetsTest extends TestCase
     {
         parent::setUp();
 
-        // routes/tickets.php is registered in bootstrap/app.php by the project owner; the tests do not wait for that.
         if (! Route::has('tickets.workload')) {
             Route::middleware('web')->group(base_path('routes/tickets.php'));
             app('router')->getRoutes()->refreshNameLookups();
@@ -50,16 +48,14 @@ class TicketInsightWidgetsTest extends TestCase
         return $ticket;
     }
 
-    // ------------------------------------------------------------------ health
-
     public function test_health_counts_open_tickets_in_four_states_and_ignores_the_rest(): void
     {
-        $this->ticket('2026-12-10');                                   // overdue (date-only, yesterday)
-        $this->ticket('2026-12-11 09:00:00');                          // overdue (earlier today, with a time)
-        $this->ticket('2026-12-11');                                   // soon (date-only today lasts all day)
-        $this->ticket('2026-12-14 12:00:00', ['status' => TicketStatus::InProgress->value]); // soon
-        $this->ticket('2026-12-15');                                   // on time
-        $this->ticket(null);                                           // no deadline
+        $this->ticket('2026-12-10');
+        $this->ticket('2026-12-11 09:00:00');
+        $this->ticket('2026-12-11');
+        $this->ticket('2026-12-14 12:00:00', ['status' => TicketStatus::InProgress->value]);
+        $this->ticket('2026-12-15');
+        $this->ticket(null);
         $this->ticket('2026-12-01', ['status' => TicketStatus::Resolved->value]);
         $this->ticket('2026-12-01', ['status' => TicketStatus::Archived->value]);
         $this->ticket('2026-12-01', ['status' => TicketStatus::Draft->value]);
@@ -136,8 +132,6 @@ class TicketInsightWidgetsTest extends TestCase
         $this->assertSame(2, $this->service()->health()['long_stalled'], 'on hold 8 days + waiting exactly 7 days');
     }
 
-    // ---------------------------------------------------------------- workload
-
     public function test_the_workload_has_a_row_per_active_assignee_most_overdue_first(): void
     {
         $anna = $this->makeUser(null, null, ['name' => 'Anna Alpha']);
@@ -162,8 +156,6 @@ class TicketInsightWidgetsTest extends TestCase
         $this->assertSame(1, $workload['unassigned'], 'the inactive person still has the ticket, only the loose one is unassigned');
     }
 
-    // ----------------------------------------------------------- page + cards
-
     public function test_the_page_needs_a_login_and_every_signed_in_role_can_read_it(): void
     {
         $this->get('/ticket-workload')->assertRedirect(route('login'));
@@ -177,7 +169,7 @@ class TicketInsightWidgetsTest extends TestCase
     {
         $anna = $this->makeUser(null, null, ['name' => 'Anna Alpha']);
         $this->assigned($anna, $this->ticket('2026-12-01'));
-        $this->signIn('admin'); // the owner is the one viewer whose scope holds every team (T-01)
+        $this->signIn('admin');
 
         $this->get(route('tickets.workload'))->assertOk()
             ->assertSee('data-health-level="at_risk"', false)

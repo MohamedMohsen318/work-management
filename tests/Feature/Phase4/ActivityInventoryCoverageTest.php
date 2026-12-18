@@ -11,14 +11,8 @@ use App\Enums\UserEventAction;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/**
- * Every one of the 24 cases of the old App\Enums\ActivityEvent at f0d5600 is either present in a new table or
- * explicitly mapped to one. The list below is that inventory, written once, and the test fails if a
- * case loses its home.
- */
 class ActivityInventoryCoverageTest extends TestCase
 {
-    /** old event => [table, new action] */
     public const INVENTORY = [
         'created' => ['ticket|task|sprint', 'created'],
         'updated' => ['ticket|task|sprint', 'updated'],

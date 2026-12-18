@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-// Phase 2 workflow messages: the transition refusals, the handoff rules and the two team rules.
 return [
     'transition_illegal' => 'A ticket cannot move from ":from" to ":to".',
     'transition_forbidden_for_role' => 'Your role cannot move a ticket from ":from" to ":to".',

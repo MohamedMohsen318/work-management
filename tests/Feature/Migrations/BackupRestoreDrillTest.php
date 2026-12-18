@@ -12,18 +12,6 @@ use Tests\Support\SchemaDigest;
 use Tests\Support\ScratchDatabase;
 use Tests\TestCase;
 
-/**
- * The backup drill: a database with real rows is dumped with
- * mysqldump --single-transaction --routines --triggers, restored with the mysql client into a second database, and the
- * restored copy holds exactly the same schema and the same rows. An untested backup is a hope.
- *
- * What this test does not do: run the suite against the restored database. A test cannot start another suite; that
- * half of 8.4 is the manual step ("restore, then run php vendor\bin\phpunit against it"). Everything here is the dump
- * and the restore themselves.
- *
- * The MySQL client has to be on the machine: mysqldump and mysql on PATH, or the folder named by MYSQL_BIN_DIR
- * (XAMPP: C:\xampp\mysql\bin). Without them the test skips and says so, because it cannot invent a dump tool.
- */
 final class BackupRestoreDrillTest extends TestCase
 {
     private string $source;
@@ -90,7 +78,6 @@ final class BackupRestoreDrillTest extends TestCase
         );
     }
 
-    /** A team, a person and a ticket: enough tables with rows to prove the dump carries data and not only schema. */
     private function seedDrillData(): void
     {
         $default = (string) config('database.default');
@@ -157,7 +144,6 @@ final class BackupRestoreDrillTest extends TestCase
         ];
     }
 
-    /** The password travels in MYSQL_PWD, never on the command line where another process could read it. */
     private function environment(): array
     {
         $password = (string) (config('database.connections.mysql.password') ?? '');

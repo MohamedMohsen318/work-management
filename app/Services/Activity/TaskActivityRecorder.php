@@ -14,7 +14,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use InvalidArgumentException;
 
-/** Phase 4: a task's audit row lands in task_activities. */
 final class TaskActivityRecorder
 {
     /** @param array<string, mixed> $meta */

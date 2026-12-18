@@ -13,26 +13,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Numbers behind the tickets-area widgets: open-tickets card, health card and the workload table.
- * Same shape as TaskInsightService (the tasks area), so the two pages read as one system.
- *
- * Every threshold lives in a constant below (no config file, by decision) and the widgets print them, so the
- * screen never disagrees with the code. "Open" is Ticket::scopeOpen(): not resolved, not archived, not a draft.
- *
- * Deadline rule (the same everywhere in this class): a due_date that carries a time is compared as a moment; a
- * due_date that is only a date (stored as 00:00:00, which is what the create form sends) lasts until the END of
- * that day (23:59). So "due today" is never overdue before tomorrow.
- */
 class TicketInsightService
 {
-    /** A ticket is "due soon" when its deadline is today or within this many days. */
     public const SOON_DAYS = 3;
 
-    /** The health card turns "at risk" when this share (or more) of the tickets that have a deadline is overdue. */
     public const AT_RISK_OVERDUE_PERCENT = 20;
 
-    /** A ticket that waits (on operations, on the customer, or on hold) counts as "stalled" after this many days. */
     public const LONG_STALLED_DAYS = 7;
 
     /**
@@ -153,7 +139,6 @@ class TicketInsightService
         return $due->lt($now->copy()->startOfDay()->addDays(self::SOON_DAYS + 1)) ? 'soon' : 'on_time';
     }
 
-    /** Waiting tickets whose current status is at least LONG_STALLED_DAYS old (taken from the activity rows). */
     private function longStalled(?User $viewer = null): int
     {
         return $this->tickets($viewer)->open()

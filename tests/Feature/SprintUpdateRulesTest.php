@@ -9,7 +9,6 @@ use App\Models\Team;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** UpdateSprintRequest: overlap check, strict Y-m-d dates and name uniqueness that matches the database. */
 class SprintUpdateRulesTest extends TestCase
 {
     use RefreshDatabase;
@@ -20,7 +19,6 @@ class SprintUpdateRulesTest extends TestCase
     {
         parent::setUp();
 
-        // the manager and the sprint have to be in the same team, or the team rule refuses every edit
         $this->team = $this->defaultTeam();
         $this->signIn('projectManager');
     }

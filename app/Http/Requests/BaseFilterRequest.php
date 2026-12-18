@@ -6,7 +6,6 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-/** Common behaviour of the GET filter forms: always authorised, translated attribute names, empty strings dropped. */
 abstract class BaseFilterRequest extends FormRequest
 {
     public function authorize(): bool

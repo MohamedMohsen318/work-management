@@ -7,7 +7,6 @@ namespace App\Providers;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
-/** The default password rule. */
 class PasswordRulesServiceProvider extends ServiceProvider
 {
     public function boot(): void

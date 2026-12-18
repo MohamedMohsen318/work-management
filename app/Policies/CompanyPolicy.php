@@ -8,10 +8,6 @@ use App\Enums\UserRole;
 use App\Models\Company;
 use App\Models\User;
 
-/**
- * Who may do what with a company: every role reads a company; the owner and the operations manager create,
- * edit, end and merge one. A technical manager reads them and changes nothing.
- */
 class CompanyPolicy
 {
     public function viewAny(User $user): bool
@@ -39,7 +35,6 @@ class CompanyPolicy
         return $this->writes($user);
     }
 
-    /** Deleting is refused while the company still holds a ticket that is not archived (2.9). */
     public function delete(User $user, Company $company): bool
     {
         return $this->writes($user) && ! $company->hasLiveTickets();

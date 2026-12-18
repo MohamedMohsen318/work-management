@@ -18,11 +18,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/**
- * Deleting a comment is a soft delete that records who deleted it. The staff timeline keeps a line
- * saying the comment was deleted, with no body; the files go out of the bin with it but stay on the disk, because a
- * soft delete can be undone.
- */
 class CommentDeleteTest extends TestCase
 {
     use RefreshDatabase;
@@ -123,7 +118,6 @@ class CommentDeleteTest extends TestCase
         $comment = TicketComment::factory()->create(['ticket_id' => $ticket->id]);
         $comment->delete();
 
-        // The route binding does not find a trashed comment, so the id answers 404 like any unknown id.
         $this->actingAs($owner)->patch(route('comments.visibility', $comment), ['visibility' => 'customer'])->assertNotFound();
     }
 }

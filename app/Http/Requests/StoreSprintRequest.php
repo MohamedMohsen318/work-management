@@ -29,7 +29,6 @@ class StoreSprintRequest extends FormRequest
         ];
     }
 
-    /** Dates of a team's open sprints must not overlap. */
     public function after(): array
     {
         return [function ($validator): void {

@@ -4,16 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Arch;
 
-/**
- * A service never asks the container for a collaborator (Phase 0): every dependency is a constructor parameter, so a
- * service can be built in a test with a stub and nothing hides behind a global lookup. app()->getLocale() counts too:
- * the locale is read through the App facade, which is a facade, not a service locator.
- *
- * The rule reads the source (tokens), never the application and never a database, so it is fast and runs everywhere.
- */
 class NoContainerCallsInServicesTest extends ArchTestCase
 {
-    /** Functions that pull something out of the container when they are called. */
     private const CONTAINER_FUNCTIONS = ['app', 'resolve'];
 
     public function test_no_service_resolves_a_dependency_from_the_container(): void

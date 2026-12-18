@@ -13,10 +13,6 @@ use Illuminate\Support\Facades\Storage;
 use Tests\Support\QaWorld;
 use Tests\TestCase;
 
-/**
- * What an accepted or refused upload leaves behind: a bad file in a batch stores none of them, the stored name and
- * path are chosen by the server, files live on a private disk and are only served through the download route.
- */
 class UploadCleanupTest extends TestCase
 {
     use RefreshDatabase;

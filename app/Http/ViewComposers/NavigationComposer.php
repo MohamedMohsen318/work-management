@@ -8,7 +8,6 @@ use App\Services\NotificationService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
-/** Feeds the bell dropdown in the top bar of the main layout. */
 final class NavigationComposer
 {
     public function __construct(private readonly NotificationService $notifications) {}
@@ -18,8 +17,6 @@ final class NavigationComposer
         $user = Auth::user();
         $latest = $user ? $this->notifications->latest($user, 5) : collect();
 
-        // QA-01: the bell prints the reference and the title of the item behind each notification, so an
-        // item the recipient can no longer see must reach the view already blanked out.
         if ($user) {
             $visible = $this->notifications->visibility($latest, $user);
 

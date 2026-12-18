@@ -6,10 +6,6 @@ namespace App\Services\Presentation\ComponentsGallery;
 
 use Illuminate\Support\HtmlString;
 
-/**
- * One demo: a Blade string, the variables it needs and what the page fakes while it renders (flash messages,
- * validation errors). $html stays null until Gallery::render() returns a copy with the markup filled in.
- */
 final readonly class Demo
 {
     /**

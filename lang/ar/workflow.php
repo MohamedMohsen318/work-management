@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-// رسائل سير العمل في المرحلة 2: رفض الانتقالات، وقواعد التسليم، وقاعدتا الفريق (الوثيقة 4.3 إلى 4.7).
 return [
     'transition_illegal' => 'التذكرة لا تنتقل من ":from" إلى ":to".',
     'transition_forbidden_for_role' => 'دورك لا يسمح بنقل التذكرة من ":from" إلى ":to".',

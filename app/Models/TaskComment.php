@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** A comment on a task. Tasks are internal work, so there is no visibility column here. */
 class TaskComment extends Model
 {
     /** @use HasFactory<TaskCommentFactory> */

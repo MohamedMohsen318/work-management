@@ -16,7 +16,6 @@ use App\Services\Reports\ReportTooLarge;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** The row limits (500 for a ticket PDF, 2000 for Excel), checked at the boundary with a stand-in exporter that writes nothing real. */
 class ExportLimitsTest extends TestCase
 {
     use RefreshDatabase;

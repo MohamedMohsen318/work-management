@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Rules;
 
-/** A ticket would end up with more attachments (or more bytes) than TicketAttachmentGuard allows. */
 final class TicketAttachmentLimitException extends BusinessRuleException
 {
     public static function tooMany(string $reference, int $max, int $existing): self

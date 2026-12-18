@@ -9,10 +9,6 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\ScratchDatabase;
 use Tests\TestCase;
 
-/**
- * the two migrations roll back in one order only. M-1's down refuses while the ledger still holds a
- * customer text that M-2 has not put back, so the wrong order fails loudly instead of deleting the only copy.
- */
 final class LedgerGuardTest extends TestCase
 {
     private const M1 = 'database/migrations/2026_12_17_000001_create_companies_and_ticket_company_columns.php';
@@ -29,7 +25,6 @@ final class LedgerGuardTest extends TestCase
         $result = ScratchDatabase::artisan('migrate', ['--database' => $this->connection, '--force' => true]);
         $this->assertSame(0, $result['code'], $result['output']);
 
-        // One ticket with a customer, migrated: the ledger now holds the only copy of its text.
         $now = now()->toDateTimeString();
         $db = DB::connection($this->connection);
         $team = (int) $db->table('teams')->insertGetId(['name' => 'Platform', 'slug' => 'platform', 'kind' => 'technical', 'created_at' => $now, 'updated_at' => $now]);
@@ -84,9 +79,7 @@ final class LedgerGuardTest extends TestCase
 
     public function test_the_right_order_restores_the_column_and_then_drops_the_ledger(): void
     {
-        // eight migrations now sit on top of the pair: M-3 (five roles and team kinds) arrived with part B, M-4 (the
-        // share token hash) with phase 3, M-5 to M-9 with phases 4 and 5, and M-10 (issue clusters and the closure
-        // record) with phase 6, so undoing the pair means rolling back eight, in the same order the guard checks.
+
         $down = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 10]);
 
         $this->assertSame(0, $down['code'], $down['output']);

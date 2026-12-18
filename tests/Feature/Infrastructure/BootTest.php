@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
-/** What the application registers on boot, with no help from any test. */
 class BootTest extends TestCase
 {
     public function test_the_area_routes_are_registered_behind_auth(): void

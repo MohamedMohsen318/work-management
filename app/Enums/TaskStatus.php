@@ -4,16 +4,6 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-/**
- * The one vocabulary of task statuses. Every status is in exactly one of three groups:
- *
- *  - a draft: an idea that is not committed work yet (Draft);
- *  - finished: done with (finished());
- *  - counts as open: committed work that is still to do (countsAsOpen()).
- *
- * Counters, the overdue rule, the escalation job and the insight cards all read these lists, so a draft is
- * never "open" in one place and "not open" in another.
- */
 enum TaskStatus: string
 {
     use HasOptions;
@@ -68,10 +58,6 @@ enum TaskStatus: string
         return in_array($this, self::finished(), true);
     }
 
-    /**
-     * Same verdict as countsAsOpen(): a draft is NOT open. Kept under this name for the callers outside the tasks
-     * area (SprintService, ReportService); new code should say countsAsOpen() or isFinished().
-     */
     public function isOpen(): bool
     {
         return in_array($this, self::countsAsOpen(), true);
@@ -82,7 +68,6 @@ enum TaskStatus: string
         return $this === self::Blocked;
     }
 
-    /** A task is "stalled" when it is blocked AND sits inside a sprint. A blocked task in the backlog is just blocked. */
     public function isStalled(?int $sprintId): bool
     {
         return $this->isBlocked() && $sprintId !== null;

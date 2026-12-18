@@ -8,7 +8,6 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
-/** The two language packs must never drift apart, and every translation key used in code must exist. */
 class LanguageFilesTest extends TestCase
 {
     /** @return array<string, string> flattened dotted keys => value */
@@ -51,7 +50,7 @@ class LanguageFilesTest extends TestCase
 
             foreach (array_unique($matches[1]) as $key) {
                 if (str_ends_with($key, '.')) {
-                    continue; // dynamic key, completed at runtime (e.g. 'ui.common.'.$type)
+                    continue;
                 }
 
                 foreach (['en', 'ar'] as $locale) {

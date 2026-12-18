@@ -20,11 +20,6 @@ use App\Services\Tech\Tickets\TicketService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * The closure guard, second half: the owner may close a ticket that still has open tasks, but only with
- * a written reason of at least ten characters, the reason is visible on the page and in the export, and a reopening
- * takes it out of the live row and into the reopened activity row.
- */
 class OwnerOverrideReasonTest extends TestCase
 {
     use RefreshDatabase;
@@ -139,7 +134,6 @@ class OwnerOverrideReasonTest extends TestCase
         $ticket = $this->ticket();
         $this->openTask($ticket);
 
-        // Nine Arabic letters plus one space: ten characters, more than ten bytes.
         app(TicketClosureGuard::class)->assertCanClose($ticket, TicketStatus::Resolved, $this->owner, 'شكرا للعميل');
         $this->assertTrue(true);
     }
@@ -176,7 +170,6 @@ class OwnerOverrideReasonTest extends TestCase
 
         $rows = app(TicketRows::class);
 
-        // The reason is a declared column of the PDF and the Excel file; the CSV headers stay frozen as shipped.
         $this->assertContains('closure_reason', TicketRows::COLUMNS);
         $this->assertSame($reason, $rows->display($ticket)['closure_reason']);
         $this->assertArrayNotHasKey('closure_reason', TicketRows::CSV_HEADERS);

@@ -17,7 +17,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** The system report (phase 7): the general tickets over time, by cluster and by team. */
 class SystemReportTest extends TestCase
 {
     use RefreshDatabase;

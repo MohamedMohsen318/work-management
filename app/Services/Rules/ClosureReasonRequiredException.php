@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Rules;
 
-/**
- * The owner may close a ticket that still has open tasks, but not silently: the reason is required and at least ten
- * characters in both languages. The message says how long the reason must be, never how to write it.
- */
 final class ClosureReasonRequiredException extends BusinessRuleException
 {
     public function __construct(public readonly int $minimum, public readonly bool $missing)

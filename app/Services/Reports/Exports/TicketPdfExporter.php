@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Mpdf\HTMLParserMode;
 use Mpdf\Output\Destination;
 
-/** The tickets as a PDF: one block per ticket, because a long description in a table cell makes mPDF shrink the text. */
 final class TicketPdfExporter implements ReportExporter
 {
     public function report(): string

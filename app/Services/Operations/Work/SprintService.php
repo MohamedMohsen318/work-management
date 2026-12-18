@@ -57,7 +57,7 @@ class SprintService
                 ]);
             });
         } catch (UniqueConstraintViolationException $e) {
-            // Two concurrent requests passed the check: the unique index on active_team_id has the last word.
+
             if (str_contains($e->getMessage(), 'active_team_id')) {
                 throw new ActiveSprintExistsException((int) $data['team_id']);
             }
@@ -103,7 +103,6 @@ class SprintService
         });
     }
 
-    /** Cancels the sprint; every unfinished task goes back to the backlog, except drafts, which stay where they are. */
     public function cancel(Sprint $sprint, User $actor): Sprint
     {
         return DB::transaction(function () use ($sprint, $actor): Sprint {
@@ -137,12 +136,9 @@ class SprintService
                 throw SprintStateException::notActive();
             }
 
-            // A draft is not work yet: it is neither carried over nor counted as unfinished, it stays where it is.
             $unfinishedTasks = fn () => $locked->tasks()->unfinished()->where('status', '!=', TaskStatus::Draft->value);
             $destination = null;
 
-            // The destination sprint is locked before any task row (lock order, see lockAcceptingSprint()). Nothing can
-            // enter $locked while we hold it, so this plain check can only go from "some" to "none", never the other way.
             if ($mode === CompleteSprintMode::NextSprint && $unfinishedTasks()->exists()) {
                 $destination = $this->resolveDestination($locked, $destinationId);
             }
@@ -150,7 +146,7 @@ class SprintService
             $unfinished = $unfinishedTasks()->lockForUpdate()->get();
 
             if ($mode === CompleteSprintMode::NextSprint && $destination === null && $unfinished->isNotEmpty()) {
-                throw SprintStateException::destinationRequired(); // a task was reopened between the check and the lock: retry
+                throw SprintStateException::destinationRequired();
             }
 
             foreach ($unfinished as $task) {
@@ -362,7 +358,6 @@ class SprintService
         return $sprint;
     }
 
-    /** Throws unless $sprint can receive a task that belongs to $teamId. */
     public function assertAcceptsTask(Sprint $sprint, int $teamId, string $reference = ''): void
     {
         if (! $sprint->status->acceptsTasks()) {

@@ -10,16 +10,6 @@ use App\Models\User;
 use App\Services\Teams\TeamKinds;
 use Illuminate\Auth\Access\Response;
 
-/**
- * Who may do what with a ticket comment. Reading the page is TicketPolicy::viewInternal's answer;
- * this class answers only the acts:
- *
- *  - write: whoever may comment on the ticket (TicketPolicy::comment);
- *  - edit: the author, and nobody else, because the words are the author's;
- *  - change visibility: the owner and the operations manager of the team that holds the ticket. Never the author
- *    alone: moving a note into the customer thread is a decision about the customer, not an edit;
- *  - delete: the author, the owner, or the operations manager of the holding team.
- */
 class TicketCommentPolicy
 {
     public function create(User $user, TicketComment $comment): Response|bool
@@ -72,7 +62,6 @@ class TicketCommentPolicy
             && TeamKinds::ofUser($user) === TeamKinds::ofTicket($ticket);
     }
 
-    /** A comment on a ticket the person cannot see is a 404, not a 403: the page does not exist for them. */
     private function inScope(User $user, TicketComment $comment): ?Response
     {
         return $comment->ticket->canBeSeenBy($user) ? null : Response::denyAsNotFound();

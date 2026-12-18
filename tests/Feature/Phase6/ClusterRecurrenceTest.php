@@ -17,10 +17,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/**
- * A recurring problem is a cluster: the second occurrence links the new ticket to the existing cluster,
- * the counter increments, last_seen_at moves, and the cluster page lists every ticket in it.
- */
 class ClusterRecurrenceTest extends TestCase
 {
     use RefreshDatabase;

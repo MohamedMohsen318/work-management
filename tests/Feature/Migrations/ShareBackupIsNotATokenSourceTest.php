@@ -12,10 +12,6 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
-/**
- * 8.6, items 2 to 6: the backup restores data and is not a source of links. No code path writes a token that existed
- * before, no column can receive one, and every new link is minted from fresh randomness.
- */
 class ShareBackupIsNotATokenSourceTest extends TestCase
 {
     use RefreshDatabase;

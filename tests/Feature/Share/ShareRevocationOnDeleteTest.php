@@ -12,7 +12,6 @@ use App\Services\Tech\Tickets\TicketShareService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** G-4: deleting a ticket clears its link, so a restore cannot silently reopen it. */
 class ShareRevocationOnDeleteTest extends TestCase
 {
     use RefreshDatabase;

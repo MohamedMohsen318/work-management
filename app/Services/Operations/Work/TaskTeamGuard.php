@@ -15,34 +15,18 @@ use App\Services\Rules\TaskScopeException;
 use App\Services\Rules\TaskTeamMismatchException;
 use App\Services\Teams\TeamKinds;
 
-/**
- * Who may put a task in which team, move it, plan it into a sprint and assign it to whom, and the one rule that ties a
- * task to its ticket.
- *
- * The owner keeps every power. A manager works inside their own team. A member works inside their own team but plans
- * nothing: creating and editing tasks is a manager's decision, completing one is the assignee's.
- *
- * The rule of 4.7, in one place: a task is created with the ticket's current team, and after creation its team is
- * immutable for everybody, the owner included. A handoff never cascades to tasks.
- *
- * One class so the form requests (first line, 403 / validation error) and TaskService (second line, the same rule for
- * any other caller) can never disagree.
- */
 class TaskTeamGuard
 {
-    /** Changing a task's team, planning it into a sprint and assigning anybody are management decisions. */
     public function canManage(User $actor): bool
     {
         return $actor->role === UserRole::Owner || TeamKinds::isManager($actor);
     }
 
-    /** Sprint planning is technical work only: the owner and the technical manager. */
     public function canPlanSprints(User $actor): bool
     {
         return $actor->role === UserRole::Owner || $actor->role === UserRole::TechnicalTeamManager;
     }
 
-    /** May $actor create a task for, or work on a task of, team $teamId? */
     public function canUseTeam(User $actor, int $teamId): bool
     {
         if ($actor->role === UserRole::Owner) {
@@ -135,7 +119,6 @@ class TaskTeamGuard
         );
     }
 
-    /** After creation the team never changes: a task that moves team is a different task with a different history. */
     public function assertTeamUnchanged(Task $task, ?int $teamId): void
     {
         if ($teamId === null || (int) $task->team_id === $teamId) {
@@ -145,11 +128,6 @@ class TaskTeamGuard
         throw TaskScopeException::teamChangeNotAllowed();
     }
 
-    /**
-     * The stranded window: a team that holds an open task on a ticket it no longer owns keeps read-only
-     * access to it. True when this person's team has at least one open task on the ticket while the ticket is held by
-     * the other kind.
-     */
     public function holdsOpenTaskOn(Ticket $ticket, User $actor): bool
     {
         $kind = TeamKinds::ofUser($actor);
@@ -168,7 +146,6 @@ class TaskTeamGuard
             ->exists();
     }
 
-    /** The kind of team a task is being worked by, for the read-only window. */
     public function kindOf(User $actor): ?TeamKind
     {
         return TeamKinds::ofUser($actor);

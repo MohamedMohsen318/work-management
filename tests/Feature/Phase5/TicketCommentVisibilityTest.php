@@ -13,11 +13,6 @@ use App\Services\Tech\Tickets\TicketShareService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * A ticket has two comment threads: internal notes that staff see, and customer updates stored for the
- * client thread and shown to staff separately. Internal comments never appear in the customer thread, and neither
- * appears on the public share page.
- */
 class TicketCommentVisibilityTest extends TestCase
 {
     use RefreshDatabase;
@@ -79,10 +74,6 @@ class TicketCommentVisibilityTest extends TestCase
         $this->assertSame(['Internal only'], $ticket->internalComments()->pluck('body')->all());
     }
 
-    /**
-     * Phase 5 must prove the public surface did not grow: the allowlist is the ticket's own fields, and a comment is
-     * not one of them, in either thread.
-     */
     public function test_neither_thread_appears_on_the_public_share_page(): void
     {
         $author = $this->makeUser('operationsMember');

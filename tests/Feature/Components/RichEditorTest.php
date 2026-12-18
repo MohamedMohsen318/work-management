@@ -6,7 +6,6 @@ namespace Tests\Feature\Components;
 
 use PHPUnit\Framework\Attributes\Group;
 
-/** <x-rich-editor>: a textarea that TipTap upgrades, with its toolbar rendered by the server. */
 class RichEditorTest extends ComponentTestCase
 {
     public function test_it_is_a_plain_textarea_named_after_the_prop(): void

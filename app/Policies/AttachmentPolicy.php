@@ -12,17 +12,12 @@ use App\Models\User;
 use App\Services\Teams\TeamKinds;
 use Illuminate\Auth\Access\Response;
 
-/**
- * An attachment is a row whose access is decided every time somebody asks for the bytes. A file outside
- * the person's scope answers 404, so the file never confirms that it exists.
- */
 class AttachmentPolicy
 {
     public function view(User $user, Attachment $attachment): Response|bool
     {
         $subject = $attachment->subject();
 
-        // A row whose parent is gone, or whose comment was deleted, has nothing to show and no page to name.
         if ($subject === null) {
             return Response::denyAsNotFound();
         }
@@ -40,7 +35,6 @@ class AttachmentPolicy
         return $user->can('view', $subject);
     }
 
-    /** The only way bytes leave the disk: the same answer as view, asked by the download route. */
     public function download(User $user, Attachment $attachment): Response|bool
     {
         return $this->view($user, $attachment);

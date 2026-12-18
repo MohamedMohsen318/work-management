@@ -18,32 +18,18 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/**
- * The client-facing summary of a ticket. The token is the only key: random, unguessable, revocable, expiring by
- * default. Everything the public page may show is listed in publicView(); nothing else ever reaches that view.
- *
- * The database never holds the token. It holds sha256(token) in an ascii_bin column, which makes the lookup an exact
- * match (6.2 G-5), and the last six characters as a display hint that can never be turned back into a link (8.6).
- */
 class TicketShareService
 {
     public const TOKEN_LENGTH = 48;
 
-    /** Same pattern as the route constraint; a test keeps the two in sync. */
     public const TOKEN_PATTERN = '[A-Za-z0-9]{48}';
 
-    /** How much of the token the staff may see afterwards: enough to recognise a link, useless as a key. */
     public const HINT_LENGTH = 6;
 
-    /** Q-14b: a link without an end date works for years, so the default is 90 days and "no expiry" is owner-only. */
     public const DEFAULT_EXPIRY_DAYS = 90;
 
     public function __construct(private readonly ActivityRecorder $recorder) {}
 
-    /**
-     * Mints the link, or replaces it: the previous link stops working immediately, and the plaintext is returned once.
-     * $expiresOn is a day and the link works until the end of it; with no day and no "never expires" it lasts 90 days.
-     */
     public function share(Ticket $ticket, ?CarbonInterface $expiresOn, string $locale, ?User $actor = null, bool $neverExpires = false): ShareLink
     {
         $token = Str::random(self::TOKEN_LENGTH);
@@ -69,7 +55,6 @@ class TicketShareService
         });
     }
 
-    /** Stops the link: the hash goes, so the token that produced it can never open anything again (8.6). */
     public function revoke(Ticket $ticket, ?User $actor = null): Ticket
     {
         return DB::transaction(function () use ($ticket, $actor): Ticket {
@@ -94,7 +79,6 @@ class TicketShareService
         });
     }
 
-    /** The ticket behind a token, or null when the token is malformed, unknown, revoked, expired or the ticket was deleted. */
     public function findActive(string $token): ?Ticket
     {
         if (preg_match('/\A'.self::TOKEN_PATTERN.'\z/', $token) !== 1) {
@@ -113,10 +97,6 @@ class TicketShareService
             && ($ticket->share_expires_at === null || $ticket->share_expires_at->isFuture());
     }
 
-    /**
-     * True when the ticket had a link that this deployment revoked and nobody has minted a new one since (8.6, item 3):
-     * the ticket page says so until someone creates the replacement.
-     */
     public function needsReissue(Ticket $ticket): bool
     {
         if ($ticket->share_token_hash !== null) {
@@ -130,13 +110,11 @@ class TicketShareService
             ->exists();
     }
 
-    /** The language stored with the link, falling back to the application default if it is no longer supported. */
     public function localeFor(Ticket $ticket): string
     {
         return $this->supportedLocale($ticket->share_locale);
     }
 
-    /** sha256 of a token, in the one form the column holds it. */
     public static function hash(string $token): string
     {
         return hash('sha256', $token);
@@ -171,7 +149,6 @@ class TicketShareService
         ];
     }
 
-    /** The end of the chosen day, the 90-day default, or null when the owner explicitly chose "never expires". */
     private function expiryFor(?CarbonInterface $expiresOn, bool $neverExpires): ?CarbonInterface
     {
         if ($neverExpires) {

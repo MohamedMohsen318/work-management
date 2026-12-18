@@ -7,10 +7,6 @@ namespace App\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
-/**
- * Creating (or replacing) the share link. The expiry is a day, today at the earliest; leaving it empty gives the
- * 90-day default, and "no expiry" is the owner's choice alone (Q-14b).
- */
 class ShareTicketRequest extends FormRequest
 {
     public function authorize(): bool

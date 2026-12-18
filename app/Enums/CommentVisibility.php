@@ -4,12 +4,6 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-/**
- * Who a ticket comment is for. A task comment has no visibility: a task is internal work by definition,
- * and a column that can hold only one value is a lie.
- *
- * The customer thread is stored, never emailed: the resolution mail is the product's only outbound message.
- */
 enum CommentVisibility: string
 {
     use HasOptions;
@@ -22,7 +16,6 @@ enum CommentVisibility: string
         return 'comment_visibility';
     }
 
-    /** A comment the customer may read carries no files: there is no token-scoped download route. */
     public function allowsAttachments(): bool
     {
         return $this === self::Internal;

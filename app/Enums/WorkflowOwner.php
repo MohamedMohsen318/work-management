@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-/** Who currently "holds the ball" on a ticket – drives the Tech / Operations / Customer time metrics. */
 enum WorkflowOwner: string
 {
     use HasOptions;

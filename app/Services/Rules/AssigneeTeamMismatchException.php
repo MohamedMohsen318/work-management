@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Rules;
 
-/** An assignee must belong to the team that currently holds the ticket (answer 2). */
 final class AssigneeTeamMismatchException extends BusinessRuleException
 {
     public function __construct(public readonly string $person, public readonly string $team)

@@ -12,13 +12,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/**
- * A comment on a ticket. Two threads share this table: internal notes staff write for each other, and
- * customer updates that are stored and shown to staff in their own thread. The visibility column is the whole
- * difference, and it is an enum, not a free string.
- *
- * The author is SET NULL on delete, so a deleted account never erases what it wrote.
- */
 class TicketComment extends Model
 {
     /** @use HasFactory<TicketCommentFactory> */

@@ -6,13 +6,6 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * M-5: the four activity tables that replace activity_logs and
- * ticket_status_histories. Create only: nothing is filled here (M-6) and nothing is dropped here (M-7).
- *
- * A row is never edited, so none of the four tables carries updated_at. The status pair and the workflow owners of a
- * ticket move are columns, not payload, because the handoff report and the waiting counters read them.
- */
 return new class extends Migration
 {
     public function up(): void
@@ -30,7 +23,7 @@ return new class extends Migration
             $table->foreignId('to_team_id')->nullable()->constrained('teams')->nullOnDelete();
             $table->json('meta')->nullable();
             $table->timestamp('created_at')->useCurrent();
-            // The cursor-paginated timeline, the per-ticket action filter, the global action feed and the handoff report.
+
             $table->index(['ticket_id', 'created_at', 'id']);
             $table->index(['ticket_id', 'action']);
             $table->index(['action', 'created_at']);
@@ -44,7 +37,7 @@ return new class extends Migration
             $table->string('action', 48);
             $table->string('from_status', 40)->nullable();
             $table->string('to_status', 40)->nullable();
-            // The sprint a move or a carry-over points at, so the sprint feed needs no payload read.
+
             $table->foreignId('sprint_id')->nullable()->constrained('sprints')->nullOnDelete();
             $table->json('meta')->nullable();
             $table->timestamp('created_at')->useCurrent();

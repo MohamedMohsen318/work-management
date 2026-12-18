@@ -33,7 +33,7 @@ class TicketTest extends TestCase
         return $overrides + [
             'title' => 'Orders not syncing',
             'description' => 'Orders from the partner are missing.',
-            'team_id' => auth()->user()?->team_id ?? Team::factory()->create()->id, // a member works in their own team
+            'team_id' => auth()->user()?->team_id ?? Team::factory()->create()->id,
             'category' => TicketCategory::Bug->value,
             'priority' => 'high',
             'due_date' => now()->addDays(2)->toDateString(),
@@ -133,25 +133,22 @@ class TicketTest extends TestCase
 
     public function test_a_member_of_another_team_cannot_reach_a_ticket_outside_their_scope(): void
     {
-        // Phase 2 removed the read-only client role, and with it the "follow it and read it" window this test used
-        // to describe. A person outside the ticket's scope now gets a 404 from route binding, and the read-only view
-        // of a ticket is the public share link (TicketShareTest, the token page), not an account.
-        $outsider = $this->makeUser(null, Team::factory()->create()); // a technical member of another technical team
+
+        $outsider = $this->makeUser(null, Team::factory()->create());
         $this->actingAs($outsider);
-        // the factory puts a ticket in the signed-in person's team unless it is told otherwise
+
         $ticket = Ticket::factory()->create(['team_id' => Team::factory()->create()->id]);
 
         $this->get(route('tickets.index'))->assertOk();
         $this->get(route('tickets.show', $ticket))->assertNotFound();
-        $this->get(route('tickets.create'))->assertForbidden(); // and intake is not theirs either
+        $this->get(route('tickets.create'))->assertForbidden();
         $this->post(route('tickets.comments.store', $ticket), ['body' => 'hi'])->assertNotFound();
         $this->patch(route('tickets.status', $ticket), ['status' => 'in_progress'])->assertNotFound();
     }
 
     public function test_status_follows_the_state_machine_and_records_history(): void
     {
-        // Phase 2 puts the queue between the two teams in the table: a ticket opens into waiting_for_technical and the
-        // technical manager picks it up from there (TicketStatus::transitionsFor, TransitionMatrixTest).
+
         $user = $this->signIn('projectManager');
         $ticket = Ticket::factory()->status(TicketStatus::WaitingForTechnical)->create();
 
@@ -194,7 +191,6 @@ class TicketTest extends TestCase
         $this->signIn('projectManager');
         $ticket = Ticket::factory()->resolved()->create();
 
-        // a move back carries the reason the team needs, so the form sends one (workflow.note_required)
         $this->patch(route('tickets.status', $ticket), ['status' => 'reopened', 'note' => 'The customer says it came back.'])
             ->assertSessionHasNoErrors();
 
@@ -238,13 +234,13 @@ class TicketTest extends TestCase
         $this->assertDatabaseCount('ticket_comments', 1);
         $this->assertDatabaseHas('user_notifications', ['user_id' => $mentioned->id, 'type' => NotificationType::Mentioned->value]);
         $this->assertDatabaseMissing('user_notifications', ['user_id' => $author->id]);
-        // A comment writes no activity row any more; the mention lives in the notification.
+
         $this->assertDatabaseMissing('ticket_activities', ['action' => 'comment_added']);
     }
 
     public function test_follow_and_unfollow(): void
     {
-        $user = $this->signIn(); // a client cannot follow by themselves (T-04): see TicketVisibilityTest
+        $user = $this->signIn();
         $ticket = Ticket::factory()->create();
 
         $this->post(route('tickets.follow', $ticket))->assertSessionHasNoErrors();
@@ -288,7 +284,6 @@ class TicketTest extends TestCase
         Storage::fake(AttachmentService::DISK);
         $actor = $this->signIn();
 
-        // The second file fails after the first one is already on disk.
         $saved = 0;
         Attachment::creating(function () use (&$saved): void {
             if (++$saved === 2) {

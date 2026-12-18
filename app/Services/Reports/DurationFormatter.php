@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Reports;
 
-/**
- * Turns a number of seconds into a short, localized, human readable duration
- * ("4 hours", "1 day", "12 hours 15 minutes"). At most two units are shown.
- */
 final class DurationFormatter
 {
     private const UNITS = ['day' => 86400, 'hour' => 3600, 'minute' => 60];

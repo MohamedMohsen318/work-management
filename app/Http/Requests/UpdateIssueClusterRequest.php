@@ -7,10 +7,6 @@ namespace App\Http\Requests;
 use App\Models\IssueCluster;
 use Illuminate\Foundation\Http\FormRequest;
 
-/**
- * Editing a cluster changes its title and its root cause only: its scope and its company are what its tickets were
- * checked against when they joined, and moving it would leave every pairing unchecked.
- */
 class UpdateIssueClusterRequest extends FormRequest
 {
     public function authorize(): bool

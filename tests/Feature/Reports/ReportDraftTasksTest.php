@@ -11,10 +11,6 @@ use App\Services\ReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * Decision 1 of the approved plan: draft tasks are not real work in the task report. The fix waits for the shared
- * "committed work" scope, applied in ReportService::taskBase().
- */
 class ReportDraftTasksTest extends TestCase
 {
     use RefreshDatabase;
@@ -22,7 +18,7 @@ class ReportDraftTasksTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // Draft-task scope is applied in ReportService::taskBase().
+
     }
 
     public function test_draft_tasks_are_not_counted_as_created_overdue_or_in_the_status_distribution(): void

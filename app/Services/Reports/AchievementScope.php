@@ -7,7 +7,6 @@ namespace App\Services\Reports;
 use App\Models\User;
 use LogicException;
 
-/** Whose work an achievement figure covers: one employee (a report) or many (the users page). */
 final readonly class AchievementScope
 {
     /** @param list<int> $userIds */

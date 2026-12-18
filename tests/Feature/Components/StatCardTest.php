@@ -7,7 +7,6 @@ namespace Tests\Feature\Components;
 use App\Services\Reports\Percent;
 use PHPUnit\Framework\Attributes\Group;
 
-/** <x-stat-card>: a number with a label, an optional change chip, a hint and a slot. */
 class StatCardTest extends ComponentTestCase
 {
     public function test_it_prints_label_value_icon_and_hint(): void

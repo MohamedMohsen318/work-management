@@ -8,7 +8,6 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
-/** The task_*.php language files belong to the tasks area, so the shared LanguageFilesTest does not look at them. */
 class TaskAreaLanguageTest extends TestCase
 {
     public function test_english_and_arabic_have_the_same_keys(): void
@@ -38,7 +37,7 @@ class TaskAreaLanguageTest extends TestCase
 
                 foreach (array_unique($matches[1]) as $key) {
                     if (str_ends_with($key, '.')) {
-                        continue; // dynamic key, completed at runtime (e.g. 'task_area.health.level.'.$level)
+                        continue;
                     }
 
                     foreach (['en', 'ar'] as $locale) {

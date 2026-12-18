@@ -103,7 +103,6 @@ class NotificationService
         return $user->inAppNotifications()->unread()->update(['read_at' => now()]);
     }
 
-    /** Housekeeping: delete notifications that were read more than $days days ago. */
     public function pruneRead(int $days = 60): int
     {
         return UserNotification::query()->whereNotNull('read_at')->where('read_at', '<', now()->subDays($days))->delete();

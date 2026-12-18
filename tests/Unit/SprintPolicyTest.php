@@ -12,10 +12,6 @@ use App\Models\User;
 use App\Policies\SprintPolicy;
 use Tests\TestCase;
 
-/**
- * Who may see and manage a sprint, without a database. The visibility rule is the team plus the sprint's own creator
- *; managing one is the owner's and the technical manager's, inside their own team.
- */
 class SprintPolicyTest extends TestCase
 {
     private function user(UserRole $role, ?int $teamId, int $id = 10): User
@@ -51,7 +47,7 @@ class SprintPolicyTest extends TestCase
         $this->assertTrue($policy->view($this->user(UserRole::TechnicalTeamMember, 1), $sprint));
         $this->assertFalse($policy->view($this->user(UserRole::TechnicalTeamMember, 2), $sprint));
         $this->assertFalse($policy->view($this->user(UserRole::TechnicalTeamMember, null), $sprint));
-        // the rule is the team, not the role: an operations member of the sprint's own team sees it
+
         $this->assertTrue($policy->view($this->user(UserRole::OperationsTeamMember, 1), $sprint));
     }
 
@@ -89,7 +85,6 @@ class SprintPolicyTest extends TestCase
     {
         $clean = static fn (string $sql): string => str_replace(['`', '"'], '', $sql);
 
-        // Only the owner is unrestricted: every other role is held to their own team and their own sprints.
         $owner = Sprint::query()->visibleTo($this->user(UserRole::Owner, 1));
         $manager = Sprint::query()->visibleTo($this->user(UserRole::TechnicalTeamManager, 1));
         $member = Sprint::query()->visibleTo($this->user(UserRole::TechnicalTeamMember, 7, 10));

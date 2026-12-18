@@ -15,10 +15,6 @@ use App\Models\User;
 use App\Services\Reports\Percent;
 use Carbon\CarbonInterface;
 
-/**
- * Header cards of the list pages. Each value comes with a delta against the previous 7 days.
- * "Previous" values are reconstructed from timestamps / status history (approximations are noted inline).
- */
 class StatsService
 {
     /**
@@ -64,7 +60,7 @@ class StatsService
         $activeThen = Task::query()->openAt($week)->count();
 
         $blocked = Task::query()->where('status', TaskStatus::Blocked->value)->count();
-        // Approximation: tasks that were already blocked a week ago and still are.
+
         $blockedThen = Task::query()->where('status', TaskStatus::Blocked->value)->where('blocked_at', '<=', $week)->count();
 
         return [
@@ -89,10 +85,6 @@ class StatsService
         return [TicketStatus::WaitingForOperations->value, TicketStatus::WaitingForCustomerResponse->value, TicketStatus::OnHold->value];
     }
 
-    /**
-     * Number of tickets that were in a waiting status at $moment, replayed from the ticket activity rows: every move
-     * writes exactly one row carrying the status it landed in, so the replay reads one table.
-     */
     private function waitingAt(CarbonInterface $moment, ?User $viewer = null): int
     {
         return TicketActivity::query()->where('created_at', '<=', $moment)->whereNotNull('to_status')->orderBy('id')

@@ -30,10 +30,6 @@ use App\Services\Presentation\ComponentsGallery\Sections\TicketsOpenCardSection;
 use App\Services\Presentation\ComponentsGallery\Sections\UserChipSection;
 use Illuminate\Support\Facades\Lang;
 
-/**
- * The page order and the one list of what the gallery shows: component key => the class that declares its section.
- * A key is the tag name without the x- prefix. Adding a component means adding one class and one line here.
- */
 final class SectionRegistry
 {
     /** @var array<string, class-string<SectionDefinition>> */

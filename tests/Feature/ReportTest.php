@@ -18,11 +18,6 @@ class ReportTest extends TestCase
 {
     use RefreshDatabase;
 
-    /**
-     * The read-only client role is gone with the customer accounts (part A delivery note), and reports are no longer a
-     * privilege: every one of the five roles opens all three, and each report scopes its own rows. The cross-team
-     * scoping itself is asserted in ReportScopeTest.
-     */
     public function test_all_three_reports_render_for_every_role(): void
     {
         foreach (['outsider', null, 'projectManager', 'admin'] as $state) {
@@ -37,7 +32,7 @@ class ReportTest extends TestCase
     {
         Ticket::factory()->count(3)->create(['created_at' => now()->subDays(2)]);
         Ticket::factory()->resolved()->create(['created_at' => now()->subDays(3), 'resolved_at' => now()->subDay()]);
-        Ticket::factory()->count(2)->create(['created_at' => now()->subDays(40)]); // outside, but inside the previous period? (30d window => 31..60)
+        Ticket::factory()->count(2)->create(['created_at' => now()->subDays(40)]);
 
         $report = app(ReportService::class)->tickets(ReportFilters::fromArray(['date_from' => now()->subDays(29)->toDateString(), 'date_to' => now()->toDateString()]));
 
@@ -121,7 +116,7 @@ class ReportTest extends TestCase
         $team = Team::factory()->create();
         $sprint = Sprint::factory()->completed()->create(['team_id' => $team->id]);
         Task::factory()->count(2)->status(TaskStatus::Completed)->create(['team_id' => $team->id, 'sprint_id' => $sprint->id]);
-        Task::factory()->create(['team_id' => $team->id, 'carried_over_from_sprint_id' => $sprint->id]); // carried out => still committed
+        Task::factory()->create(['team_id' => $team->id, 'carried_over_from_sprint_id' => $sprint->id]);
 
         $report = app(ReportService::class)->sprints(ReportFilters::fromArray(['sprint_id' => $sprint->id]));
 
@@ -140,7 +135,7 @@ class ReportTest extends TestCase
     public function test_csv_export_is_utf8_with_bom_and_respects_filters(): void
     {
         $team = Team::factory()->create();
-        $this->signIn('projectManager', $team); // a manager's report holds their own team, so the filter names it
+        $this->signIn('projectManager', $team);
         Ticket::factory()->create(['title' => 'مشكلة في الدفع', 'team_id' => $team->id]);
         Ticket::factory()->create(['title' => 'Other team ticket', 'team_id' => Team::factory()->create()->id]);
 

@@ -10,7 +10,6 @@ use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
-/** Read helpers of the tickets list: the Technical / Operations tab counts. */
 class TicketListService
 {
     public const COMPANY_SUGGESTIONS = 200;

@@ -13,7 +13,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Tests\TestCase;
 
-/** G-2: who created, replaced or revoked a link, and when. Never the token itself. */
 class ShareAuditTest extends TestCase
 {
     use RefreshDatabase;
@@ -81,7 +80,6 @@ class ShareAuditTest extends TestCase
         $this->signIn('admin');
         $ticket = Ticket::factory()->create();
 
-        // exactly what M-4 writes for a ticket that held a link when the phase was applied
         TicketActivity::query()->create([
             'ticket_id' => $ticket->getKey(),
             'actor_id' => null,

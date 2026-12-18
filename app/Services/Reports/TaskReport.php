@@ -12,10 +12,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
-/**
- * The task performance report. It returns raw keys and numbers only: status and period names are translated where
- * the report is drawn (the status key "overdue" is the extra slice for overdue tasks).
- */
 final class TaskReport
 {
     public function __construct(private readonly ReportClock $clock) {}
@@ -110,7 +106,7 @@ final class TaskReport
 
         $items = collect(TaskStatus::cases())->map(function (TaskStatus $s) use ($tasks): array {
             $count = $tasks->where('status', $s)->count();
-            // Overdue tasks form their own slice instead of staying in their "open" status.
+
             $count -= $s->isOpen() ? $tasks->where('status', $s)->filter(fn (Task $t): bool => $t->isOverdue())->count() : 0;
 
             return ['key' => $s->value, 'value' => $count];
@@ -134,7 +130,7 @@ final class TaskReport
     /** @return array{labels: list<string>, backlog: list<int>, sprint: list<int>} labels are the keys "start" and "end" */
     private function backlogVsSprint(ReportFilters $f, ?User $viewer = null): array
     {
-        // Across every sprint: the sprint pick would otherwise empty the backlog side.
+
         $openAt = fn (CarbonImmutable $moment): Collection => $this->base($f->withoutSprint(), $viewer)->openAt($moment)->get(['sprint_id']);
 
         $start = $openAt($f->from);

@@ -2,11 +2,6 @@
 
 declare(strict_types=1);
 
-/*
-| Arabic validation messages. Any rule that is not translated here falls back to the English text
-| (fallback_locale = en), so the file can safely stay partial.
-*/
-
 return [
     'accepted' => 'يجب قبول :attribute.',
     'active_url' => ':attribute ليس رابطًا صالحًا.',

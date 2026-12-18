@@ -14,11 +14,6 @@ use App\Services\Tech\Tickets\IssueClusterService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * A system-wide cluster holds tickets from several companies at once, and those tickets stay company
- * tickets in every list, filter and report: a ticket's kind comes from its company and a cluster's scope is a separate
- * fact.
- */
 class SystemWideClusterTest extends TestCase
 {
     use RefreshDatabase;

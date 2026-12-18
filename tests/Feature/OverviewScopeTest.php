@@ -14,7 +14,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use ReflectionMethod;
 use Tests\TestCase;
 
-/** OverviewService applies Task::visibleTo and Sprint::visibleTo for the viewer; tickets are scoped earlier, by Ticket::visibleTo. */
 class OverviewScopeTest extends TestCase
 {
     use RefreshDatabase;
@@ -39,8 +38,7 @@ class OverviewScopeTest extends TestCase
         $this->b = Team::factory()->create();
         $this->c = Team::factory()->create();
         $this->member = $this->makeUser(null, $this->a);
-        // Phase 2: the one person who counts every team is the owner. A manager counts their own team like everybody
-        // else, and somebody from a team with no work in this scenario counts nothing.
+
         $this->owner = $this->makeUser('admin', $this->a);
         $this->stranger = $this->makeUser(null, $this->c);
     }
@@ -154,7 +152,6 @@ class OverviewScopeTest extends TestCase
         $seenByMember = $this->summary($this->member)['workload']->firstWhere('id', $colleague->id);
         $seenByManager = $this->summary($this->owner)['workload']->firstWhere('id', $colleague->id);
 
-        // Phase 7: a member's workload card is their own work only; the owner still sees everybody.
         $this->assertNull($seenByMember);
         $this->assertSame(2, $seenByManager->tasks_count);
     }

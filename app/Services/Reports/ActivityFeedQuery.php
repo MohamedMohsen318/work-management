@@ -17,18 +17,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * The read side of the activity page: the four tables are one stream, newest first, with
- * one query per table unioned in SQL so the page can filter and paginate across all of them.
- *
- * The rows are plain objects: subject_type, subject_id, id, actor_id, action, meta, created_at. Two rows from different
- * tables can share an id, so a row is identified by its type and its id together.
- */
 class ActivityFeedQuery
 {
     public const PER_PAGE = 25;
 
-    /** table => the column holding the subject id. */
     public const TABLES = [
         'ticket' => ['ticket_activities', 'ticket_id'],
         'task' => ['task_activities', 'task_id'],
@@ -69,7 +61,7 @@ class ActivityFeedQuery
                 ->addSelect(['id', 'actor_id', 'action', 'meta', 'created_at'])
                 ->when($filters['event'] ?? null, fn ($q, string $v) => $q->where('action', $v))
                 ->when($filters['causer_id'] ?? null, fn ($q, $v) => $q->where('actor_id', $v))
-                // The dates are Cairo days; the column is stored in the application time zone.
+
                 ->when($filters['date_from'] ?? null, fn ($q, string $v) => $q->where('created_at', '>=', $this->day($v)->startOfDay()->setTimezone(config('app.timezone'))))
                 ->when($filters['date_to'] ?? null, fn ($q, string $v) => $q->where('created_at', '<=', $this->day($v)->endOfDay()->setTimezone(config('app.timezone'))));
 

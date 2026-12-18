@@ -18,7 +18,7 @@ class TaskFilterRequest extends BaseFilterRequest
             'status' => ['nullable', Rule::enum(TaskStatus::class)],
             'priority' => ['nullable', Rule::enum(Priority::class)],
             'team_id' => ['nullable', 'integer', 'exists:teams,id'],
-            'sprint' => ['nullable', 'string', 'max:20'], // sprint id or the literal "backlog"
+            'sprint' => ['nullable', 'string', 'max:20'],
             'assignee_ids' => ['nullable', 'array'],
             'assignee_ids.*' => ['integer', 'exists:users,id'],
             'due' => ['nullable', Rule::in(['overdue', 'today', 'week'])],

@@ -6,7 +6,6 @@ namespace Tests\Feature\Components;
 
 use PHPUnit\Framework\Attributes\Group;
 
-/** <x-rich-styles>: the rules that style rich text and the editor. They must exist exactly once on a page. */
 class RichStylesTest extends ComponentTestCase
 {
     private const RULE = '.rich-text ul';

@@ -17,12 +17,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/**
- * The two one-of-N tables: comment_mentions names exactly one comment, and attachments names exactly one
- * parent out of four. The CHECK constraints are the rule, so this test asks the database rather than the models, and it
- * also proves the cascade deletes and the one column that must stay out of the CHECK (deleted_by, SET NULL, which
- * MySQL refuses to combine with a CHECK that reads it: error 3823).
- */
 class ParentConstraintTest extends TestCase
 {
     use RefreshDatabase;
@@ -115,7 +109,6 @@ class ParentConstraintTest extends TestCase
             'user_id' => User::factory()->create()->id, 'ticket_comment_id' => $comment->id, 'created_at' => now(),
         ]);
 
-        // A raw delete, so no observer writes an activity row for a ticket that is already gone.
         DB::table('tickets')->where('id', $ticket->id)->delete();
 
         $this->assertSame(0, DB::table('ticket_comments')->count());

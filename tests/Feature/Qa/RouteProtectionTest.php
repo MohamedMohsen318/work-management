@@ -12,27 +12,13 @@ use Illuminate\Routing\Route;
 use Tests\Support\Routes;
 use Tests\TestCase;
 
-/**
- * Reads the real route table (through Tests\Support\Routes), so a route added tomorrow is checked without anyone
- * remembering to write a test. The PROOF is made of HTTP requests:
- *  1. every application route behind "auth" sends a guest to the login page;
- *  2. the routes open to guests are exactly the known ones;
- *  3. every route that CHANGES data refuses a client who has no relation to the item (403 or 404);
- *  4. a deactivated account is logged out instead of being served a page.
- * The scan of controller source for authorize()/can() calls is kept only as an auxiliary check (test names start
- * with test_aux_): it can be fooled by a refactor, so it never replaces the requests above.
- */
 class RouteProtectionTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** Open to guests on purpose. A new entry needs a security review first. */
     private const PUBLIC_ROUTES = ['locale.update', 'public-ticket'];
 
-    /** Change data, but only ever the signed-in user's own data, so there is nothing to authorise. */
     private const OWN_DATA_ROUTES = ['logout', 'profile.update', 'notifications.read-all'];
-
-    // ------------------------------------------------------------------ 1
 
     public function test_every_route_behind_auth_sends_a_guest_to_the_login_page(): void
     {
@@ -61,8 +47,6 @@ class RouteProtectionTest extends TestCase
         $this->assertSame([], $failures, "A guest got further than the login page:\n".implode("\n", $failures));
         $this->assertSame([], $unreachable, "No example URL satisfies these routes' parameter rules, so they were not checked:\n".implode("\n", $unreachable));
     }
-
-    // ------------------------------------------------------------------ 2
 
     public function test_the_routes_open_to_guests_are_exactly_the_known_ones(): void
     {
@@ -97,11 +81,8 @@ class RouteProtectionTest extends TestCase
             $this->get(route($name))->assertRedirect(route('overview'));
         }
 
-        // Registration is closed (D-2): there is no register route to bounce, the path does not exist.
         $this->get('/register')->assertNotFound();
     }
-
-    // ------------------------------------------------------------------ 3
 
     public function test_every_writing_route_refuses_a_client_who_has_no_relation_to_the_item(): void
     {
@@ -109,14 +90,11 @@ class RouteProtectionTest extends TestCase
         $failures = [];
         $unreachable = [];
 
-        // Real records in the URL, so a 404 can only come from the scope, never from a missing row.
         foreach (Routes::writingBehindAuth() as $route) {
             if (in_array($route->getName(), self::OWN_DATA_ROUTES, true)) {
                 continue;
             }
 
-            // Opening a ticket is intake, and intake is the owner's and both operations roles'. An
-            // operations member of another team is allowed to file one, so this route is not a scope question.
             if ($route->getName() === 'tickets.store') {
                 continue;
             }
@@ -143,21 +121,16 @@ class RouteProtectionTest extends TestCase
         $this->assertSame([], $unreachable, "No URL could be built for these routes, so they were not checked:\n".implode("\n", $unreachable));
     }
 
-    // ------------------------------------------------------------------ 4
-
     public function test_a_deactivated_account_is_logged_out_not_served_a_page(): void
     {
         $inactive = $this->makeUser(['technicalMember', 'inactive']);
 
-        // A write: the session must end, not answer 403 and stay open.
         $this->actingAs($inactive)->post(route('tickets.store'), [])->assertRedirect(route('login'));
         $this->assertGuest();
 
         $this->actingAs($inactive)->get(route('tickets.index'))->assertRedirect(route('login'));
         $this->assertGuest();
     }
-
-    // ------------------------------------------------------------- auxiliary source scan
 
     public function test_aux_every_writing_route_calls_a_policy_a_gate_or_a_role_middleware(): void
     {
@@ -182,7 +155,7 @@ class RouteProtectionTest extends TestCase
 
     public function test_aux_the_source_scan_would_notice_a_missing_authorize(): void
     {
-        // Guards the scan: a method with no authorisation at all must be reported.
+
         $this->assertFalse($this->sourceDecides(new \ReflectionMethod(self::class, 'decidesWhoMayUseIt')));
         $this->assertTrue($this->sourceDecides(new \ReflectionMethod(TicketController::class, 'destroy')));
     }
@@ -225,7 +198,6 @@ class RouteProtectionTest extends TestCase
         return false;
     }
 
-    /** True when the body of the method asks a policy or a gate (authorize(, can(, Gate::). */
     private function sourceDecides(\ReflectionFunctionAbstract $function): bool
     {
         $file = $function->getFileName();
@@ -234,7 +206,6 @@ class RouteProtectionTest extends TestCase
         $lines = file($file) ?: [];
         $body = implode('', array_slice($lines, $function->getStartLine() - 1, $function->getEndLine() - $function->getStartLine() + 1));
 
-        // "authorize(): bool" is the method's own signature, so ask for a call with an argument.
         return (bool) preg_match('/(->authorize\(\s*[\'"$A-Za-z]|Gate::(authorize|allows|denies|check)\(|->can\(\s*[\'"$A-Za-z]|->cannot\(\s*[\'"$A-Za-z])/', $body);
     }
 }

@@ -6,7 +6,6 @@ namespace Tests\Feature\Components;
 
 use PHPUnit\Framework\Attributes\Group;
 
-/** <x-empty-state>: the "nothing here yet" message, as a block or as a table row. */
 class EmptyStateTest extends ComponentTestCase
 {
     public function test_the_default_text_comes_from_the_language_file(): void

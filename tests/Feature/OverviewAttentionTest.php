@@ -15,10 +15,9 @@ class OverviewAttentionTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** Explicit values: the factories pick random priorities and due dates. */
     private function quietTicket(array $attributes = []): Ticket
     {
-        // the test's own team: a manager's overview only counts what their team holds
+
         return Ticket::factory()->create($attributes + ['team_id' => $this->defaultTeam()->id, 'priority' => Priority::Low, 'due_date' => now()->addDays(30)]);
     }
 
@@ -27,7 +26,6 @@ class OverviewAttentionTest extends TestCase
         return Task::factory()->create($attributes + ['team_id' => $this->defaultTeam()->id, 'priority' => Priority::Low, 'due_date' => now()->addDays(30)->toDateString()]);
     }
 
-    /** The HTML of one tab panel (panels are rendered in the order tickets, tasks, blocked). */
     private function panel(string $html, string $name): string
     {
         $start = strpos($html, 'data-attn-panel="'.$name.'"');

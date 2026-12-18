@@ -22,7 +22,7 @@ class ResolveTicketRequest extends FormRequest
         return [
             'result' => ['required', Rule::enum(ResolutionResult::class)],
             'summary' => ['required', 'string', 'min:10', 'max:2000'],
-            // Only an owner closing a ticket that still has open tasks needs it, and only then is it required.
+
             'closure_reason' => ['nullable', 'string', 'min:'.TicketClosureGuard::MINIMUM_REASON, 'max:2000'],
         ];
     }

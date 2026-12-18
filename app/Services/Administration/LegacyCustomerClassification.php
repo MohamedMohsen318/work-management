@@ -6,7 +6,6 @@ namespace App\Services\Administration;
 
 use RuntimeException;
 
-/** Shared by preflight and M-2. Explicit review beats an automatic suggestion. */
 final class LegacyCustomerClassification
 {
     /** @return array<string, string> */
@@ -54,7 +53,6 @@ final class LegacyCustomerClassification
             return $decision;
         }
 
-        // Explicit organization words only. Personal-name shapes overlap with company names.
         if (preg_match('/(?:^|[^\p{L}\p{N}])(?:inc|llc|ltd|gmbh|plc|co|company|corp|corporation|limited|holdings|شركة|شركه|مؤسسة|مؤسسه)(?:$|[^\p{L}\p{N}])/iu', $name) === 1) {
             return 'company';
         }

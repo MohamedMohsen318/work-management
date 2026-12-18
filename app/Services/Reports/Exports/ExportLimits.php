@@ -6,10 +6,8 @@ namespace App\Services\Reports\Exports;
 
 use App\Services\Reports\ReportTooLarge;
 
-/** The only place that knows how many rows an export may hold, and the only one that refuses a larger one. */
 final class ExportLimits
 {
-    /** kind of report => format => most rows */
     private const LIMITS = [
         'tickets' => ['pdf' => 500, 'xlsx' => 2000],
         'achievement' => ['pdf' => 2000, 'xlsx' => 2000],

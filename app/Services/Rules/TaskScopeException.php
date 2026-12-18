@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Rules;
 
-/** A person tried to act on a team, sprint or assignee that is outside what their role allows (see TaskTeamGuard). */
 final class TaskScopeException extends BusinessRuleException
 {
     private function __construct(string $key)

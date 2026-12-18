@@ -4,11 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Rules;
 
-/**
- * One of the six integrity assertions of a company merge failed, or a counter was about to go below zero. It names the
- * assertion and the first offending ids, and the merge's transaction rolls back: a merge either lands whole or does
- * not land at all.
- */
 final class ClusterMergeIntegrityException extends BusinessRuleException
 {
     /** @param list<int> $ids */

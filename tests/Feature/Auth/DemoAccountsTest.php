@@ -17,10 +17,6 @@ class DemoAccountsTest extends TestCase
 
     private const PASSWORD = 'demo-account-pass-1';
 
-    /**
-     * The demo no longer publishes one account per role: it publishes two, one from each team, and never the owner
-     * (config/demo.php). What the old test protected - no role is doubled and the owner is not published - still holds.
-     */
     public function test_the_demo_publishes_one_account_per_role_and_never_the_owner(): void
     {
         $roles = array_column(config('demo.accounts'), 'role');

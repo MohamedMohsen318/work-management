@@ -12,10 +12,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\QaWorld;
 use Tests\TestCase;
 
-/**
- * Team, assignee and follower limits of tickets (create and edit), and the lists the screens offer.
- * Admins and project managers use the existing canManageProjects() and are not limited to a team.
- */
 class TicketTeamScopeTest extends TestCase
 {
     use RefreshDatabase;
@@ -48,8 +44,6 @@ class TicketTeamScopeTest extends TestCase
         return Ticket::query()->count();
     }
 
-    // ------------------------------------------------------------------ create: team
-
     public function test_a_member_cannot_create_a_ticket_in_a_team_they_do_not_belong_to(): void
     {
         $before = $this->ticketCount();
@@ -74,7 +68,7 @@ class TicketTeamScopeTest extends TestCase
 
     public function test_the_owner_and_the_operations_manager_may_create_in_any_team(): void
     {
-        // Phase 2 made intake an operations function: the technical manager no longer creates a ticket at all.
+
         foreach (['admin', 'ops_pm'] as $role) {
             $before = $this->ticketCount();
 
@@ -86,12 +80,9 @@ class TicketTeamScopeTest extends TestCase
         }
     }
 
-    // ------------------------------------------------------------------ create: assignees
-
     public function test_an_assignee_from_another_team_is_refused_for_everyone(): void
     {
-        // The owner creates in any team; an operations member creates in their own. Both are refused the moment the
-        // list holds somebody from the other team.
+
         $cases = [
             'owner, technical team' => [$this->w->admin, $this->w->team, $this->w->teammate, $this->w->outsider],
             'operations member, operations team' => [$this->w->follower, $this->w->otherTeam, $this->w->outsider, $this->w->teammate],
@@ -124,8 +115,6 @@ class TicketTeamScopeTest extends TestCase
         $this->assertSame($before, $this->ticketCount());
     }
 
-    // ------------------------------------------------------------------ edit
-
     public function test_a_member_cannot_move_a_ticket_to_a_team_outside_their_scope(): void
     {
         $this->actingAs($this->w->assignee)
@@ -138,20 +127,18 @@ class TicketTeamScopeTest extends TestCase
 
     public function test_the_owner_moves_a_ticket_only_together_with_assignees_that_fit_the_new_team(): void
     {
-        // Two things moved in phase 2. The edit form is the owner's: a manager works inside the team that already
-        // holds the ticket. And a move to a team of the other KIND is a handoff, which is its own flow with a note
-        // (TicketWorkflowService, HandoffRoundTripTest); the edit form moves a ticket between teams of the same kind.
+
         $ticket = $this->w->ticket;
         $otherTech = Team::factory()->create(['kind' => 'technical']);
         $colleague = User::factory()->create(['team_id' => $otherTech->id, 'role' => 'technical_team_member']);
 
         $this->actingAs($this->w->admin)
             ->put(route('tickets.update', $ticket), ['team_id' => $otherTech->id])
-            ->assertSessionHasErrors('team_id'); // the current assignee belongs to the old team
+            ->assertSessionHasErrors('team_id');
         $this->assertSame($this->w->team->id, $ticket->fresh()->team_id);
 
         $this->put(route('tickets.update', $ticket), ['team_id' => $otherTech->id, 'assignee_ids' => [$this->w->teammate->id]])
-            ->assertSessionHasErrors('assignee_ids'); // still the wrong team
+            ->assertSessionHasErrors('assignee_ids');
         $this->assertSame($this->w->team->id, $ticket->fresh()->team_id);
 
         $this->put(route('tickets.update', $ticket), ['team_id' => $otherTech->id, 'assignee_ids' => [$colleague->id]])
@@ -164,19 +151,17 @@ class TicketTeamScopeTest extends TestCase
     public function test_editing_other_fields_keeps_an_assignee_who_was_already_on_the_ticket(): void
     {
         $legacy = Ticket::factory()->create(['team_id' => $this->w->otherTeam->id, 'created_by' => $this->w->outsider->id]);
-        $legacy->assignees()->attach($this->w->assignee->id); // from the other team: it was there before the rule
+        $legacy->assignees()->attach($this->w->assignee->id);
 
         $this->actingAs($this->w->assignee)
             ->put(route('tickets.update', $legacy), ['title' => 'Renamed', 'team_id' => $this->w->otherTeam->id, 'assignee_ids' => [$this->w->assignee->id]])
             ->assertSessionHasNoErrors();
 
         $this->put(route('tickets.update', $legacy), ['assignee_ids' => [$this->w->assignee->id, $this->w->teammate->id]])
-            ->assertSessionHasErrors('assignee_ids'); // a NEW person must belong to the ticket's team
+            ->assertSessionHasErrors('assignee_ids');
 
         $this->assertSame('Renamed', $legacy->fresh()->title);
     }
-
-    // ------------------------------------------------------------------ followers
 
     public function test_a_member_adds_a_colleague_of_their_team_as_a_follower_but_not_one_of_another_team(): void
     {
@@ -203,7 +188,6 @@ class TicketTeamScopeTest extends TestCase
             ->put(route('tickets.update', $ticket), ['follower_ids' => [$inactive->id]])
             ->assertSessionHasErrors('follower_ids');
 
-        // the follower from another team already follows the ticket (target rule Q-3): saving the list keeps them
         $this->put(route('tickets.update', $ticket), ['follower_ids' => [$this->w->follower->id, $this->w->follower->id]])
             ->assertSessionHasNoErrors();
         $this->assertTrue($ticket->followers()->whereKey($this->w->follower->id)->exists());
@@ -211,8 +195,7 @@ class TicketTeamScopeTest extends TestCase
 
     public function test_the_owner_may_add_any_active_account_as_a_follower(): void
     {
-        // A manager adds people of their own team or of the ticket's team; adding somebody from the other side is the
-        // owner's (TicketScope::mayFollow).
+
         $foreignColleague = User::factory()->create(['team_id' => $this->w->otherTeam->id]);
 
         $this->actingAs($this->w->admin)
@@ -222,13 +205,10 @@ class TicketTeamScopeTest extends TestCase
         $this->assertTrue($this->w->ticket->followers()->whereKey($foreignColleague->id)->exists());
     }
 
-    // ------------------------------------------------------------------ the lists the screens offer
-
-    /** Names that make it obvious which team a person or a team comes from on the page. */
     private function names(): void
     {
-        $this->w->outsider->update(['name' => 'Tamer Teammate']);   // the operations team, which is the actor's team
-        $this->w->team->update(['name' => 'Hidden Other Team']);     // the technical team
+        $this->w->outsider->update(['name' => 'Tamer Teammate']);
+        $this->w->team->update(['name' => 'Hidden Other Team']);
         User::factory()->create(['name' => 'Zed Bystander', 'team_id' => $this->w->team->id]);
         User::factory()->create(['name' => 'Zed Foreign Colleague', 'team_id' => $this->w->team->id]);
     }
@@ -238,9 +218,6 @@ class TicketTeamScopeTest extends TestCase
         $this->names();
         $this->actingAs($this->w->follower);
 
-        // The create form is the operations member's own: their team's people, nobody else's, and no other team to
-        // pick. The index offers the same people in its filters. The ticket page is not part of this: it belongs to
-        // the team that holds the ticket, so it names that team and its members by design.
         $this->get(route('tickets.create'))->assertOk()
             ->assertSee('Tamer Teammate')
             ->assertDontSee('Zed Bystander')
@@ -273,7 +250,6 @@ class TicketTeamScopeTest extends TestCase
         }
     }
 
-    /** The part of the create page that holds the assignee options (it comes before the followers block). */
     private function assigneesBlock(string $html): string
     {
         $start = strpos($html, 'assignee_ids');

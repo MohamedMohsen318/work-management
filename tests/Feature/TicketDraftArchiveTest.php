@@ -21,7 +21,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
-/** Tickets backlog item 2: Draft and Archived as real statuses. */
 class TicketDraftArchiveTest extends TestCase
 {
     use RefreshDatabase;
@@ -31,7 +30,7 @@ class TicketDraftArchiveTest extends TestCase
     {
         return $overrides + [
             'title' => 'Half written ticket',
-            'team_id' => auth()->user()?->team_id ?? Team::factory()->create()->id, // a member works in their own team
+            'team_id' => auth()->user()?->team_id ?? Team::factory()->create()->id,
             'category' => TicketCategory::Bug->value,
             'priority' => 'high',
             'draft' => '1',
@@ -47,8 +46,6 @@ class TicketDraftArchiveTest extends TestCase
     {
         return Ticket::factory()->resolved()->status(TicketStatus::Archived)->create($attributes);
     }
-
-    // ------------------------------------------------------------------ drafts
 
     public function test_a_draft_needs_only_title_team_category_and_priority_and_notifies_nobody(): void
     {
@@ -89,11 +86,10 @@ class TicketDraftArchiveTest extends TestCase
         $creator = $this->makeUser();
         $draft = $this->draft($creator);
 
-        // Same team: the draft is inside the stranger's scope and the draft rule answers 403. Another team never sees it exist: 404.
         $this->actingAs($this->makeUser(null, $draft->team))->get(route('tickets.show', $draft))->assertForbidden();
         $this->actingAs($this->makeUser())->get(route('tickets.show', $draft))->assertNotFound();
         $this->actingAs($creator)->get(route('tickets.show', $draft))->assertOk();
-        // Phase 2: a draft belongs to its creator and the owner. The project manager who is not the creator does not.
+
         $this->actingAs($this->makeUser('admin'))->get(route('tickets.show', $draft))->assertOk();
         $this->actingAs($this->makeUser('projectManager', $draft->team))->get(route('tickets.show', $draft))->assertForbidden();
     }
@@ -169,8 +165,6 @@ class TicketDraftArchiveTest extends TestCase
         app(TicketService::class)->resolve($draft, ResolutionResult::Fixed, 'Token was refreshed and verified.', $user);
     }
 
-    // ---------------------------------------------------------------- archive
-
     public function test_archiving_a_resolved_ticket_keeps_its_resolution_and_is_not_a_reopen(): void
     {
         $user = $this->signIn('projectManager');
@@ -202,8 +196,6 @@ class TicketDraftArchiveTest extends TestCase
         $ticket = $this->archived(['team_id' => $pm->team_id]);
         $operations = Team::factory()->operations()->create();
 
-        // Restoring opens the ticket, and Open is held by an operations team, so the move names the team that receives
-        // it (workflow.team_kind_required).
         $this->patch(route('tickets.status', $ticket), ['status' => 'open', 'handoff_team_id' => $operations->id])->assertSessionHasNoErrors();
 
         $ticket->refresh();
@@ -234,11 +226,9 @@ class TicketDraftArchiveTest extends TestCase
         app(TicketService::class)->resolve($this->archived(), ResolutionResult::Fixed, 'Token was refreshed and verified.', $user);
     }
 
-    // ------------------------------------------------------------ policy + cards
-
     public function test_the_policy_follows_the_status(): void
     {
-        $team = Team::factory()->create(); // one team: what keeps the stranger out of the draft is the draft rule, not the scope
+        $team = Team::factory()->create();
         $member = $this->makeUser(null, $team);
         $stranger = $this->makeUser(null, $team);
         $draft = $this->draft($member, ['team_id' => $team->id]);
@@ -252,7 +242,7 @@ class TicketDraftArchiveTest extends TestCase
         $this->assertFalse($member->can('share', $draft), 'a draft has no client page');
         $this->assertFalse($member->can('resolve', $draft));
         $this->assertFalse($member->can('resolve', $archived));
-        // Phase 2: resolving, archiving and restoring follow the holding team's manager, not every member of the team.
+
         $this->assertFalse($member->can('resolve', $resolved));
         $this->assertTrue($manager->can('resolve', $resolved));
         $this->assertFalse($member->can('archive', $resolved));

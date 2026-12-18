@@ -12,14 +12,6 @@ use App\Services\Tech\Tickets\TicketCommentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-/**
- * The three acts that belong to a comment whichever item it hangs on: edit its words, move it between
- * the two ticket threads, delete it. Writing a comment is the per-subject controller's job, because only a ticket
- * comment has a visibility to choose; these three keep the route names the application already used
- * (comments.destroy) so nothing that links to a comment has to change.
- *
- * The comment arrives already resolved by the "comment" route binding, which looks in both tables.
- */
 class CommentController extends Controller
 {
     public function __construct(
@@ -44,7 +36,7 @@ class CommentController extends Controller
 
     public function visibility(Request $request, TicketComment|TaskComment $comment): RedirectResponse
     {
-        // Only a ticket comment has a thread to move; a task comment id is not a page that exists.
+
         abort_unless($comment instanceof TicketComment, 404);
 
         $this->authorize('changeVisibility', $comment);

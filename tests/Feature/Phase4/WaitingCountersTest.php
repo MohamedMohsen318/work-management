@@ -11,7 +11,6 @@ use App\Services\StatsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** The waiting counter replays the activity rows, and returns what the old history replay returned. */
 class WaitingCountersTest extends TestCase
 {
     use RefreshDatabase;
@@ -20,7 +19,6 @@ class WaitingCountersTest extends TestCase
     {
         $waiting = [TicketStatus::WaitingForOperations, TicketStatus::WaitingForCustomerResponse, TicketStatus::OnHold];
 
-        // Two tickets that sit in a waiting status now, one that moved out of one, one that never waited.
         foreach ([[TicketStatus::Open, TicketStatus::WaitingForOperations], [TicketStatus::Open, TicketStatus::OnHold], [TicketStatus::WaitingForCustomerResponse, TicketStatus::InProgress], [TicketStatus::Open]] as $path) {
             $ticket = Ticket::factory()->create(['status' => $path[0]]);
             $ticket->activities()->create(['action' => 'status_changed', 'to_status' => $path[0]->value, 'to_workflow_owner' => $path[0]->workflowOwner()?->value, 'created_at' => now()->subDays(3)]);

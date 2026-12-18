@@ -21,7 +21,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
-/** The ticket performance report. Drafts are not work yet, so every figure leaves them out. */
 final class TicketReport
 {
     public function __construct(private readonly ReportClock $clock, private readonly MentionParser $mentions,
@@ -106,7 +105,7 @@ final class TicketReport
             ->when($f->category, fn (Builder $q, TicketCategory $v) => $q->where('category', $v->value))
             ->when($f->priority, fn (Builder $q, string $v) => $q->where('priority', $v))
             ->when($f->assigneeId, fn (Builder $q, int $v) => $q->whereHas('assignees', fn (Builder $a) => $a->where('users.id', $v)))
-            // The kind is a generated column (phase 1): a company ticket or a general one, never a blank cell.
+
             ->when($f->kind, fn (Builder $q, string $v) => $q->where('tickets.kind', $v))
             ->when($f->cluster !== null, fn (Builder $q) => $f->cluster === ReportFilters::NO_CLUSTER
                 ? $q->whereNull('tickets.cluster_id')
@@ -155,12 +154,10 @@ final class TicketReport
         ];
     }
 
-    /** Average minutes between a ticket being created and its first status change. */
     private function firstActionMinutes(ReportFilters $f, ?User $viewer = null): int
     {
         $tickets = $this->created($f, $viewer)->orderByDesc('id')->limit(1000)->get();
 
-        // The first row is the creation itself (from null to the initial status), so the second one is the first move.
         $moves = TicketActivity::query()->whereIn('ticket_id', $tickets->pluck('id'))->whereNotNull('to_status')
             ->orderBy('created_at')->orderBy('id')->get(['ticket_id', 'created_at'])
             ->groupBy('ticket_id')->map(fn (Collection $rows): mixed => $rows->get(1)?->created_at);

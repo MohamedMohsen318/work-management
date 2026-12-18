@@ -15,16 +15,6 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
-/**
- * The company report (phase 7): the customer side of the work, one row per company.
- *
- * Columns: the tickets of the company that are open right now, the ones closed inside the period, the average time
- * from opening to closing for those closed tickets, how many recurring problems (clusters with more than one
- * occurrence) the company has, and how many customer-visible updates were written on its tickets in the period.
- *
- * The general tickets, which belong to no company, are one row of their own with the same shape, so the totals always
- * reconcile with the ticket report instead of quietly dropping them.
- */
 final class CompanyReport
 {
     /** @return array{rows: list<array<string, mixed>>, totals: array<string, mixed>} */

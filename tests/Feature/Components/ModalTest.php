@@ -7,7 +7,6 @@ namespace Tests\Feature\Components;
 use DOMDocument;
 use PHPUnit\Framework\Attributes\Group;
 
-/** <x-modal>: a dialog opened by an event that carries its name. */
 class ModalTest extends ComponentTestCase
 {
     public function test_it_prints_the_title_and_the_slot(): void

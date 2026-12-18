@@ -13,7 +13,6 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
-/** Realistic tasks: finished sprints, the active sprint (with blocked / overdue items), the planned sprint and a large backlog. */
 class TaskSeeder extends Seeder
 {
     /** @var list<array{0:string,1:string,2:TaskStatus,3:Priority,4:int,5:int,6:list<string>}> */
@@ -48,7 +47,7 @@ class TaskSeeder extends Seeder
 
     public function run(): void
     {
-        // The first task this seeder writes is its own marker: a second run writes nothing.
+
         if (Task::query()->where('title', 'Implement user SSO (OIDC)')->exists()) {
             $this->command->info('TaskSeeder: the demo tasks are already there; nothing was written.');
 
@@ -62,7 +61,6 @@ class TaskSeeder extends Seeder
         $planned = Sprint::query()->where('team_id', $platform->id)->where('name', 'Sprint 25')->firstOrFail();
         $sprint23 = Sprint::query()->where('team_id', $platform->id)->where('name', 'Sprint 23')->firstOrFail();
 
-        // ---- active sprint
         foreach (self::ACTIVE as $i => [$title, $assignee, $status, $priority, $done, $total, $items]) {
             $task = $this->task($title, $platform, $active, $status, $priority, $admin, now()->subDays(20 - $i));
             $task->due_date = $status === TaskStatus::Blocked && $i === 2 ? now()->subDays(3) : now()->addDays(3 + $i % 7);
@@ -72,13 +70,11 @@ class TaskSeeder extends Seeder
             $this->checklist($task, $items, $status === TaskStatus::Completed ? $total : $done);
         }
 
-        // ---- planned sprint
         foreach (['Audit logging for sensitive actions', 'Bulk operations for tickets', 'Sprint velocity widget'] as $title) {
             $task = $this->task($title, $platform, $planned, TaskStatus::ToDo, Priority::Medium, $admin, now()->subDays(3));
             $task->assignees()->sync([$users['emma.reyes']]);
         }
 
-        // ---- last sprint: mostly completed, a few carried over into the active sprint
         foreach (range(1, 9) as $i) {
             $task = $this->task("Sprint 23 deliverable #$i", $platform, $sprint23, $i <= 8 ? TaskStatus::Completed : TaskStatus::Cancelled, Priority::Medium, $admin, now()->subDays(40));
             $task->completed_at = $i <= 8 ? now()->subDays(20 + $i) : null;
@@ -89,7 +85,6 @@ class TaskSeeder extends Seeder
             'carried_over_from_sprint_id' => $sprint23->id, 'carry_over_reason' => 'In progress (larger than estimated)',
         ]);
 
-        // ---- other teams' sprints
         foreach (Sprint::query()->whereIn('name', ['Sprint 12', 'Sprint 8', 'SPR-42 – New Store Onboarding'])->get() as $sprint) {
             foreach (range(1, 4) as $i) {
                 $status = [TaskStatus::Completed, TaskStatus::InProgress, TaskStatus::ToDo, TaskStatus::Blocked][$i - 1];
@@ -98,27 +93,24 @@ class TaskSeeder extends Seeder
             }
         }
 
-        // ---- backlog (spread over teams)
         $teams = Team::query()->get();
         foreach (self::BACKLOG as $i => [$title, $priority]) {
             $team = $i % 4 === 0 ? $platform : $teams[$i % $teams->count()];
             $task = $this->task($title, $team, null, $i % 3 === 0 ? TaskStatus::InProgress : TaskStatus::ToDo, $priority, $admin, now()->subDays(2 + $i));
             $task->due_date = now()->addDays($i % 5 === 0 ? -($i % 4 + 1) : 5 + $i * 2);
             $task->saveQuietly();
-            if ($i % 4 !== 3) { // some stay unassigned on purpose
+            if ($i % 4 !== 3) {
                 $task->assignees()->sync([$users->values()[$i % $users->count()]]);
             }
             $this->checklist($task, ['Analysis', 'Implementation', 'Review', 'Release'], $i % 3);
         }
 
-        // reference numbers
         Task::query()->orderBy('id')->get()->each(fn (Task $t) => $t->forceFill(['reference' => 'TSK-'.(1000 + $t->id)])->saveQuietly());
     }
 
     private function task(string $title, Team $team, ?Sprint $sprint, TaskStatus $status, Priority $priority, User $creator, Carbon $createdAt): Task
     {
-        // The reference the observer will store on the "created" row, known before the insert: the run rewrites every
-        // reference at the end, and a created row naming the placeholder would be a line the demo page shows.
+
         $reference = 'TSK-'.(1000 + (int) Task::query()->max('id') + 1);
 
         $task = new Task([
@@ -136,8 +128,6 @@ class TaskSeeder extends Seeder
         $task->updated_at = $createdAt;
         $task->completed_at = $status === TaskStatus::Completed ? $createdAt->copy()->addDays(5) : null;
 
-        // Not saveQuietly: the observer writes the "created" activity row and derives blocked_at, so the demo has a
-        // task timeline and a stalled-task page that are real. The timestamps are already set above, so it keeps them.
         $task->save();
 
         return $task;

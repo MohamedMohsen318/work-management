@@ -10,13 +10,6 @@ use App\Models\Team;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
-/**
- * Reference lists for the tasks screens, limited to what the signed-in person may see and use.
- * LookupService (shared) is untouched: it still returns everyone, tasks just no longer use it for people and teams.
- *
- * Admins and project managers get everything. A member gets their own team and the people of that team
- * (plus, on a task page, the people already on that task: they are already visible there, so nothing leaks).
- */
 class TaskLookupService
 {
     /** Teams the viewer can pick for a task. $task adds the task's own team so the page can display it. @return Collection<int, Team> */

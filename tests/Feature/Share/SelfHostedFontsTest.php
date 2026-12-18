@@ -9,7 +9,6 @@ use App\Services\Tech\Tickets\TicketShareService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** G-6: a customer visit loads no third-party asset, so both font families are served by this site. */
 class SelfHostedFontsTest extends TestCase
 {
     use RefreshDatabase;

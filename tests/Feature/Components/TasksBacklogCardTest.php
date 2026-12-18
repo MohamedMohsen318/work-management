@@ -11,7 +11,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\LoadsTaskAreaRoutes;
 
-/** <x-tasks.backlog-card>: the backlog counter. A wrapper around the shared counter card. */
 class TasksBacklogCardTest extends ComponentTestCase
 {
     use LoadsTaskAreaRoutes, RefreshDatabase;

@@ -4,11 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Rules;
 
-/**
- * A file was offered to a comment that cannot hold one. Two ways in: uploading to a customer-visible
- * comment, and flipping an internal comment that already holds files to the customer thread. The message names the
- * files, because "refused" without the names leaves the person guessing which one to remove.
- */
 final class CommentAttachmentRefusedException extends BusinessRuleException
 {
     /** @param list<string> $names */

@@ -11,7 +11,6 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-/** A plain HTML view, not markdown: employee names are user input and must never turn into links. */
 class WeeklyReportMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;

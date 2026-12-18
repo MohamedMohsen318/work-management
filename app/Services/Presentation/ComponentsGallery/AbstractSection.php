@@ -34,7 +34,6 @@ abstract class AbstractSection implements SectionDefinition
         );
     }
 
-    /** Replaces {t:name} with the sample text of the current language. */
     protected function tokens(string $code): string
     {
         return (string) preg_replace_callback(

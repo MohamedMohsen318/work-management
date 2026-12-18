@@ -14,11 +14,6 @@ use App\Services\Tech\Tickets\TicketCommentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * Moving a comment between the two ticket threads is a permission, not an edit: the owner and the
- * operations manager of the team that holds the ticket may do it, the author alone may not. The move writes exactly
- * one activity row naming the actor and the two values, and never the body.
- */
 class CommentVisibilityChangeTest extends TestCase
 {
     use RefreshDatabase;
@@ -115,7 +110,6 @@ class CommentVisibilityChangeTest extends TestCase
         $task = Task::factory()->create(['team_id' => $author->team_id]);
         $comment = TaskComment::factory()->create(['task_id' => $task->id, 'author_id' => $author->id]);
 
-        // The route takes a ticket comment; a task comment id answers 404 because the binding only finds ticket ones.
         $this->patch('/comments/'.$comment->id.'/visibility', ['visibility' => 'customer'])->assertNotFound();
 
         $this->assertSame(1, TaskComment::query()->count());

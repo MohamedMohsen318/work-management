@@ -6,22 +6,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * M-6: fill the four tables from activity_logs and ticket_status_histories.
- *
- * The dedupe rule, exactly as the paper states it:
- *   1. every ticket_status_histories row becomes a ticket_activities row with action status_changed, both statuses, both
- *      workflow owners, the actor and the original created_at;
- *   2. a status_changed activity row whose ticket, from, to and actor match a history row inside a two-second window is
- *      NOT written a second time: its properties are copied into the surviving row as meta.legacy_activity;
- *   3. an unmatched status_changed activity row is written on its own with meta.legacy_source = activity_logs.
- *
- * The migration is idempotent: a row is skipped when a row with the same meta.legacy_source and meta.legacy_id is
- * already there, so a half-finished run can be repeated.
- */
 return new class extends Migration
 {
-    /** The action names each table accepts; task_completed is the one name the split renames. */
     private const TICKET = [
         'created', 'updated', 'deleted', 'status_changed', 'priority_changed', 'resolved', 'reopened',
         'assignees_changed', 'follower_added', 'follower_removed', 'comment_added', 'attachment_added',
@@ -39,7 +25,6 @@ return new class extends Migration
 
     private const USER = ['role_changed'];
 
-    /** The two-second window, rule 2. */
     private const WINDOW_SECONDS = 2;
 
     /** @var array<string, array<int, true>> */
@@ -58,12 +43,12 @@ return new class extends Migration
 
         DB::table('activity_logs')->orderBy('id')->chunkById(500, function ($rows) use (&$pending, &$buffer): void {
             foreach ($rows as $row) {
-                // M-4 wrote the class name rather than the morph alias, so both spellings name the same table here.
+
                 $type = $this->type((string) ($row->subject_type ?? ''));
                 $event = (string) $row->event;
 
                 if ($type === null || $row->subject_id === null) {
-                    continue; // a row with no subject of a known type cannot be placed in any of the four tables
+                    continue;
                 }
 
                 if ($type === 'ticket' && $event === 'status_changed') {
@@ -89,9 +74,6 @@ return new class extends Migration
         $this->insertUnmatched($pending);
     }
 
-    /**
-     * M-6 deletes only the rows it wrote: the four tables belong to M-5, which drops them on the way down.
-     */
     public function down(): void
     {
         foreach (['ticket' => 'ticket_activities', 'task' => 'task_activities', 'sprint' => 'sprint_activities', 'user' => 'user_events'] as $table) {
@@ -128,7 +110,7 @@ return new class extends Migration
 
         $this->used = [];
         $buffer = [];
-        $previous = []; // ticket_id => owner of the previous history row, which is this row's from_workflow_owner
+        $previous = [];
 
         DB::table('ticket_status_histories')->orderBy('ticket_id')->orderBy('created_at')->orderBy('id')
             ->chunk(500, function ($rows) use (&$buffer, &$previous, $index, $pending): void {
@@ -301,7 +283,6 @@ return new class extends Migration
         };
     }
 
-    /** The subject type of a row as the four tables name it, whichever spelling the old row used. */
     private function type(string $raw): ?string
     {
         return match ($raw) {
@@ -313,7 +294,6 @@ return new class extends Migration
         };
     }
 
-    /** The name the target table uses, or null when the old event has no home there. */
     private function action(string $type, string $event): ?string
     {
         $name = $type === 'task' && $event === 'task_completed' ? 'completed' : $event;

@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Auth;
 
 trait ChecklistItemBehavior
 {
-    /** An item of a task the person cannot see does not exist for them (404). */
     public function resolveRouteBinding($value, $field = null): ?Model
     {
         $query = $this->resolveRouteBindingQuery($this, $value, $field);

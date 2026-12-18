@@ -8,7 +8,6 @@ use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use Carbon\Carbon;
 
-/** <x-tickets.countdown>: the time left to a ticket deadline, refreshed in the browser. */
 class TicketsCountdownTest extends ComponentTestCase
 {
     protected function setUp(): void

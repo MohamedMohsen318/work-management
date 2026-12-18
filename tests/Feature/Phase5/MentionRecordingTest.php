@@ -18,11 +18,6 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * Mentions are rows: written once at write time, re-synced when the words change, and still announced
- * through the existing UserMentioned event. A handle nobody has is silently ignored, and a person who cannot see the
- * item is not recorded and not told.
- */
 class MentionRecordingTest extends TestCase
 {
     use RefreshDatabase;
@@ -48,7 +43,7 @@ class MentionRecordingTest extends TestCase
 
         $this->assertSame([$mate->id], CommentMention::query()->where('ticket_comment_id', $comment->id)->pluck('user_id')->all());
         $this->assertDatabaseHas('user_notifications', ['user_id' => $mate->id, 'type' => NotificationType::Mentioned->value]);
-        // The comment itself still writes no activity row; only its visibility change ever will.
+
         $this->assertDatabaseMissing('ticket_activities', ['action' => 'comment_added']);
     }
 
@@ -124,7 +119,6 @@ class MentionRecordingTest extends TestCase
 
         $this->expectException(QueryException::class);
 
-        // The CHECK refuses a row that names no comment at all.
         CommentMention::query()->create(['user_id' => $user->id]);
     }
 }

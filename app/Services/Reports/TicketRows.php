@@ -7,16 +7,10 @@ namespace App\Services\Reports;
 use App\Models\Ticket;
 use App\Services\Content\RichText;
 
-/**
- * The one description of an exported ticket row: its columns, its labels and its cells. The CSV, the PDF and the
- * Excel file all read the same Ticket (from TicketExporter::query()) through this class.
- */
 final class TicketRows
 {
-    /** The declared columns of the PDF and Excel export, in order; each is also the key of its label in report_export.php. */
     public const COLUMNS = ['number', 'title', 'team', 'company', 'kind', 'cluster', 'category', 'priority', 'status', 'assignees', 'created', 'resolved', 'description', 'closure_reason'];
 
-    /** The CSV has had these English headers (and no description) since it was first shipped; they are not translated or renamed. */
     public const CSV_HEADERS = [
         'number' => 'Ticket ID', 'title' => 'Title', 'team' => 'Team', 'company' => 'Company', 'kind' => 'Kind', 'cluster' => 'Cluster',
         'category' => 'Category', 'priority' => 'Priority', 'status' => 'Status', 'assignees' => 'Assignees', 'created' => 'Created', 'resolved' => 'Resolved',
@@ -65,13 +59,11 @@ final class TicketRows
         ];
     }
 
-    /** The kind of ticket, named in both languages: a company ticket or a general one (phase 7). */
     private function kindLabel(Ticket $ticket): string
     {
         return __('reports.kind.'.($ticket->company_id === null ? 'general' : 'company'));
     }
 
-    /** The recurrence cluster the ticket is an occurrence of, or the named "no cluster" cell (phase 7). */
     private function clusterLabel(Ticket $ticket): string
     {
         return $ticket->cluster === null ? __('reports.by_cluster.none') : $ticket->cluster->title;

@@ -12,18 +12,8 @@ use App\Models\User;
 use App\Services\Rules\ClosureReasonRequiredException;
 use App\Services\Rules\TicketHasOpenTasksException;
 
-/**
- * The closure guard: the open-task check and the reason requirement, in one place.
- *
- * Closing means any move into resolved or archived (TicketStatus::isClosed). With open tasks on the ticket, everyone
- * but the owner is refused; the owner may do it, but only with a written reason of at least ten characters. A ticket
- * with no open task closes exactly as it did before this phase.
- *
- * Only TicketWorkflowService calls this class; no controller does, so a new way to close a ticket cannot skip it.
- */
 class TicketClosureGuard
 {
-    /** The minimum reason, in characters (not bytes) in both languages. */
     public const MINIMUM_REASON = 10;
 
     public function isClosing(TicketStatus $to): bool

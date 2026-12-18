@@ -10,7 +10,6 @@ use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
 
-/** Shared helpers of the per-component behaviour tests: render a Blade string, share validation errors, build in-memory users. */
 abstract class ComponentTestCase extends TestCase
 {
     /** @param array<string, mixed> $data */
@@ -27,7 +26,6 @@ abstract class ComponentTestCase extends TestCase
         view()->share('errors', $bag);
     }
 
-    /** An unsaved user: the components only read id, name and initials. */
     protected function person(int $id, string $name): User
     {
         $user = new User;
@@ -44,7 +42,6 @@ abstract class ComponentTestCase extends TestCase
         return preg_split('/\s+/', trim($m[1] ?? '')) ?: [];
     }
 
-    /** Collapses whitespace between tags so two renderings of the same markup compare equal. */
     protected function normalised(string $html): string
     {
         return trim((string) preg_replace('/>\s+</', '><', (string) preg_replace('/\s+/', ' ', $html)));

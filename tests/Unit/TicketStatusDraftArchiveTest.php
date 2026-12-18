@@ -7,7 +7,6 @@ namespace Tests\Unit;
 use App\Enums\TicketStatus;
 use Tests\TestCase;
 
-/** Draft and Archived are real ticket statuses: every match on TicketStatus has to know them. */
 class TicketStatusDraftArchiveTest extends TestCase
 {
     public function test_draft_and_archived_are_real_cases(): void
@@ -25,7 +24,7 @@ class TicketStatusDraftArchiveTest extends TestCase
     public function test_workflow_owner_never_throws_for_any_case_and_both_new_ones_stop_the_clock(): void
     {
         foreach (TicketStatus::cases() as $status) {
-            $status->workflowOwner(); // an exhaustive match that misses a case throws UnhandledMatchError here
+            $status->workflowOwner();
         }
 
         $this->assertNull(TicketStatus::Draft->workflowOwner());

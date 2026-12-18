@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Rules;
 
-/** A status or a handoff form names a team whose kind is not the kind the target status requires (step 3). */
 final class TeamKindMismatchException extends BusinessRuleException
 {
     public function __construct(public readonly string $expected, public readonly string $team = '')

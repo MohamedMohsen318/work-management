@@ -12,10 +12,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\QaWorld;
 use Tests\TestCase;
 
-/**
- * The people who held a ticket when it was resolved are written into the "resolved" activity row
- * (properties.assignees: list of {id, name}, same shape as the task completion snapshot).
- */
 class TicketResolveSnapshotTest extends TestCase
 {
     use RefreshDatabase;
@@ -31,9 +27,7 @@ class TicketResolveSnapshotTest extends TestCase
 
     private function resolve(Ticket $ticket): void
     {
-        // The operations manager may resolve, but only on a ticket their own team holds, and the
-        // technical manager only move a ticket it holds back to operations; the owner is the one actor that resolves a
-        // ticket sitting in a technical team. The subject here is the snapshot, not the transition table.
+
         $this->actingAs($this->w->admin)
             ->post(route('tickets.resolve', $ticket), ['result' => 'fixed', 'summary' => 'The orders sync was repaired.'])
             ->assertSessionHasNoErrors();
@@ -64,7 +58,7 @@ class TicketResolveSnapshotTest extends TestCase
         $rows = $this->resolvedRows($ticket);
         $this->assertCount(1, $rows);
         $this->assertSame($this->pair($this->w->assignee, $this->w->teammate), $rows[0]->meta['assignees']);
-        $this->assertSame('fixed', $rows[0]->meta['result']); // the existing keys are still there
+        $this->assertSame('fixed', $rows[0]->meta['result']);
     }
 
     public function test_changing_the_assignees_afterwards_does_not_change_the_snapshot(): void
@@ -92,11 +86,9 @@ class TicketResolveSnapshotTest extends TestCase
         $ticket = $this->w->ticket;
         $this->resolve($ticket);
 
-        // a reopen carries the reason it was reopened
-        // reopening and reassigning: the owner, for the same reason resolve() above uses it
         $this->actingAs($this->w->admin)->patch(route('tickets.status', $ticket), ['status' => 'reopened', 'note' => 'The sync failed again the next morning.'])->assertSessionHasNoErrors();
         $this->put(route('tickets.update', $ticket), ['assignee_ids' => [$this->w->teammate->id]])->assertSessionHasNoErrors();
-        // a reopened ticket goes back into progress before it can be resolved again (reopened -> in_progress)
+
         $this->patch(route('tickets.status', $ticket), ['status' => 'in_progress'])->assertSessionHasNoErrors();
         $this->resolve($ticket);
 

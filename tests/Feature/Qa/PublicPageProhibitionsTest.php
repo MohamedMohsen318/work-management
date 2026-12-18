@@ -15,10 +15,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/**
- * the four prohibitions, one named test each, attacking the page from outside. They are the contract the
- * customer surface is allowed to have, and the allowlist in TicketShareService::publicView() is unchanged by phase 3.
- */
 class PublicPageProhibitionsTest extends TestCase
 {
     use RefreshDatabase;
@@ -65,7 +61,6 @@ class PublicPageProhibitionsTest extends TestCase
         $this->assertStringNotContainsString('Internal comment forbidden-1', $html);
         $this->assertStringNotContainsString('comment', strtolower(strip_tags($html)), 'no comment block at all');
 
-        // and the field list did not grow to make room for one
         $this->assertEqualsCanonicalizing(
             ['reference', 'title', 'description', 'status', 'priority', 'created_at', 'updated_at', 'due_date', 'resolution', 'expires_at'],
             array_keys(app(TicketShareService::class)->publicView($ticket->fresh())),

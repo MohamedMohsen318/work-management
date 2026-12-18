@@ -18,7 +18,6 @@ enum SprintStatus: string
         return 'sprint_status';
     }
 
-    /** Tasks can only be added to sprints that have not been closed yet. */
     public function acceptsTasks(): bool
     {
         return in_array($this, [self::Planned, self::Active], true);

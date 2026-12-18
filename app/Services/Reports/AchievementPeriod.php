@@ -7,10 +7,6 @@ namespace App\Services\Reports;
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 
-/**
- * The window of an achievement report: today and the days before it, in Cairo time. Its end is the moment the report
- * was made (the clock reading), so a report never needs a separate "generated at".
- */
 final readonly class AchievementPeriod
 {
     public const DAYS = [7, 30];

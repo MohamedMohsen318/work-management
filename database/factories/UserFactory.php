@@ -43,13 +43,11 @@ class UserFactory extends Factory
         return $this->state(fn (): array => ['role' => $role]);
     }
 
-    /** The owner: the one account that belongs to no team, so it is created without one. */
     public function admin(): static
     {
         return $this->state(fn (): array => ['role' => UserRole::Owner, 'team_id' => null]);
     }
 
-    /** The technical team manager. Operations managers are role(UserRole::OperationsTeamManager). */
     public function projectManager(): static
     {
         return $this->role(UserRole::TechnicalTeamManager);
@@ -65,13 +63,11 @@ class UserFactory extends Factory
         return $this->state(fn (): array => ['notify_by_email' => false]);
     }
 
-    /** The operations team manager: the second manager role of the five, a team of the operations kind. */
     public function operationsManager(): static
     {
         return $this->role(UserRole::OperationsTeamManager);
     }
 
-    /** An operations team member: intake, customer contact and the follow-ups of the team. */
     public function operationsMember(): static
     {
         return $this->role(UserRole::OperationsTeamMember);

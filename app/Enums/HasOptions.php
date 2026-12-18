@@ -4,12 +4,6 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-/**
- * Shared helpers for string-backed enums that are translated through lang/{locale}/enums.php.
- *
- * Every enum using this trait must implement `langKey()` which returns the
- * translation group (e.g. "priority" => enums.priority.high).
- */
 trait HasOptions
 {
     abstract public static function langKey(): string;

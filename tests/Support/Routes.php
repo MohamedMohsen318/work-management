@@ -6,11 +6,6 @@ namespace Tests\Support;
 
 use Illuminate\Routing\Route;
 
-/**
- * The one place that reads the route table for the Qa tests: which routes are the application's own, which
- * middleware they carry, and a URL that satisfies a route's parameter rules. PermissionMatrixTest (exports, the
- * GET coverage check) and RouteProtectionTest both go through here, so a rule about routes is written once.
- */
 final class Routes
 {
     /**
@@ -78,7 +73,7 @@ final class Routes
     /** @return list<string> */
     public static function middleware(Route $route): array
     {
-        return array_values(array_filter($route->gatherMiddleware(), 'is_string')); // closures are not named middleware
+        return array_values(array_filter($route->gatherMiddleware(), 'is_string'));
     }
 
     public static function isBehindAuth(Route $route): bool
@@ -108,12 +103,6 @@ final class Routes
         return $method.' /'.ltrim($route->uri(), '/').' ('.($route->getName() ?? 'unnamed').')';
     }
 
-    /**
-     * A URL that satisfies the route's own parameter rules (e.g. {format} limited to pdf|xlsx), so the request
-     * reaches the middleware instead of dying as a 404 in the router. With a world, {ticket}, {task}, {user}...
-     * become the ids of its real records; without one every parameter gets an example value. Null when some
-     * parameter has no value.
-     */
     public static function urlFor(Route $route, ?QaWorld $world = null): ?string
     {
         $uri = (string) preg_replace_callback('/\{([^}?]+)\??\}/', function (array $m) use ($route, $world): string {
@@ -148,7 +137,6 @@ final class Routes
             return '1';
         }
 
-        // Plain alternatives such as "pdf|xlsx": take the first one.
         if (preg_match('/^[A-Za-z0-9_-]+(\|[A-Za-z0-9_-]+)*$/', $rule) === 1) {
             return explode('|', $rule)[0];
         }

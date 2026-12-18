@@ -16,12 +16,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/**
- * A customer update holds no files: there is no token-scoped download route, so a file on the customer
- * thread would be a file the customer can read the name of and never open. The refusal happens at write time, names
- * the files, and flipping an internal comment that holds files is refused the same way. Internal to customer is the
- * only direction that can be refused; customer to internal always works and keeps the files.
- */
 class CommentAttachmentInheritanceTest extends TestCase
 {
     use RefreshDatabase;
@@ -103,7 +97,6 @@ class CommentAttachmentInheritanceTest extends TestCase
 
         $this->assertSame(CommentVisibility::Internal, $comment->fresh()?->visibility);
 
-        // And now it may take a file.
         app(AttachmentService::class)->storeMany(
             [UploadedFile::fake()->create('now-allowed.pdf', 5, 'application/pdf')],
             $comment,

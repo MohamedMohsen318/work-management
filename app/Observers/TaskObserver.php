@@ -16,7 +16,6 @@ class TaskObserver
 
     public function __construct(private readonly ActivityRecorder $activity) {}
 
-    /** Keeps the derived timestamps consistent no matter how the status was changed. */
     public function saving(Task $task): void
     {
         if (! $task->isDirty('status')) {

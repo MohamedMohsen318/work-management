@@ -6,16 +6,11 @@ namespace App\Services\Reports;
 
 use App\Enums\TaskStatus;
 use App\Enums\TicketStatus;
-use App\Models\Task;
 use App\Models\TaskActivity;
 use App\Models\TicketActivity;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
-/**
- * Builds one employee's achievement report for the last 7 or 30 days. What counts as an achievement is defined once,
- * in AchievementQuery, which AchievementCounts uses as well.
- */
 final class AchievementReportBuilder
 {
     public function __construct(private readonly ReportClock $clock) {}
@@ -41,7 +36,7 @@ final class AchievementReportBuilder
                 $ticket->title,
                 $ticket->priority,
                 $done->toDateTimeImmutable(),
-                // A due date without a time (00:00) means "by the end of that day", as Ticket::overdue() reads it.
+
                 $ticket->due_date === null ? null : (
                     $ticket->due_date->format('H:i:s') === '00:00:00'
                         ? $done->copy()->setTimezone(AchievementReport::TIMEZONE)->toDateString() <= $ticket->due_date->toDateString()
@@ -60,7 +55,7 @@ final class AchievementReportBuilder
                 $task->title,
                 $task->priority,
                 $done->toDateTimeImmutable(),
-                // A task is due on a day, not at a time.
+
                 $task->due_date === null ? null : $doneDay <= $task->due_date->toDateString(),
             );
             $hours[] = max(0, $done->getTimestamp() - $task->created_at->getTimestamp()) / 3600;

@@ -10,11 +10,6 @@ use App\Services\Tech\Tickets\TicketShareService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * The deployment half of the public page's limit: behind a reverse proxy every visitor looks like the
- * proxy, so thirty requests from anyone would block everybody. TRUSTED_PROXIES is the switch, and with nothing set a
- * forwarded address is ignored rather than believed.
- */
 class ShareThrottleTest extends TestCase
 {
     use RefreshDatabase;

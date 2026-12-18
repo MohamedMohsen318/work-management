@@ -9,11 +9,6 @@ use PHPUnit\Framework\TestCase;
 
 class TicketStatusTest extends TestCase
 {
-    /**
-     * Resolved is a target of its own row: open, in_progress, waiting_for_technical,
-     * waiting_for_operations and waiting_for_customer_response may resolve. On hold may not (resume first), and a
-     * reopened ticket goes back into progress before it can be resolved again.
-     */
     public function test_resolved_is_a_target_of_the_five_open_rows_only(): void
     {
         $this->assertTrue(TicketStatus::Open->canTransitionTo(TicketStatus::Resolved));

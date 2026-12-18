@@ -11,7 +11,6 @@ use App\Models\Ticket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** The companies screen: who may change it, what the form saves, and the delete rule. */
 class CompanyCrudTest extends TestCase
 {
     use RefreshDatabase;
@@ -45,7 +44,7 @@ class CompanyCrudTest extends TestCase
 
     public function test_the_name_is_trimmed_and_inner_spaces_are_collapsed(): void
     {
-        // companies are the operations side's to change, not the technical manager's
+
         $this->actingAs($this->makeUser('operationsManager'));
 
         $this->post(route('companies.store'), $this->payload(['name' => '  Acme   Co  ']))->assertSessionHasNoErrors();
@@ -72,11 +71,6 @@ class CompanyCrudTest extends TestCase
         $this->assertSame(1, Company::query()->count());
     }
 
-    /**
-     * every role reads a company, and the owner and the operations manager change one. The old test made
-     * the read-only client the refused one; that role is gone, so the refused ones are the technical side and the two
-     * members, which is what the policy really says.
-     */
     public function test_every_role_reads_the_list_but_only_the_owner_and_the_operations_manager_change_a_company(): void
     {
         $company = Company::factory()->create(['name' => 'Acme Co']);

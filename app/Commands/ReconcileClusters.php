@@ -7,13 +7,6 @@ namespace App\Commands;
 use App\Services\Tech\Tickets\IssueClusterService;
 use Illuminate\Console\Command;
 
-/**
- * Recount every issue cluster from its tickets, report each disagreement and correct the column.
- *
- * The counters are the service's to write, so a disagreement means somebody wrote a column by hand, or a write that
- * bypassed the service (a seeder, a repair script) left the row behind. The command is the repair, and the log line it
- * writes is the record of the repair.
- */
 class ReconcileClusters extends Command
 {
     protected $signature = 'clusters:reconcile';

@@ -15,10 +15,6 @@ use App\Services\Tech\Tickets\TicketInsightService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
-/**
- * In-memory sample records for the gallery. Nothing here touches the database: the models are never saved and the
- * relations the components read are set by hand, so the page runs on any environment (no factories, no Faker).
- */
 final class Samples
 {
     /** @return Collection<int, User> six ordinary users, ids 1..6 */
@@ -45,36 +41,36 @@ final class Samples
     }
 
     /** @return Collection<int, TimelineEntry> newest first, a mix of actions, with and without an actor */
-    public static function logs(): Collection
+    public static function logs(Timeline $timeline): Collection
     {
         $users = self::users();
         $at = CarbonImmutable::parse('2026-12-08 09:30:00');
 
         return collect([
-            self::entry('created', [], $users[0], $at),
-            self::entry('status_changed', ['from' => 'open', 'to' => 'in_progress'], $users[1], $at->addHours(2)),
-            self::entry('priority_changed', ['from' => 'medium', 'to' => 'critical'], $users[2], $at->addHours(5)),
-            self::entry('comment_added', ['excerpt' => __('components_gallery.data.comment_excerpt')], $users[3], $at->addDay()),
-            self::entry('attachment_added', ['name' => 'spec-v2.pdf'], $users[4], $at->addDay()->addHours(3)),
-            self::entry('resolved', ['result' => 'fixed'], null, $at->addDays(2)),
+            self::entry($timeline, 'created', [], $users[0], $at),
+            self::entry($timeline, 'status_changed', ['from' => 'open', 'to' => 'in_progress'], $users[1], $at->addHours(2)),
+            self::entry($timeline, 'priority_changed', ['from' => 'medium', 'to' => 'critical'], $users[2], $at->addHours(5)),
+            self::entry($timeline, 'comment_added', ['excerpt' => __('components_gallery.data.comment_excerpt')], $users[3], $at->addDay()),
+            self::entry($timeline, 'attachment_added', ['name' => 'spec-v2.pdf'], $users[4], $at->addDay()->addHours(3)),
+            self::entry($timeline, 'resolved', ['result' => 'fixed'], null, $at->addDays(2)),
         ])->reverse()->values();
     }
 
     /** @return Collection<int, TimelineEntry> */
-    public static function oneLog(): Collection
+    public static function oneLog(Timeline $timeline): Collection
     {
-        return self::logs()->take(1)->values();
+        return self::logs($timeline)->take(1)->values();
     }
 
     /** @return Collection<int, TimelineEntry> a comment whose excerpt is written right-to-left and a long one */
-    public static function textLogs(): Collection
+    public static function textLogs(Timeline $timeline): Collection
     {
         $user = self::users()[0];
         $at = CarbonImmutable::parse('2026-12-09 14:05:00');
 
         return collect([
-            self::entry('comment_added', ['excerpt' => __('components_gallery.data.comment_ar')], $user, $at),
-            self::entry('comment_added', ['excerpt' => __('components_gallery.data.comment_long')], $user, $at->addMinutes(7)),
+            self::entry($timeline, 'comment_added', ['excerpt' => __('components_gallery.data.comment_ar')], $user, $at),
+            self::entry($timeline, 'comment_added', ['excerpt' => __('components_gallery.data.comment_long')], $user, $at->addMinutes(7)),
         ]);
     }
 
@@ -171,13 +167,13 @@ final class Samples
     }
 
     /** @param array<string, mixed> $meta */
-    private static function entry(string $action, array $meta, ?User $actor, CarbonImmutable $at): TimelineEntry
+    private static function entry(Timeline $timeline, string $action, array $meta, ?User $actor, CarbonImmutable $at): TimelineEntry
     {
         return new TimelineEntry(
             kind: 'activity',
             at: $at,
             icon: Timeline::ICONS[$action] ?? 'pencil',
-            text: (new Timeline)->describe($action, $meta, $actor?->name),
+            text: $timeline->describe($action, $meta, $actor?->name),
             actor: $actor?->name,
         );
     }

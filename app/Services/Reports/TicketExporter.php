@@ -8,7 +8,6 @@ use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
-/** The only source of ticket export rows (CSV, PDF and Excel). */
 final class TicketExporter
 {
     public function __construct(private readonly TicketReport $report) {}

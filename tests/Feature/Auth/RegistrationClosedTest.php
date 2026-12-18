@@ -48,11 +48,6 @@ class RegistrationClosedTest extends TestCase
         $this->assertSame(['locale.update', 'login.store', 'password.email', 'password.update'], $open);
     }
 
-    /**
-     * The old test collected the routes that create an account and asserted each sat behind auth and role:admin. There
-     * are none: the five-role world seeds accounts (UserSeeder) and the users screen only lists and updates, so the
-     * collection was empty and the assertion could never pass. The replacement checks the same ground positively.
-     */
     public function test_no_route_creates_an_account_and_the_users_screen_is_the_owners(): void
     {
         $names = array_filter(array_map(fn (LaravelRoute $route): ?string => $route->getName(), $this->routes()));

@@ -7,20 +7,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * M-8: one comments table per subject, plus the mention rows.
- *
- * Why the split: a task comment is internal by definition and a ticket comment may be shown to the customer, so a
- * shared table would carry a visibility column that can hold only one value for half of its rows. Two tables say
- * that once, and each one is a plain foreign key instead of a morph.
- *
- * The copy keeps the old ids, because ticket_activities.meta.comment_id points at them and the timeline's dedupe rule
- * resolves those ids against the live comments. A row whose old commentable was neither a ticket nor a task aborts the
- * migration instead of being dropped: this is an audit trail, and a silently skipped row is a lost record.
- *
- * The old `comments` table is dropped at the end of up(), so no second writer survives this phase; down() recreates it
- * and copies every row back, so the phase reverses without data loss.
- */
 return new class extends Migration
 {
     public function up(): void
@@ -57,7 +43,7 @@ return new class extends Migration
             $table->foreignId('deleted_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
             $table->softDeletes();
-            // The timeline (ticket, created_at, id), and the two threads the page renders side by side.
+
             $table->index(['ticket_id', 'created_at', 'id']);
             $table->index(['ticket_id', 'visibility']);
         });
@@ -90,7 +76,6 @@ return new class extends Migration
             $table->unique(['user_id', 'task_comment_id']);
         });
 
-        // Exactly one comment column is set: a mention belongs to one comment, in one of the two tables.
         DB::statement(
             'alter table `comment_mentions` add constraint `comment_mentions_one_parent_check` '
             .'check ((`ticket_comment_id` is null) <> (`task_comment_id` is null))',
@@ -142,7 +127,7 @@ return new class extends Migration
             'ticket_id' => (int) $row->commentable_id,
             'author_id' => $row->user_id === null ? null : (int) $row->user_id,
             'body' => (string) $row->body,
-            // Every comment in the old tree was staff-only; the customer thread starts empty, which is the honest state.
+
             'visibility' => 'internal',
             'edited_at' => null,
             'deleted_by' => null,
@@ -168,11 +153,6 @@ return new class extends Migration
         ];
     }
 
-    /**
-     * The 2025_01_01_000007 shape, with one difference that the phase forces: user_id is nullable, because the new
-     * tables keep a comment when its author is deleted (author_id is SET NULL) and the old column could not hold that
-     * row. Reversing the phase therefore loses no comment.
-     */
     private function recreateComments(): void
     {
         Schema::create('comments', function (Blueprint $table): void {

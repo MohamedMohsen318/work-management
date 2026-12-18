@@ -16,10 +16,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Task comments. A task is internal work, so there is no customer thread and no visibility rule: what is
- * left is writing, editing, the mention rows, the files, and a soft delete that keeps the record.
- */
 class TaskCommentService
 {
     public function __construct(

@@ -17,7 +17,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** The recurrence report (phase 7): the clusters that came back more than once, by company and system-wide. */
 class RecurrenceReportTest extends TestCase
 {
     use RefreshDatabase;

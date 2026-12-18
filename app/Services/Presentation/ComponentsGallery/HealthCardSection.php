@@ -4,16 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Presentation\ComponentsGallery;
 
-/**
- * The gallery side of a deadline health card (tasks, tickets). The tag is a class component that asks a service for
- * the viewer's numbers, so the demos render the card's own view with sample numbers instead of the tag.
- */
 abstract class HealthCardSection extends AbstractSection
 {
-    /** The view the component renders, for example "components.tasks.health-card". */
     abstract protected function view(): string;
 
-    /** Which service's thresholds the card prints: "tasks" or "tickets". */
     abstract protected function scope(): string;
 
     public function usage(): string

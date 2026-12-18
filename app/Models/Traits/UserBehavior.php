@@ -13,7 +13,6 @@ trait UserBehavior
         return [...parent::getHidden(), 'password', 'remember_token'];
     }
 
-    /** Notifications and mails are rendered in the recipient's own language. */
     public function preferredLocale(): string
     {
         return $this->locale ?: config('app.locale');

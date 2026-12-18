@@ -15,10 +15,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/**
- * The company filter and the Technical / Operations tabs, from the edges. (TicketCustomerAndTypeTest covers the
- * normal paths: saving, filtering, tab links, counts following the other filters.)
- */
 class TicketTabsAndCustomerEdgeCasesTest extends TestCase
 {
     use RefreshDatabase;
@@ -40,8 +36,6 @@ class TicketTabsAndCustomerEdgeCasesTest extends TestCase
 
         return $counts;
     }
-
-    // ---------------------------------------------------------------- tabs
 
     public function test_deleted_tickets_are_in_neither_the_list_nor_the_counts(): void
     {
@@ -153,8 +147,6 @@ class TicketTabsAndCustomerEdgeCasesTest extends TestCase
         $this->get(route('tickets.index', ['type' => 'technical', 'company' => 'Acme']))->assertOk();
     }
 
-    // ------------------------------------------------------------ company
-
     public function test_an_arabic_company_is_found_by_a_part_of_its_name(): void
     {
         $this->signIn();
@@ -206,7 +198,6 @@ class TicketTabsAndCustomerEdgeCasesTest extends TestCase
         $company = Company::factory()->create(['name' => $payload]);
         $this->ticket('Hostile', true, ['company_id' => $company->id]);
 
-        // In the row, in the suggestions list and, when it is typed in the filter, in the filter box.
         foreach ([route('tickets.index'), route('tickets.index', ['company' => $payload]), route('tickets.index', ['q' => $payload])] as $url) {
             $html = $this->get($url)->assertOk()->getContent();
 

@@ -21,7 +21,7 @@ class TicketContextTest extends TestCase
         return $overrides + [
             'title' => 'Checkout fails on mobile',
             'description' => 'Customers cannot pay from the phone.',
-            'team_id' => auth()->user()?->team_id ?? Team::factory()->create()->id, // a member works in their own team
+            'team_id' => auth()->user()?->team_id ?? Team::factory()->create()->id,
             'category' => TicketCategory::Bug->value,
             'priority' => 'high',
             'due_date' => now()->addDays(2)->toDateString(),
@@ -42,7 +42,6 @@ class TicketContextTest extends TestCase
 
         $this->post(route('tickets.store'), $this->payload($assignee))->assertSessionHasNoErrors();
 
-        // context is a JSON column: MySQL returns its keys in its own order, so order is not part of the value.
         $context = Ticket::query()->firstOrFail()->context;
         ksort($context);
 
@@ -61,7 +60,6 @@ class TicketContextTest extends TestCase
         $this->post(route('tickets.store'), $this->payload($assignee))->assertSessionHasNoErrors();
         $ticket = Ticket::query()->firstOrFail();
 
-        // editing a ticket is the assigned member's move in the five-role model, so the assignee sends the edit
         $this->actingAs($assignee)->put(route('tickets.update', $ticket), [
             'context' => ['source' => '', 'impact' => 'Only mobile', 'affected_parties' => ''],
         ])->assertSessionHasNoErrors();

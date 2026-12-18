@@ -39,8 +39,7 @@ class TaskTest extends TestCase
     public function test_a_task_cannot_be_created_in_a_sprint_of_another_team(): void
     {
         $team = Team::factory()->create();
-        // Adding a task to a sprint is for admins / project managers (TaskTeamScopeTest covers the member case: 403),
-        // so the sprint-team rule is exercised by a project manager. Every assertion below is unchanged.
+
         $this->signIn('projectManager', $team);
         $foreignSprint = Sprint::factory()->active()->create();
 
@@ -117,7 +116,7 @@ class TaskTest extends TestCase
     public function test_only_involved_members_can_change_a_task(): void
     {
         $user = $this->signIn();
-        $task = Task::factory()->create(['team_id' => $user->team_id]); // same team: visible, but not involved => 403 (another team would be 404)
+        $task = Task::factory()->create(['team_id' => $user->team_id]);
 
         $this->put(route('tasks.update', $task), ['title' => 'x'])->assertForbidden();
         $this->post(route('tasks.checklist.store', $task), ['title' => 'x'])->assertForbidden();
@@ -126,7 +125,7 @@ class TaskTest extends TestCase
 
     public function test_an_assignee_completes_their_task_but_does_not_edit_it(): void
     {
-        // Phase 2: editing a task is a manager's decision, completing one is the assignee's (TaskTeamGuard).
+
         $user = $this->signIn();
         $task = Task::factory()->create(['team_id' => $user->team_id, 'status' => TaskStatus::InProgress]);
         $task->assignees()->attach($user);
@@ -153,7 +152,7 @@ class TaskTest extends TestCase
     public function test_task_list_filters_by_sprint_backlog_and_assignee(): void
     {
         $team = Team::factory()->create();
-        $this->signIn(team: $team); // a member only sees the tasks of their own team
+        $this->signIn(team: $team);
         $sprint = Sprint::factory()->active()->create(['team_id' => $team->id]);
         $inSprint = Task::factory()->create(['title' => 'Sprint work', 'team_id' => $team->id, 'sprint_id' => $sprint->id]);
         Task::factory()->create(['title' => 'Backlog work', 'team_id' => $team->id]);

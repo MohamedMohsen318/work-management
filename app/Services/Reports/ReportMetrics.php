@@ -7,16 +7,10 @@ namespace App\Services\Reports;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
-/**
- * The arithmetic behind the report figures, as pure functions of plain values and an explicit "now", so each rule can
- * be tested with a fixed clock and no database.
- */
 final class ReportMetrics
 {
-    /** label, first day, last day (inclusive) */
     private const AGING_BUCKETS = [['0 – 1', 0, 1], ['2 – 3', 2, 3], ['4 – 7', 4, 7], ['8 – 14', 8, 14], ['> 14', 15, PHP_INT_MAX]];
 
-    /** Percentage-point difference, e.g. "+2.3 pp"; null when both rates are zero. */
     public static function points(float $current, float $previous): ?string
     {
         if ($previous == 0.0 && $current == 0.0) {
@@ -34,7 +28,6 @@ final class ReportMetrics
         return ['value' => $current, 'delta' => Percent::change($current, $previous)];
     }
 
-    /** Day difference for the cycle time, e.g. "+1.5"; null without a previous figure. */
     public static function dayDelta(float $current, float $previous): ?string
     {
         if ($previous <= 0) {

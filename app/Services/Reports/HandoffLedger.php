@@ -9,20 +9,6 @@ use App\Models\TicketActivity;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
-/**
- * How long each ticket sat with each workflow owner and each team, read from ticket_activities in one pass (phase 7).
- *
- * The columns phase 4 put on the activity rows exist for exactly this: from_workflow_owner, to_workflow_owner,
- * from_team_id and to_team_id. Every move writes one row, so the row that starts an interval already names the party
- * that holds the ticket from then on, and the next row of the same ticket closes it. Nothing is replayed per ticket
- * and no status vocabulary is consulted, which is what the old waiting counters did once per ticket.
- *
- * Two rules keep the sum honest:
- *   - an interval that starts before $from or ends after $to is clipped to the window, so a period never counts time
- *     it did not cover;
- *   - a row whose to_workflow_owner is null (on_hold, resolved, draft, archived) opens an interval that belongs to
- *     nobody, so the clock stops there, exactly as TicketStatus::owner() says.
- */
 final class HandoffLedger
 {
     /**

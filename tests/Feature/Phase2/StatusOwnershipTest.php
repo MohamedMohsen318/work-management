@@ -14,11 +14,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\Phase2World;
 use Tests\TestCase;
 
-/**
- * Every status has one owner and one holding team kind, every status with no owner has a way out
- * for both team kinds, and the recorded pair lives in ticket_status_histories.owner until phase 4 re-points it at
- * the activity table. This test reads the history table on purpose and is the one test whose home moves in phase 4.
- */
 class StatusOwnershipTest extends TestCase
 {
     use Phase2World, RefreshDatabase;
@@ -54,7 +49,6 @@ class StatusOwnershipTest extends TestCase
         }
     }
 
-    /** 4.4: a status with no owner must have at least one way out, and both team kinds must be able to use it. */
     public function test_every_status_with_no_owner_has_a_way_out_for_both_team_kinds(): void
     {
         foreach (TicketStatus::cases() as $status) {
@@ -62,7 +56,6 @@ class StatusOwnershipTest extends TestCase
                 continue;
             }
 
-            // A draft is the exception: it is left by its creator, not by a manager (row 1, 4.3 step 6).
             if ($status->isDraft()) {
                 $this->assertSame([TicketStatus::Open], $status->allowedTransitions());
 
@@ -84,7 +77,6 @@ class StatusOwnershipTest extends TestCase
         }
     }
 
-    /** The recorded pair lives in the history table until phase 4. */
     public function test_a_move_records_the_owner_pair_in_the_history_table(): void
     {
         $operations = $this->operationsTeam();

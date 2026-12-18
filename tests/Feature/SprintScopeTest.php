@@ -12,11 +12,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * Who sees which sprints and backlog tasks, and who may manage them (permission work items S-1 to S-3).
- * Same pattern as the tasks scope: a member sees their team's items plus the ones they created; a client sees
- * none; out of scope answers 404 (route binding, before any policy), a refused action on a visible sprint is 403.
- */
 class SprintScopeTest extends TestCase
 {
     use RefreshDatabase;
@@ -49,8 +44,6 @@ class SprintScopeTest extends TestCase
         return $this->makeUser('projectManager', $this->team);
     }
 
-    // ---------------------------------------------------------------- the sprint list and details
-
     public function test_a_member_sees_only_the_sprints_of_their_team_in_the_list_and_the_counters(): void
     {
         $this->actingAs($this->member());
@@ -64,7 +57,7 @@ class SprintScopeTest extends TestCase
 
     public function test_the_owner_sees_every_sprint_and_a_manager_their_own_team(): void
     {
-        // Phase 2: the scope rule is one rule for everybody but the owner.
+
         $this->actingAs($this->makeUser('admin', $this->team));
         $owner = $this->get(route('sprints.index'))->assertOk();
         $this->assertSame(2, $owner->viewData('sprints')->total());
@@ -147,23 +140,12 @@ class SprintScopeTest extends TestCase
 
         $this->assertEqualsCanonicalizing(['Own team task', 'Foreign but assigned to me', 'Foreign but made by me'], $titles);
 
-        // the manager's scope is their own team too, so the foreign rows stay out of it; the owner sees all four
         $this->actingAs($this->manager());
         $this->assertCount(1, $this->get(route('sprints.show', $this->mine))->viewData('overview')['tasks']);
 
         $this->actingAs($this->makeUser('admin', $this->team));
         $this->assertCount(4, $this->get(route('sprints.show', $this->mine))->viewData('overview')['tasks']);
     }
-
-    // ---------------------------------------------------------------- clients
-
-    // test_a_client_gets_403_on_the_sprint_list_and_the_backlog_and_404_on_a_sprint and
-    // test_search_offers_no_sprints_to_a_client went with the read-only client role. An operations member is staff and
-    // reads the sprint list and the search like anybody else, inside their own team's scope (asserted above and in
-    // test_a_member_opens_the_sprint_of_their_team_but_not_another_teams_sprint); what they may not do is manage a
-    // sprint, which test_managing_a_sprint_is_403_for_its_team_and_404_for_other_teams asserts for them.
-
-    // ---------------------------------------------------------------- the backlog
 
     public function test_a_member_sees_only_the_backlog_tasks_they_may_see_and_counts_only_those(): void
     {
@@ -180,7 +162,6 @@ class SprintScopeTest extends TestCase
         $this->assertSame(3, $response->viewData('stats')['total']);
         $response->assertDontSee('Their backlog task');
 
-        // a manager's backlog is their own team's; the owner's is the whole board
         $this->actingAs($this->manager());
         $manager = $this->get(route('backlog.index'))->assertOk();
         $this->assertSame(1, $manager->viewData('tasks')->total());
@@ -197,12 +178,9 @@ class SprintScopeTest extends TestCase
         $this->actingAs($this->member());
         $this->assertCount(0, $this->get(route('backlog.index'))->viewData('sprints'));
 
-        // the sprints a manager may move a task into are the ones of their own team
         $this->actingAs($this->manager());
         $this->assertCount(1, $this->get(route('backlog.index'))->viewData('sprints'));
     }
-
-    // ---------------------------------------------------------------- managing sprints
 
     public function test_managing_a_sprint_is_403_for_its_team_and_404_for_other_teams(): void
     {
@@ -223,7 +201,6 @@ class SprintScopeTest extends TestCase
             $this->actingAs($this->member($this->other));
             $this->call($method, $url, $payload)->assertNotFound();
 
-            // an operations member of the sprint's team is inside the scope, so the answer is 403 and not 404
             $this->actingAs($this->makeUser('outsider', $this->team));
             $this->call($method, $url, $payload)->assertForbidden();
         }
@@ -233,7 +210,7 @@ class SprintScopeTest extends TestCase
 
     public function test_a_manager_manages_their_own_teams_sprints_and_the_owner_any(): void
     {
-        // Phase 2: sprint planning is technical work inside the technical manager's own team; the owner keeps every power.
+
         $this->actingAs($this->manager());
         $this->get(route('sprints.edit', $this->mine))->assertOk();
         $this->get(route('sprints.show', $this->theirs))->assertNotFound();

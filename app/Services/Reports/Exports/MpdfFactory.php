@@ -7,7 +7,6 @@ namespace App\Services\Reports\Exports;
 use Illuminate\Support\Facades\App;
 use Mpdf\Mpdf;
 
-/** The mPDF set-up both PDF exporters share: Arabic-capable font, text direction of the locale, page footer. */
 final class MpdfFactory
 {
     public static function make(bool $landscape = false): Mpdf

@@ -19,11 +19,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use OpenSpout\Reader\XLSX\Reader;
 use Tests\TestCase;
 
-/**
- * Pins what the three reports and the achievement figures answer for one fixed data set (clock: 2026-12-10 12:00,
- * period 2026-11-11 .. 2026-12-10). Written against the service as it was before the split into TicketReport,
- * TaskReport and SprintReport, and not to be edited when those change: translated labels are left out on purpose.
- */
 class ReportCharacterizationTest extends TestCase
 {
     use RefreshDatabase;
@@ -69,9 +64,9 @@ class ReportCharacterizationTest extends TestCase
         $this->ticket('2026-12-02 09:00', '2026-12-04 09:00');
         $this->ticket('2026-12-08 08:00', null, TicketStatus::InProgress);
         $this->ticket('2026-11-20 08:00', '2026-12-09 09:00');
-        $this->ticket('2026-11-01 08:00', '2026-11-05 08:00');   // previous period
-        $this->ticket('2026-10-20 08:00');                       // previous period, still open
-        $this->ticket('2026-09-01 08:00', '2026-12-03 09:00');   // created long ago, resolved in the period
+        $this->ticket('2026-11-01 08:00', '2026-11-05 08:00');
+        $this->ticket('2026-10-20 08:00');
+        $this->ticket('2026-09-01 08:00', '2026-12-03 09:00');
         $this->ticket('2026-12-05 08:00', null, TicketStatus::Draft);
 
         $r = app(ReportService::class)->tickets($this->filters());
@@ -87,10 +82,10 @@ class ReportCharacterizationTest extends TestCase
 
         $series = $r['created_vs_resolved'];
         $created = $resolved = array_fill(0, 30, 0);
-        foreach ([9, 20, 21, 27] as $i) { // Nov 20, Dec 1, Dec 2, Dec 8
+        foreach ([9, 20, 21, 27] as $i) {
             $created[$i] = 1;
         }
-        foreach ([22, 23, 28] as $i) { // Dec 3, Dec 4, Dec 9
+        foreach ([22, 23, 28] as $i) {
             $resolved[$i] = 1;
         }
         $this->assertCount(30, $series['labels']);
@@ -109,10 +104,10 @@ class ReportCharacterizationTest extends TestCase
     {
         $this->task('2026-12-01 08:00', TaskStatus::Completed, '2026-12-05 08:00', priority: 'high');
         $this->task('2026-12-03 08:00', TaskStatus::Completed, '2026-12-07 08:00');
-        $this->task('2026-12-05 08:00', TaskStatus::InProgress, null, '2026-12-08', 'high');   // overdue
+        $this->task('2026-12-05 08:00', TaskStatus::InProgress, null, '2026-12-08', 'high');
         $this->task('2026-12-06 08:00', TaskStatus::ToDo);
         $this->task('2026-12-06 08:00', TaskStatus::Blocked, null, '2026-12-20', 'medium');
-        $this->task('2026-10-20 08:00', TaskStatus::Completed, '2026-11-02 08:00');            // previous period
+        $this->task('2026-10-20 08:00', TaskStatus::Completed, '2026-11-02 08:00');
         $this->task('2026-12-02 08:00', TaskStatus::Draft);
 
         $r = app(ReportService::class)->tasks($this->filters());

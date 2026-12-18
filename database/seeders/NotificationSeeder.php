@@ -11,12 +11,11 @@ use App\Models\User;
 use App\Models\UserNotification;
 use Illuminate\Database\Seeder;
 
-/** Gives every demo user a populated bell / notifications page. */
 class NotificationSeeder extends Seeder
 {
     public function run(): void
     {
-        // The bell is seeded once: a second run writes nothing.
+
         if (UserNotification::query()->exists()) {
             $this->command->info('NotificationSeeder: the demo notifications are already there; nothing was written.');
 

@@ -10,7 +10,6 @@ use App\Models\IssueCluster;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** A new recurrence cluster: a title, a scope, the company a company cluster belongs to, and an optional root cause. */
 class StoreIssueClusterRequest extends FormRequest
 {
     public function authorize(): bool

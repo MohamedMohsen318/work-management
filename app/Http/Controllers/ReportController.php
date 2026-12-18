@@ -27,7 +27,7 @@ class ReportController extends Controller
     public function tickets(ReportFilterRequest $request): View
     {
         $this->authorizeReports();
-        $f = $request->toFilters(); // the rows are scoped by ReportService (R-01), never by a query string
+        $f = $request->toFilters();
 
         return view('reports.tickets', ['report' => $this->reports->tickets($f, $request->user())] + $this->common($request, $f));
     }
@@ -72,12 +72,10 @@ class ReportController extends Controller
         $f = $this->scopedFilters($request);
         $viewer = $request->user();
 
-        // Who may be picked is decided from the signed-in user, never from the query string.
         if ($f->assigneeId !== null) {
             Gate::authorize('viewAchievement', User::withTrashed()->findOrFail($f->assigneeId));
         }
 
-        // A sprint named in the query string is out of scope for this person, or it is not a page that exists.
         foreach (array_filter([$f->sprintId, $f->compareSprintId]) as $id) {
             abort_unless(Sprint::withTrashed()->find($id)?->canBeSeenBy($viewer) ?? false, 404);
         }
@@ -91,22 +89,15 @@ class ReportController extends Controller
         return view('reports.sprints', $data + $this->common($request, $f));
     }
 
-    /** CSV export of the tickets that match the report filters (UTF-8 with BOM so Excel opens Arabic correctly). */
     public function exportTickets(ReportFilterRequest $request, ExportRunner $exports, TicketExporter $exporter, TicketCsvExporter $csv): StreamedResponse
     {
         $exports->authorize();
 
-        // The same rows as the PDF and Excel exports and the report page (TicketExporter::query()), scoped by the
-        // report service and not by the controller (R-01).
         $query = $exporter->query($request->toFilters(), $request->user());
 
         return response()->streamDownload(fn () => $csv->stream($query), 'ticket-performance-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    /**
-     * The filters this person may really use (T-05): clients have no reports, and a member is held to their own
-     * team. Naming another team or its sprint answers 404; a member without a team gets an empty report.
-     */
     private function authorizeReports(): void
     {
         Gate::authorize('view-reports');
@@ -124,7 +115,7 @@ class ReportController extends Controller
             return $f;
         }
 
-        $team = (int) $viewer->team_id; // 0 when there is no team: matches nothing
+        $team = (int) $viewer->team_id;
         abort_if($f->teamId !== null && $f->teamId !== $team, 404);
 
         foreach (array_filter([$f->sprintId, $f->compareSprintId]) as $sprintId) {
@@ -146,11 +137,10 @@ class ReportController extends Controller
             'teams' => $this->lookups->teams()->when($team !== null, fn ($teams) => $teams->where('id', $team)->values()),
             'categories' => TicketCategory::cases(),
             'users' => $this->lookups->users()->when($team !== null, fn ($users) => $users->filter(fn (User $u): bool => (int) $u->team_id === $team || $u->is($viewer))->values()),
-            // The picker offers exactly the sprints the report serves: a manager's own team's, never every team's, so
-            // choosing a sprint can no longer land on the 404 the report answers for a sprint outside visibleTo.
+
             'sprintOptions' => Sprint::visibleTo($viewer)->with('team')->orderByDesc('start_date')->limit(30)->get(),
             'priorities' => Priority::cases(),
-            // Phase 7: the cluster dimension needs the clusters to name them in the filter.
+
             'clusters' => IssueCluster::query()->orderBy('title')->limit(200)->get(['id', 'title', 'scope']),
         ];
     }

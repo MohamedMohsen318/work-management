@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-// Audit-trail sentences. Placeholders: :user :from :to :result :excerpt :name :added :removed :sprint :fields :completed :unfinished
-
 return [
     'system' => 'System',
     'created' => ':user created this item',

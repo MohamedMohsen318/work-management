@@ -11,7 +11,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\LoadsTaskAreaRoutes;
 
-/** <x-tasks.health-card>: deadline health of the tasks. A wrapper around the shared health card. */
 class TasksHealthCardTest extends ComponentTestCase
 {
     use LoadsTaskAreaRoutes, RefreshDatabase;

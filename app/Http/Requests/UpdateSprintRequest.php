@@ -28,7 +28,6 @@ class UpdateSprintRequest extends FormRequest
         ];
     }
 
-    /** Dates of an open sprint must not overlap another open sprint of the same team (itself excluded). */
     public function after(): array
     {
         return [function ($validator): void {
@@ -38,7 +37,6 @@ class UpdateSprintRequest extends FormRequest
                 return;
             }
 
-            // Dates the sprint already has are not re-checked, so a legacy overlap never blocks an unrelated edit.
             if ($sprint->start_date->toDateString() === $this->input('start_date') && $sprint->end_date->toDateString() === $this->input('end_date')) {
                 return;
             }

@@ -23,7 +23,7 @@ class WeeklyReportTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // Sunday 8 March 2026, 08:00 in Cairo: the week is 1 to 7 March.
+
         $this->travelTo($this->cairo('2026-03-08 08:00'));
     }
 

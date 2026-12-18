@@ -13,13 +13,6 @@ use App\Services\Rules\TaskScopeException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * Team scope of tasks. Phase 2 moved the first line of this: creating and editing a task is a manager's decision
- * (TaskTeamGuard::canManage), a member completes what is assigned to them, and the owner keeps every power. Every
- * rule below is the rule TaskTeamGuard and TaskPolicy enforce: a manager works inside their own team, the owner
- * anywhere, a task's team never changes for anybody, and the screens list only the people and teams the viewer may
- * use.
- */
 class TaskTeamScopeTest extends TestCase
 {
     use RefreshDatabase;
@@ -42,8 +35,6 @@ class TaskTeamScopeTest extends TestCase
         return $extra + ['title' => 'Scoped task', 'priority' => 'low', 'team_id' => $team->id];
     }
 
-    // ------------------------------------------------------------------ creating
-
     public function test_a_manager_creates_a_task_for_their_own_team_with_teammates(): void
     {
         $this->signIn('projectManager', team: $this->team);
@@ -58,8 +49,7 @@ class TaskTeamScopeTest extends TestCase
 
     public function test_a_member_cannot_create_a_task_at_all_and_a_manager_not_in_another_team(): void
     {
-        // A member plans nothing, so the member is refused before the team is even read; a manager reaches the team
-        // rule and is refused there (TaskTeamGuard::canUseTeam).
+
         $this->signIn(team: $this->team);
 
         $this->post(route('tasks.store'), $this->payload($this->team))->assertForbidden();
@@ -100,8 +90,6 @@ class TaskTeamScopeTest extends TestCase
         $this->assertDatabaseHas('tasks', ['title' => 'By the manager', 'team_id' => $this->team->id]);
     }
 
-    // ------------------------------------------------------------------ assigning
-
     public function test_a_manager_cannot_assign_people_from_another_team(): void
     {
         $this->signIn('projectManager', team: $this->team);
@@ -136,7 +124,7 @@ class TaskTeamScopeTest extends TestCase
     {
         $manager = $this->signIn('projectManager', team: $this->team);
         $mate = $this->makeUser(team: $this->team);
-        $already = $this->makeUser(team: $this->other); // put there by the owner earlier
+        $already = $this->makeUser(team: $this->other);
         $newcomer = $this->makeUser(team: $this->other);
         $task = Task::factory()->create(['team_id' => $this->team->id, 'created_by' => $manager->id]);
         $task->assignees()->attach($already->id);
@@ -147,8 +135,6 @@ class TaskTeamScopeTest extends TestCase
         $this->put(route('tasks.update', $task), ['assignee_ids' => [$already->id, $mate->id]])->assertSessionHasNoErrors();
         $this->assertEqualsCanonicalizing([$already->id, $mate->id], $task->assignees()->pluck('users.id')->all());
     }
-
-    // ------------------------------------------------------------------ changing the team
 
     public function test_a_member_cannot_move_their_task_to_another_team(): void
     {
@@ -172,8 +158,7 @@ class TaskTeamScopeTest extends TestCase
 
     public function test_the_owner_cannot_move_a_backlog_task_to_another_team_either(): void
     {
-        // Phase 2 made a task's team immutable for everybody, the owner included (TaskTeamGuard: a handoff never
-        // cascades to tasks). The old rule let an admin or a project manager move one; the refusal is the rule now.
+
         $this->actingAs($this->makeUser('admin', $this->team));
         $task = Task::factory()->create(['team_id' => $this->team->id]);
 
@@ -181,8 +166,6 @@ class TaskTeamScopeTest extends TestCase
 
         $this->assertSame($this->team->id, $task->fresh()->team_id);
     }
-
-    // ------------------------------------------------------------------ sprints
 
     public function test_a_member_cannot_create_a_task_inside_a_sprint_even_of_their_own_team(): void
     {
@@ -215,8 +198,6 @@ class TaskTeamScopeTest extends TestCase
             $this->assertDatabaseHas('tasks', ['title' => "By {$role}", 'sprint_id' => $sprint->id]);
         }
     }
-
-    // ------------------------------------------------------------------ the service enforces the same rules
 
     public function test_the_service_refuses_what_the_requests_refuse(): void
     {
@@ -261,8 +242,6 @@ class TaskTeamScopeTest extends TestCase
         $this->assertSame([$mate->id], $renamed->assignees()->pluck('users.id')->all());
     }
 
-    // ------------------------------------------------------------------ lookups
-
     public function test_a_member_lookup_has_their_team_and_teammates_only(): void
     {
         $member = $this->makeUser(team: $this->team);
@@ -288,7 +267,7 @@ class TaskTeamScopeTest extends TestCase
 
         $ids = $lookup->users($member, $task, $task->team_id)->pluck('id')->all();
         $this->assertContains($already->id, $ids);
-        $this->assertContains($stranger->id, $lookup->users($member, $task, $task->team_id)->pluck('id')->all()); // same team as the task: visible on that page anyway
+        $this->assertContains($stranger->id, $lookup->users($member, $task, $task->team_id)->pluck('id')->all());
         $this->assertEqualsCanonicalizing([$this->team->id, $this->other->id], $lookup->teams($member, $task)->pluck('id')->all());
     }
 
@@ -308,8 +287,7 @@ class TaskTeamScopeTest extends TestCase
 
     public function test_the_create_page_does_not_list_other_teams_or_their_people_and_hides_the_sprint_picker(): void
     {
-        // Sprint planning is technical work: the owner and the technical manager only (TaskTeamGuard::canPlanSprints).
-        // An operations manager plans nothing, and sees only their own team and its people.
+
         $ops = Team::factory()->operations()->create();
         $opsManager = $this->makeUser('operationsManager', $ops);
         $stranger = $this->makeUser(team: $this->team, attributes: ['name' => 'Zed Outsider']);

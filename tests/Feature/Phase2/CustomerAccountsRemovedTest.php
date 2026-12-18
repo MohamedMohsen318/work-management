@@ -9,13 +9,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
-/**
- * Phase 2: the customer account surface is gone - the route, the controller, the service, the view and the
- * language file - and nothing in the application still names the role that carried it.
- *
- * The data is not asserted here on purpose: removing a real account is the owner's decision and is done by
- * accounts:disposition, never by a test.
- */
 class CustomerAccountsRemovedTest extends TestCase
 {
     use RefreshDatabase;

@@ -10,7 +10,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Picks the UI language: signed-in user's preference > session (language switcher) > application default. */
 class SetLocale
 {
     public function handle(Request $request, Closure $next): Response

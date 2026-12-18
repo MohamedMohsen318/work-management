@@ -20,10 +20,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/**
- * The six integrity assertions of a company merge, one case each with the corruption it exists to catch,
- * plus the proof that a failure rolls the whole merge back.
- */
 class ClusterMergeIntegrityTest extends TestCase
 {
     use RefreshDatabase;
@@ -76,7 +72,7 @@ class ClusterMergeIntegrityTest extends TestCase
 
     public function test_assertion_one_catches_a_ticket_that_left_the_population(): void
     {
-        // The corruption: one ticket of the merged clusters is no longer on any of them.
+
         $this->assertAssertionFails('population_unchanged', fn () => $this->service()->assertPopulationUnchanged([1, 2, 3], [1, 2]));
         $this->assertAssertionFails('population_unchanged', fn () => $this->service()->assertPopulationUnchanged([1, 2], [1, 2, 4]));
 
@@ -121,7 +117,6 @@ class ClusterMergeIntegrityTest extends TestCase
 
         $this->service()->assertDestinationClosed($source->fresh(), [(int) $survivor->id, (int) $folded->id]);
 
-        // The corruption: the folded cluster was re-opened by hand after the merge.
         DB::table('issue_clusters')->where('id', $folded->id)->update(['status' => ClusterStatus::Open->value]);
 
         $this->assertAssertionFails('destination_not_closed', fn () => $this->service()->assertDestinationClosed($source->fresh(), [(int) $survivor->id, (int) $folded->id]));
@@ -131,14 +126,12 @@ class ClusterMergeIntegrityTest extends TestCase
     {
         $system = $this->service()->create(['title' => 'Mail relay times out', 'scope' => ClusterScope::System], $this->owner);
 
-        // The signature the merge takes before it starts: id, status, root cause, survivor pointer, counter, watermarks.
         $before = [(string) $system->id => implode('|', [
             (string) $system->id, $system->status->value, '', '', '0', '', '',
         ])];
 
         $this->service()->assertSystemClustersUnchanged($before);
 
-        // The corruption: somebody edited the system cluster while the merge ran.
         DB::table('issue_clusters')->where('id', $system->id)->update(['root_cause' => 'somebody edited it']);
 
         $this->assertAssertionFails('system_cluster_changed', fn () => $this->service()->assertSystemClustersUnchanged($before));

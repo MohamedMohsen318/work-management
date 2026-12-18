@@ -17,7 +17,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-/** Who is on a ticket: the team / assignee / follower rules, and the writes that follow them. */
 class TicketPeopleService
 {
     public function __construct(
@@ -146,10 +145,6 @@ class TicketPeopleService
         });
     }
 
-    /**
-     * The primary technical assignee (answer 5, and Q-20): the person recorded in the pickup row, or, when
-     * nobody picked the ticket up yet, the earliest assignee. No column is added for it.
-     */
     public function primary(Ticket $ticket): ?User
     {
         $pickedUpBy = $this->pickedUpBy($ticket);
@@ -165,7 +160,6 @@ class TicketPeopleService
         return $ticket->assignees()->orderBy('users.id')->first();
     }
 
-    /** The id recorded in meta.picked_up_by on the newest pickup row of this ticket, if any. */
     public function pickedUpBy(Ticket $ticket): ?int
     {
         $row = $ticket->activities()
@@ -191,15 +185,10 @@ class TicketPeopleService
             return;
         }
 
-        // Read the team by id, never through the loaded relation: on a handoff the ticket's team has just changed and
-        // a cached relation would still point at the team it left.
         $team = Team::query()->find((int) $ticket->team_id);
         $kind = TeamKinds::ofTeam($team);
         $teamName = $team === null ? '' : (string) $team->name;
 
-        // Somebody already on the ticket stays, whatever team they are in now: a rule change or a handoff must not
-        // make the ticket impossible to edit, and saving a form must never silently drop a person a manager put
-        // there. The same keep-list rule TaskTeamGuard::foreignAssignees applies to tasks.
         $already = $ticket->assignees()->pluck('users.id')->map(static fn ($id): int => (int) $id)->all();
 
         foreach (User::query()->whereIn('id', array_map('intval', $ids))->get() as $candidate) {

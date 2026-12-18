@@ -9,11 +9,6 @@ use App\Models\Team;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * The sprint report takes its sprint from the query string, and its default pick comes from the database: both have
- * to be a sprint the reader may see (security review S3). A member's query string is already pinned to their team by
- * the controller; a manager's is not, so the report applies Sprint::visibleTo itself.
- */
 class SprintReportScopeTest extends TestCase
 {
     use RefreshDatabase;
@@ -27,7 +22,6 @@ class SprintReportScopeTest extends TestCase
         $this->actingAs($this->makeUser('technicalManager', $elsewhere));
         $this->get(route('reports.sprints', ['sprint_id' => $sprint->id]))->assertNotFound();
 
-        // The owner may read every sprint, so the same URL answers for them.
         $this->actingAs($this->makeUser('owner', null, ['team_id' => null]));
 
         $report = $this->get(route('reports.sprints', ['sprint_id' => $sprint->id]))->assertOk()->viewData('report');
@@ -39,7 +33,6 @@ class SprintReportScopeTest extends TestCase
         $platform = Team::factory()->technical()->create();
         $elsewhere = Team::factory()->technical()->create();
 
-        // Newer and active: without a scope this is the sprint the report picks for anybody.
         Sprint::factory()->active()->create([
             'team_id' => $platform->id,
             'start_date' => now()->startOfWeek()->toDateString(),

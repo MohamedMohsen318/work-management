@@ -11,7 +11,6 @@ use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-/** Fired (after the surrounding transaction commits) when a ticket or task changes status. */
 final class WorkItemStatusChanged implements ShouldDispatchAfterCommit
 {
     use Dispatchable, SerializesModels;

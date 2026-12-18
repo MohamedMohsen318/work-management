@@ -26,14 +26,12 @@ use App\Http\Requests\StoreSprintRequest;
  */
 final class SprintFieldExamples
 {
-    /** Placeholder for the id of the team created by the caller. */
     public const TEAM = '{team}';
 
     public const OUTCOME_ACCEPTED = 'accepted';
 
     public const OUTCOME_INVALID = 'invalid';
 
-    /** Passes validation but SprintService refuses it. */
     public const OUTCOME_REFUSED = 'refused';
 
     public const CTX_NONE = 'none';
@@ -50,7 +48,6 @@ final class SprintFieldExamples
 
     public const CTX_OTHER_TEAM = 'other_team';
 
-    /** The sprint that already exists in every context other than "none". */
     public const EXISTING_NAME = 'Existing Sprint';
 
     public const EXISTING_START = '2030-05-01';
@@ -65,7 +62,6 @@ final class SprintFieldExamples
 
     public const BASE_END = '2030-03-21';
 
-    /** Display order of the groups on the form. */
     public const GROUPS = ['name', 'goal', 'team_id', 'status', 'dates', 'overlap'];
 
     /** @return array<string, mixed> a payload that StoreSprintRequest accepts when no context exists */
@@ -131,7 +127,6 @@ final class SprintFieldExamples
             $cases[] = self::accepted('name', 'name', 'ok_trimmed', ['name' => '  '.str_repeat('S', $limits['name']['min']).'  ']);
         }
 
-        // name
         $cases[] = self::accepted('name', 'name', 'ok_typical', ['name' => self::BASE_NAME], display: self::BASE_NAME);
         $cases[] = self::accepted('name', 'name', 'ok_arabic', ['name' => 'سبرنت التوسع - ديسمبر'], display: 'سبرنت التوسع - ديسمبر');
         $cases[] = self::accepted('name', 'name', 'ok_other_team', ['name' => self::EXISTING_NAME], self::CTX_OTHER_TEAM, display: self::EXISTING_NAME);
@@ -140,20 +135,17 @@ final class SprintFieldExamples
         $cases[] = self::invalid('name', 'name', 'bad_duplicate_closed', ['name' => self::EXISTING_NAME], context: self::CTX_COMPLETED, display: self::EXISTING_NAME);
         $cases[] = self::invalid('name', 'name', 'bad_duplicate_deleted', ['name' => self::EXISTING_NAME], context: self::CTX_DELETED, display: self::EXISTING_NAME);
 
-        // goal
         $cases[] = self::accepted('goal', 'goal', 'ok_typical', ['goal' => self::BASE_GOAL], display: self::BASE_GOAL);
         $cases[] = self::accepted('goal', 'goal', 'ok_arabic', ['goal' => 'تسليم الإصدار الثاني من الملف الشخصي وإصلاح العيوب الرئيسية'], display: 'تسليم الإصدار الثاني من الملف الشخصي وإصلاح العيوب الرئيسية');
         $cases[] = self::accepted('goal', 'goal', 'ok_multiline', ['goal' => "Ship the new profile page.\nFix the top three defects."]);
         $cases[] = self::invalid('goal', 'goal', 'bad_short', ['goal' => 'Fix stuff'], display: 'Fix stuff');
 
-        // team
         $cases[] = self::accepted('team_id', 'team_id', 'ok_existing', ['team_id' => self::TEAM], display: '@team_existing');
         $cases[] = self::invalid('team_id', 'team_id', 'bad_missing', ['team_id' => null], display: '@empty');
         $cases[] = self::invalid('team_id', 'team_id', 'bad_not_integer', ['team_id' => 'abc'], display: 'abc');
         $cases[] = self::invalid('team_id', 'team_id', 'bad_decimal', ['team_id' => '1.5']);
         $cases[] = self::invalid('team_id', 'team_id', 'bad_unknown', ['team_id' => '999999'], display: '999999');
 
-        // status
         $cases[] = self::accepted('status', 'status', 'ok_planned', ['status' => 'planned'], display: 'planned');
         $cases[] = self::accepted('status', 'status', 'ok_active', ['status' => 'active'], display: 'active');
         $cases[] = self::invalid('status', 'status', 'bad_completed', ['status' => 'completed'], display: 'completed');
@@ -163,7 +155,6 @@ final class SprintFieldExamples
         $cases[] = self::invalid('status', 'status', 'bad_blank', ['status' => '']);
         $cases[] = self::refused('status', 'status', 'refused_active_exists', ['status' => 'active'], self::CTX_ACTIVE, display: 'active');
 
-        // dates
         $cases[] = self::accepted('start_date', 'dates', 'ok_typical', [], display: self::BASE_START.' → '.self::BASE_END);
         $cases[] = self::accepted('end_date', 'dates', 'ok_one_day', ['start_date' => self::BASE_START, 'end_date' => self::BASE_START], display: self::BASE_START.' → '.self::BASE_START);
         $cases[] = self::accepted('start_date', 'dates', 'ok_past', ['start_date' => '2020-01-06', 'end_date' => '2020-01-17']);
@@ -176,7 +167,6 @@ final class SprintFieldExamples
         $cases[] = self::invalid('start_date', 'dates', 'bad_relative_date', ['start_date' => 'tomorrow'], display: 'tomorrow');
         $cases[] = self::invalid('start_date', 'dates', 'bad_impossible_date', ['start_date' => '2030-02-30', 'end_date' => self::BASE_END], display: '2030-02-30');
 
-        // overlap: the existing sprint always spans EXISTING_START .. EXISTING_END (both days count)
         $cases[] = self::accepted('start_date', 'overlap', 'ok_next_day', ['start_date' => '2030-05-15', 'end_date' => '2030-05-28'], self::CTX_PLANNED, display: '2030-05-15 → 2030-05-28');
         $cases[] = self::accepted('start_date', 'overlap', 'ok_day_before', ['start_date' => '2030-04-17', 'end_date' => '2030-04-30'], self::CTX_PLANNED);
         $cases[] = self::accepted('start_date', 'overlap', 'ok_closed_sprint', ['start_date' => '2030-05-05', 'end_date' => '2030-05-10'], self::CTX_COMPLETED, display: '2030-05-05 → 2030-05-10');
@@ -223,7 +213,6 @@ final class SprintFieldExamples
                 ];
             }
 
-            // Accepted examples first; usort is stable since PHP 8.0, so the order inside each kind is kept.
             usort($items, static fn (array $a, array $b): int => (int) $b['accepted'] <=> (int) $a['accepted']);
 
             $groups[] = [

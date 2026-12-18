@@ -46,7 +46,7 @@ class UserManagementTest extends TestCase
     {
         $this->signIn('admin');
         $lastOther = $this->makeUser('admin');
-        // make the signed-in admin the only *other* admin: deactivate nobody; now try to demote the only remaining one
+
         User::query()->whereKeyNot($lastOther->id)->where('role', 'owner')->update(['is_active' => false]);
 
         $this->actingAs($this->makeUser('admin', attributes: ['is_active' => true]));

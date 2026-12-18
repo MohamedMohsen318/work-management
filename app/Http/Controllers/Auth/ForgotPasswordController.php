@@ -21,7 +21,6 @@ class ForgotPasswordController extends Controller
     {
         Password::sendResetLink($request->only('email'));
 
-        // Always the same answer: never reveal whether an e-mail address has an account.
         return back()->with('status', __('passwords.sent'));
     }
 }

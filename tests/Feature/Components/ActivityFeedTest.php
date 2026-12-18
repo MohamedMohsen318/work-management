@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace Tests\Feature\Components;
 
 use App\Enums\TicketActivityAction;
+use App\Services\Activity\Timeline;
 use App\Services\Presentation\ComponentsGallery\Samples;
 use PHPUnit\Framework\Attributes\Group;
 
-/** <x-activity-feed>: an ordered list of audit-trail rows. */
 class ActivityFeedTest extends ComponentTestCase
 {
     public function test_every_row_has_a_sentence_an_icon_and_a_date(): void
     {
-        $html = $this->render('<x-activity-feed :activities="$logs" />', ['logs' => Samples::logs()]);
+        $html = $this->render('<x-activity-feed :activities="$logs" />', ['logs' => Samples::logs(app(Timeline::class))]);
 
         $this->assertSame(6, substr_count($html, '<li class="flex gap-3 items-start">'));
         $this->assertSame(6, substr_count($html, 'data-lucide='));
@@ -24,28 +24,28 @@ class ActivityFeedTest extends ComponentTestCase
 
     public function test_rows_keep_the_order_they_were_given(): void
     {
-        $html = $this->render('<x-activity-feed :activities="$logs" />', ['logs' => Samples::logs()]);
+        $html = $this->render('<x-activity-feed :activities="$logs" />', ['logs' => Samples::logs(app(Timeline::class))]);
 
         $this->assertLessThan(strpos($html, 'created this item'), strpos($html, 'resolved the ticket'), 'newest first, as the sample is ordered');
     }
 
     public function test_a_row_without_a_person_is_attributed_to_the_system(): void
     {
-        $this->assertStringContainsString('System resolved the ticket', $this->render('<x-activity-feed :activities="$logs" />', ['logs' => Samples::logs()]));
+        $this->assertStringContainsString('System resolved the ticket', $this->render('<x-activity-feed :activities="$logs" />', ['logs' => Samples::logs(app(Timeline::class))]));
     }
 
     public function test_the_dates_follow_the_language(): void
     {
         app()->setLocale('ar');
 
-        $html = $this->render('<x-activity-feed :activities="$logs" />', ['logs' => Samples::oneLog()]);
+        $html = $this->render('<x-activity-feed :activities="$logs" />', ['logs' => Samples::oneLog(app(Timeline::class))]);
 
         $this->assertStringNotContainsString('Dec', $html);
     }
 
     public function test_texts_are_escaped(): void
     {
-        $log = Samples::oneLog()->first();
+        $log = Samples::oneLog(app(Timeline::class))->first();
         $log->meta = ['excerpt' => '<script>alert(1)</script>'];
         $log->event = TicketActivityAction::CommentAdded;
 

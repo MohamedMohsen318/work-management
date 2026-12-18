@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Rules;
 
-/** A task would end up with more attachments (or more bytes) than TaskAttachmentGuard allows. */
 final class TaskAttachmentLimitException extends BusinessRuleException
 {
     public static function tooMany(string $reference, int $max, int $existing): self

@@ -14,10 +14,6 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/**
- * Replays every documented example of the "new sprint" form against the real StoreSprintRequest (through
- * the real route), so the examples shown to users cannot drift away from the validation rules.
- */
 class SprintFormExamplesTest extends TestCase
 {
     use RefreshDatabase;
@@ -92,7 +88,7 @@ class SprintFormExamplesTest extends TestCase
     public function test_the_edit_form_does_not_show_the_create_form_examples(): void
     {
         $pm = $this->signIn('projectManager');
-        $sprint = Sprint::factory()->create(['team_id' => $pm->team_id]); // the manager edits inside their own team
+        $sprint = Sprint::factory()->create(['team_id' => $pm->team_id]);
 
         $this->get(route('sprints.edit', $sprint))->assertOk()
             ->assertDontSeeText(trans('sprint_examples.title', [], 'en'));

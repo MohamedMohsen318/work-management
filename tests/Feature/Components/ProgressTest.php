@@ -6,7 +6,6 @@ namespace Tests\Feature\Components;
 
 use PHPUnit\Framework\Attributes\Group;
 
-/** <x-progress>: a bar with an optional percentage next to it. */
 class ProgressTest extends ComponentTestCase
 {
     public function test_the_bar_and_the_label_show_the_value(): void

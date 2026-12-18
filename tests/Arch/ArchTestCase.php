@@ -6,11 +6,6 @@ namespace Tests\Arch;
 
 use PHPUnit\Framework\TestCase;
 
-/**
- * Base of the architecture rules. They read the SOURCE (tokens and reflection), never boot the application and never
- * touch a database, so they are fast and run the same everywhere. A rule is a test: it fails with the list of
- * offending files and lines.
- */
 abstract class ArchTestCase extends TestCase
 {
     protected static function root(): string
@@ -90,7 +85,6 @@ abstract class ArchTestCase extends TestCase
         return $hits;
     }
 
-    /** The file without its comments (so a rule is not fooled by an example in a docblock). */
     protected static function code(string $relative): string
     {
         $code = '';
@@ -138,7 +132,6 @@ abstract class ArchTestCase extends TestCase
         $this->assertSame([], $violations, $rule."\n".implode("\n", $violations));
     }
 
-    /** Aspirational rules stay off until their phase has landed; ARCH_ASPIRATIONAL=1 runs them to see the list. */
     protected function skipUnlessAspirational(string $phase): void
     {
         if (getenv('ARCH_ASPIRATIONAL') !== '1') {

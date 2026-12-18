@@ -21,8 +21,6 @@ class SessionSecurityTest extends TestCase
         return User::factory()->create(['password' => self::PASSWORD]);
     }
 
-    // ------------------------------------------------------------ login and logout
-
     public function test_signing_in_gives_the_browser_a_new_session_id(): void
     {
         $member = $this->member();
@@ -72,8 +70,6 @@ class SessionSecurityTest extends TestCase
         $this->actingAs($this->member())->get(route('login'))->assertRedirect(route('overview'));
     }
 
-    // ------------------------------------------------------------ the cookie
-
     public function test_the_session_cookie_is_http_only_and_same_site(): void
     {
         $response = $this->get(route('login'));
@@ -92,11 +88,9 @@ class SessionSecurityTest extends TestCase
         $this->assertFalse((bool) config('session.encrypt') && false);
     }
 
-    // ------------------------------------------------------------ CSRF
-
     public function test_a_post_without_a_csrf_token_is_refused_outside_the_test_environment(): void
     {
-        // Laravel skips CSRF only while the environment is "testing"; pretend to be a real one
+
         $this->app->detectEnvironment(fn (): string => 'local');
         $member = $this->member();
 
@@ -125,8 +119,6 @@ class SessionSecurityTest extends TestCase
             $this->get($url)->assertOk()->assertSee('name="_token"', false);
         }
     }
-
-    // ------------------------------------------------------------ protected pages and roles
 
     public function test_every_page_behind_the_auth_middleware_sends_a_guest_to_login(): void
     {

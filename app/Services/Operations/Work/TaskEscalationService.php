@@ -18,17 +18,6 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Automatic escalation of overdue tasks (run hourly by App\Jobs\EscalateOverdueTasks).
- *
- *  level 1 - overdue for LEVEL_1_AFTER_DAYS day(s): assignees and the creator are warned.
- *  level 2 - overdue for LEVEL_2_AFTER_DAYS day(s): the priority goes up one step (capped at Critical)
- *            and the admins / project managers of the task's team are warned too.
- *
- * Every level fires once per overdue period: running the service again changes nothing. When a task stops being
- * overdue (finished, cancelled, new due date) its level goes back to 0. Drafts are never escalated.
- * The numbers are defaults chosen by the tasks owner; change them here (no config file on purpose).
- */
 class TaskEscalationService
 {
     public const LEVEL_1_AFTER_DAYS = 1;
@@ -49,7 +38,7 @@ class TaskEscalationService
         $result['reset'] = $this->resetRecovered($today);
 
         Task::query()
-            ->countsAsOpen() // TaskStatus::countsAsOpen(): a draft is not planned work, finished work is not late
+            ->countsAsOpen()
             ->whereNotNull('due_date')
             ->whereDate('due_date', '<=', $today->copy()->subDays(self::LEVEL_1_AFTER_DAYS)->toDateString())
             ->where('escalation_level', '<', 2)
@@ -76,7 +65,6 @@ class TaskEscalationService
         };
     }
 
-    /** Tasks that are no longer overdue start from level 0 again. */
     protected function resetRecovered(CarbonInterface $today): int
     {
         return Task::query()

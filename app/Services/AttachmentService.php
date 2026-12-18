@@ -23,7 +23,6 @@ use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
-/** Private file storage for ticket / task attachments (disk: "attachments", never publicly served). */
 class AttachmentService
 {
     public const DISK = 'attachments';
@@ -77,7 +76,7 @@ class AttachmentService
      */
     public function storeMany(iterable $files, Ticket|Task|TicketComment|TaskComment $parent, User $actor): Collection
     {
-        // read the iterable once: the guard and the loop below both need the files (a generator can only be read once)
+
         $files = is_array($files) ? $files : iterator_to_array($files, false);
 
         if ($parent instanceof TicketComment && $parent->isCustomerVisible()) {
@@ -89,9 +88,9 @@ class AttachmentService
         $subject = $this->subjectOf($parent);
 
         if ($subject instanceof Task) {
-            $this->taskGuard->assertWithin($subject, $files); // 10 files / 50 MB per task
+            $this->taskGuard->assertWithin($subject, $files);
         } else {
-            $this->ticketGuard->assertWithin($subject, $files); // same rule per ticket, comment files included
+            $this->ticketGuard->assertWithin($subject, $files);
         }
 
         $stored = new Collection;
@@ -103,7 +102,6 @@ class AttachmentService
         return $stored;
     }
 
-    /** The ticket or task a file hangs on, following a comment to its item. */
     private function subjectOf(Ticket|Task|TicketComment|TaskComment $parent): Ticket|Task
     {
         return match (true) {
@@ -118,7 +116,7 @@ class AttachmentService
         $subject = $attachment->subject();
         $name = $attachment->original_name;
 
-        $attachment->forceDelete(); // AttachmentObserver removes the physical file
+        $attachment->forceDelete();
 
         if ($subject !== null) {
             $this->activity->record($subject, SubjectAction::of($subject, 'attachment_removed'), $actor, ['name' => $name]);
@@ -137,11 +135,6 @@ class AttachmentService
         }
     }
 
-    /**
-     * The bytes, as a download. Three headers, and each one closes a hole: the browser is told to save
-     * rather than render, the type is the one that was stored and never the one a request claimed, and nosniff stops
-     * the browser from second-guessing that type.
-     */
     public function download(Attachment $attachment): StreamedResponse
     {
         $disk = Storage::disk($attachment->disk);
@@ -156,7 +149,6 @@ class AttachmentService
         ]);
     }
 
-    /** The stored original name, with anything that could steer a path or a header taken out of it. */
     private function downloadName(string $original): string
     {
         $name = basename(str_replace('\\', '/', $original));

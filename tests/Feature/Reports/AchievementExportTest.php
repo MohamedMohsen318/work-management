@@ -39,7 +39,7 @@ class AchievementExportTest extends TestCase
 
     public function test_the_raised_pcre_limit_is_restored_after_the_pdf_is_made(): void
     {
-        ini_set('pcre.backtrack_limit', '1000'); // far below the size of the document, so the exporter must raise it
+        ini_set('pcre.backtrack_limit', '1000');
 
         try {
             (new AchievementPdfExporter)->render($this->report([$this->item()]));

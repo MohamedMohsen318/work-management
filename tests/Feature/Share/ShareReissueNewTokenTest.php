@@ -10,10 +10,6 @@ use App\Services\Tech\Tickets\TicketShareService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * 8.6, item 4: `share:reissue` issues and never imports. Every link it writes is a new 48-character token minted from
- * fresh randomness, and no link that existed before it can come back through it.
- */
 class ShareReissueNewTokenTest extends TestCase
 {
     use RefreshDatabase;
@@ -67,7 +63,6 @@ class ShareReissueNewTokenTest extends TestCase
         $before = $service->share($ticket, null, 'en');
         $oldHash = $ticket->fresh()->share_token_hash;
 
-        // the deploy revocation: the hash is cleared and the old link is dead for good
         $service->revoke($ticket);
         $this->get($before->url())->assertNotFound();
 

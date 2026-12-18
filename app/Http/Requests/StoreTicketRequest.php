@@ -15,7 +15,6 @@ class StoreTicketRequest extends FormRequest
 {
     public const ALLOWED_FILES = 'pdf,png,jpg,jpeg,gif,docx,doc,xlsx,csv,txt,zip,log';
 
-    /** "Save as draft": only the title, team, category and priority are required, the rest is checked when it is published. */
     private function isDraft(): bool
     {
         return $this->boolean('draft');

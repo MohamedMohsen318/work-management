@@ -20,18 +20,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-/**
- * The two ticket comment threads. Everything a comment may and may not do lives here:
- *
- *  - writing, editing or deleting a comment writes no activity row; the timeline merges the comment in at read time;
- *  - a customer-visible comment holds no files, and flipping an internal comment to the customer thread is refused
- *    while it holds any, naming them;
- *  - changing visibility is its own act and writes exactly one comment_visibility_changed row with the actor and the
- *    two values, never the body;
- *  - deleting a comment is a soft delete that records who deleted it and soft-deletes its files in the same
- *    transaction, so the staff timeline can still say "comment deleted";
- *  - mentions are rows, written once at write time, re-synced on edit, and the existing UserMentioned event still fires.
- */
 class TicketCommentService
 {
     public function __construct(
@@ -72,7 +60,6 @@ class TicketCommentService
         });
     }
 
-    /** Editing the words of your own comment. The mention rows follow the text. */
     public function edit(TicketComment $comment, string $body, User $actor): void
     {
         DB::transaction(function () use ($comment, $body, $actor): void {
@@ -82,10 +69,6 @@ class TicketCommentService
         });
     }
 
-    /**
-     * Moving a comment between the two threads. A permission, not an edit: the caller has already been authorised by
-     * TicketCommentPolicy::changeVisibility, and the row this writes is the only trace of the move.
-     */
     public function changeVisibility(TicketComment $comment, CommentVisibility $to, User $actor): void
     {
         $from = $comment->visibility;
@@ -113,7 +96,6 @@ class TicketCommentService
         });
     }
 
-    /** A soft delete that keeps the record and takes the files out of the bin with it. */
     public function delete(TicketComment $comment, User $actor): void
     {
         DB::transaction(function () use ($comment, $actor): void {
@@ -127,10 +109,6 @@ class TicketCommentService
         });
     }
 
-    /**
-     * The mention rows of one comment, replaced by what the text says now. Only people who may see the ticket are
-     * recorded, so a mention never opens an item outside the mentioned person's scope (QA-01).
-     */
     private function syncMentions(TicketComment $comment, string $body, User $actor): void
     {
         CommentMention::query()->where('ticket_comment_id', $comment->getKey())->delete();

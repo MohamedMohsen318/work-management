@@ -15,12 +15,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use ReflectionMethod;
 use Tests\TestCase;
 
-/**
- * Search and the dashboard read tickets through Ticket::visibleTo(viewer): a member does not see another team's
- * tickets, somebody who follows a ticket sees that one ticket, and the owner sees everything.
- *
- * Every ticket is created by the owner, so no factory-made stranger changes the workload card.
- */
 class SearchOverviewTicketScopeTest extends TestCase
 {
     use RefreshDatabase;
@@ -45,9 +39,7 @@ class SearchOverviewTicketScopeTest extends TestCase
         $this->b = Team::factory()->create();
         $this->c = Team::factory()->create();
         $this->member = $this->makeUser(null, $this->a);
-        // Phase 2: the owner is the one viewer outside the scope rule; a manager sees their own team like everybody
-        // else. The read-only client is gone, so the person who sees nothing is a member of a team with no tickets in
-        // this scenario, and the person who sees one ticket is that outsider following it (decision Q-3).
+
         $this->owner = $this->makeUser('admin', $this->a);
         $this->stranger = $this->makeUser(null, $this->c);
     }
@@ -75,8 +67,6 @@ class SearchOverviewTicketScopeTest extends TestCase
         return (new ReflectionMethod(OverviewService::class, $method))->invoke(app(OverviewService::class), ...$arguments);
     }
 
-    // ---------------------------------------------------------------- search
-
     public function test_a_member_finds_nothing_for_a_word_that_exists_only_in_another_teams_ticket(): void
     {
         $this->ticket($this->b, ['title' => 'Quokkazone outage in billing']);
@@ -92,7 +82,6 @@ class SearchOverviewTicketScopeTest extends TestCase
             ->assertSee('data-search-total="0"', false)
             ->assertDontSee('Quokkazone outage in billing');
 
-        // Control: the member's own team is still searchable, so the empty result above is the scope and not a broken search.
         $this->assertSame(1, $this->search('Pelicanrun', $this->member)['tickets']['total']);
     }
 
@@ -135,8 +124,6 @@ class SearchOverviewTicketScopeTest extends TestCase
             ->assertSee('Crestword in team a')->assertSee('Crestword in team b');
     }
 
-    // -------------------------------------------------------------- overview
-
     public function test_the_stat_cards_count_only_the_tickets_the_viewer_may_see(): void
     {
         $overdue = ['status' => TicketStatus::InProgress, 'due_date' => now()->subDays(2)];
@@ -149,15 +136,12 @@ class SearchOverviewTicketScopeTest extends TestCase
 
         $stats = fn (User $viewer): array => $this->summary($viewer)['stats'];
 
-        // Member: team A only (2 open, 1 of them overdue).
         $this->assertSame(2, $stats($this->member)['open_tickets']['value']);
         $this->assertSame(1, $stats($this->member)['overdue']['value']);
 
-        // Project manager: everything (5 open, 2 overdue).
         $this->assertSame(5, $stats($this->owner)['open_tickets']['value']);
         $this->assertSame(2, $stats($this->owner)['overdue']['value']);
 
-        // Client: nothing until they follow a ticket, then only that ticket.
         $this->assertSame(0, $stats($this->stranger)['open_tickets']['value']);
         $followed->followers()->attach($this->stranger->id);
         $this->assertSame(1, $stats($this->stranger)['open_tickets']['value']);
@@ -201,7 +185,6 @@ class SearchOverviewTicketScopeTest extends TestCase
 
         $row = fn (User $viewer): ?User => $this->summary($viewer)['workload']->firstWhere('id', $other->id);
 
-        // $other belongs to team B, the member to team A: neither the person nor their numbers may reach the member.
         $this->assertNull($row($this->member));
         $this->assertNotContains($other->id, $this->summary($this->member)['workload']->pluck('id')->all());
         $this->assertSame(0, $this->summary($this->member)['workload']->firstWhere('id', $this->member->id)?->tickets_count);

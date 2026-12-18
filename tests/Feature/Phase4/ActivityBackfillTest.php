@@ -15,10 +15,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
-/**
- * M-6 against the two tables it copies. The old tables are gone after M-7, so the test rebuilds them in
- * their original shape, fills them with a fixture, runs the backfill and compares the rows one for one.
- */
 class ActivityBackfillTest extends TestCase
 {
     use RefreshDatabase;
@@ -176,8 +172,6 @@ class ActivityBackfillTest extends TestCase
             $meta = json_decode((string) $row->meta, true);
             unset($meta['legacy_source'], $meta['legacy_id']);
 
-            // MySQL 8 hands JSON object keys back in its own order (shorter keys first), MariaDB kept the order they
-            // were written in, so the comparison sorts both sides: the same keys with the same values, always.
             $this->assertSame($this->normalise($properties), $this->normalise($meta), $action.' is copied key for key');
             $this->assertSame(count($properties), count($meta), $action.' keeps exactly its own keys');
         }

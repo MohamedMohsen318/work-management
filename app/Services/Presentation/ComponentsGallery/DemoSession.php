@@ -8,13 +8,8 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
 
-/**
- * The swap a demo needs while it renders: its own flash messages and its own validation errors. Both are put back
- * afterwards, so the real flash message of the page and the real error bag are never touched.
- */
 final class DemoSession
 {
-    /** Session keys the flash component reads. */
     private const FLASH_KEYS = ['success', 'status', 'error'];
 
     /**

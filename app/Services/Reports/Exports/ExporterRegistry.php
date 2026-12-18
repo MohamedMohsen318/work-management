@@ -7,7 +7,6 @@ namespace App\Services\Reports\Exports;
 use App\Services\Reports\AchievementPdfExporter;
 use App\Services\Reports\AchievementXlsxExporter;
 
-/** The exporters by report and format. It starts with the real ones; a test can register a stand-in over any of them. */
 final class ExporterRegistry
 {
     /** @var array<string, ReportExporter> */

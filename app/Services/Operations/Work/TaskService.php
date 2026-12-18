@@ -128,7 +128,7 @@ class TaskService
     public function update(Task $task, array $data, User $actor): Task
     {
         return DB::transaction(function () use ($task, $data, $actor): Task {
-            // Lock order: sprint, then task. See SprintService::lockAcceptingSprint().
+
             $sprint = null;
 
             if (filled($data['sprint_id'] ?? null)) {
@@ -154,14 +154,14 @@ class TaskService
             $locked->fill(Arr::only($data, ['title', 'description', 'priority', 'due_date', 'team_id', 'points']));
 
             if (array_key_exists('sprint_id', $data)) {
-                // The team was read before the task was locked: check it again on the locked task (the sprint is still locked by us).
+
                 if ($sprint !== null) {
                     $this->sprints->assertAcceptsTask($sprint, (int) $locked->team_id, $locked->reference);
                 }
 
                 $locked->sprint_id = $sprint?->id;
             } elseif ($locked->isDirty('team_id') && $locked->sprint_id !== null) {
-                throw new TeamMismatchException($locked->reference); // moving a sprint task to another team is not allowed
+                throw new TeamMismatchException($locked->reference);
             }
 
             $locked->save();
@@ -204,15 +204,10 @@ class TaskService
         });
     }
 
-    /**
-     * Moves a stalled task (blocked, inside a sprint) to another sprint, or back to the backlog when $destination is null.
-     * The move itself is update(['sprint_id' => ...]): same team / open sprint rules, same moved_to_sprint / moved_to_backlog log.
-     * The status stays "Blocked".
-     */
     public function moveStalled(Task $task, ?Sprint $destination, User $actor): Task
     {
         return DB::transaction(function () use ($task, $destination, $actor): Task {
-            // Lock order: sprint, then task. See SprintService::lockAcceptingSprint().
+
             if ($destination !== null) {
                 $teamId = (int) (Task::query()->whereKey($task->getKey())->value('team_id') ?? $task->team_id);
                 $this->sprints->lockAcceptingSprint($destination->id, $teamId, $task->reference);
@@ -232,7 +227,6 @@ class TaskService
         });
     }
 
-    /** "Mark as complete": finishes the task and ticks every checklist item. */
     public function complete(Task $task, User $actor): Task
     {
         return DB::transaction(function () use ($task, $actor): Task {
@@ -272,7 +266,6 @@ class TaskService
         });
     }
 
-    /** Blocked tasks that sit inside a sprint, oldest stall first (the "stalled" screen). */
     public function stalled(User $viewer, int $perPage = 15): LengthAwarePaginator
     {
         return Task::query()
@@ -309,7 +302,7 @@ class TaskService
         if ($to === TaskStatus::Blocked) {
             $task->blocked_reason = $blockedReason;
         }
-        $task->save(); // TaskObserver keeps completed_at / blocked_at consistent
+        $task->save();
 
         $this->activity->record($task, $to === TaskStatus::Completed ? TaskActivityAction::Completed : TaskActivityAction::StatusChanged, $actor, [
             'from' => $from->value, 'to' => $to->value, 'reason' => $blockedReason,

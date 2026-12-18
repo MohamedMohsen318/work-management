@@ -20,13 +20,6 @@ use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
-/**
- * The "my work" block and the ticket status cards on the overview page (/): every number and list is limited to what
- * is assigned to the viewer and to what the viewer may see (Ticket::visibleTo / Task::visibleTo, then the policies).
- *
- * One class, three concerns, each tagged with a group so it can be run alone: dashboard-counters (numbers and lists),
- * dashboard-scopes (who may see what) and dashboard-rendering (the page, the language files, the view).
- */
 class DashboardTest extends TestCase
 {
     use RefreshDatabase;
@@ -55,12 +48,11 @@ class DashboardTest extends TestCase
         $this->client = $this->makeUser('outsider', $this->a);
     }
 
-    /** Explicit values: the factories pick random priorities and due dates. */
     private function ticket(array $attributes = [], ?User $assignee = null, ?Team $team = null): Ticket
     {
         $factory = Ticket::factory()->priority(Priority::Low);
 
-        if (isset($attributes['status'])) { // a status is a named state, not a column written by hand
+        if (isset($attributes['status'])) {
             $factory = $factory->status(Arr::pull($attributes, 'status'));
         }
 
@@ -226,7 +218,6 @@ class DashboardTest extends TestCase
         $foreignTask = $this->task([], null, $this->b);
         $foreignDraft = $this->ticket(['status' => TicketStatus::Draft, 'created_by' => $this->teammate->id]);
 
-        // Phase 2: the dashboard follows the same scope rule as everything else, and only the owner is outside it.
         $subjects = $this->subjects($this->personal($this->makeUser('admin', $this->a))['activity']);
 
         $this->assertContains('ticket:'.$foreignTicket->id, $subjects);
@@ -261,14 +252,6 @@ class DashboardTest extends TestCase
         $this->assertSame(2, $personal['counters']['due_soon']);
         $this->assertCount(2, $personal['deadlines']);
     }
-
-    // test_a_follower_of_the_other_team_sees_no_internal_counters went with the read-only client role: a follower who
-    // is staff sees the dashboard of their own team like anybody else, and the counters follow the scope rule that
-    // DashboardRoleScopeTest asserts for every role.
-
-    // test_the_page_hides_the_my_work_block_from_a_client_but_keeps_the_status_cards went with the client role: there
-    // is no read-only dashboard any more. The my-work block and the status cards render for every role, and what each
-    // role sees inside them is DashboardRoleScopeTest's subject.
 
     #[Group('dashboard-rendering')]
     public function test_the_status_cards_use_the_existing_service_numbers(): void

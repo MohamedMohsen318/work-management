@@ -8,10 +8,6 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Safe response headers for every web page. There is deliberately no script-src or style-src: the pages use
- * inline Alpine and Tailwind output, so a strict policy there would break them until it is tested in a browser.
- */
 class SecurityHeaders
 {
     public function handle(Request $request, Closure $next): Response
@@ -30,7 +26,6 @@ class SecurityHeaders
             'Content-Security-Policy' => "base-uri 'self'; object-src 'none'; frame-ancestors 'self'",
         ];
 
-        // HSTS means "HTTPS only" to the browser, so it is sent over HTTPS alone (proxy headers count once trusted)
         if ($request->isSecure() && config('security.hsts.enabled')) {
             $headers['Strict-Transport-Security'] = 'max-age='.(int) config('security.hsts.max_age');
         }

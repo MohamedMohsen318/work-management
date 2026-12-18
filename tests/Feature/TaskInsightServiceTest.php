@@ -22,7 +22,6 @@ class TaskInsightServiceTest extends TestCase
     {
         parent::setUp();
 
-        // An admin sees every task, so these tests read the raw numbers; the scoping itself is TaskInsightScopeTest.
         $this->insights = app(TaskInsightService::class)->forViewer($this->makeUser('admin'));
     }
 
@@ -30,8 +29,6 @@ class TaskInsightServiceTest extends TestCase
     {
         return Task::factory()->status($status)->create(['due_date' => $due] + $attributes);
     }
-
-    // ------------------------------------------------------------------ backlog card
 
     public function test_backlog_card_matches_the_backlog_page_and_counts_drafts_separately(): void
     {
@@ -54,15 +51,13 @@ class TaskInsightServiceTest extends TestCase
         $this->assertSame(0, $card['overdue']);
     }
 
-    // ------------------------------------------------------------------ health card
-
     public function test_health_buckets_and_their_boundaries(): void
     {
-        $this->task(now()->subDay()->toDateString());                 // overdue
-        $this->task(now()->toDateString());                           // today: soon
-        $this->task(now()->addDays(TaskInsightService::SOON_DAYS)->toDateString());     // last day of "soon"
-        $this->task(now()->addDays(TaskInsightService::SOON_DAYS + 1)->toDateString()); // on time
-        $this->task(null);                                            // no deadline
+        $this->task(now()->subDay()->toDateString());
+        $this->task(now()->toDateString());
+        $this->task(now()->addDays(TaskInsightService::SOON_DAYS)->toDateString());
+        $this->task(now()->addDays(TaskInsightService::SOON_DAYS + 1)->toDateString());
+        $this->task(null);
 
         $health = $this->insights->health();
 
@@ -135,8 +130,6 @@ class TaskInsightServiceTest extends TestCase
         $this->assertSame(1, $this->insights->health()['long_stalled']);
     }
 
-    // ------------------------------------------------------------------ workload
-
     public function test_workload_counts_open_work_per_active_person_and_flags_overload(): void
     {
         $team = Team::factory()->create();
@@ -158,10 +151,10 @@ class TaskInsightServiceTest extends TestCase
         $this->task(null, TaskStatus::Draft, ['points' => 10])->assignees()->attach($calm);
         $this->task(null, TaskStatus::ToDo)->assignees()->attach($inactive);
 
-        $this->task(null);                              // unassigned, counted
-        $this->task(null);                              // unassigned, counted
-        $this->task(null, TaskStatus::Draft);           // unassigned draft, ignored
-        $this->task(null, TaskStatus::Completed);       // unassigned finished, ignored
+        $this->task(null);
+        $this->task(null);
+        $this->task(null, TaskStatus::Draft);
+        $this->task(null, TaskStatus::Completed);
 
         $workload = $this->insights->workload();
         $rows = $workload['rows']->keyBy('name');

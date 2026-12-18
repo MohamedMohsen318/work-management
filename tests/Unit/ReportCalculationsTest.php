@@ -8,7 +8,6 @@ use App\Services\Reports\ReportMetrics;
 use Carbon\CarbonImmutable;
 use PHPUnit\Framework\TestCase;
 
-/** The report arithmetic with a fixed clock (every "now" is passed in) and no database. */
 class ReportCalculationsTest extends TestCase
 {
     private function at(string $moment): CarbonImmutable
@@ -36,7 +35,7 @@ class ReportCalculationsTest extends TestCase
     public function test_aging_puts_each_open_ticket_in_one_bucket_and_flags_the_oldest(): void
     {
         $now = $this->at('2026-12-10 12:00');
-        // ages in days: 0, 3, 20, 8, 14, 15
+
         $created = array_map(fn (string $m) => $this->at($m), ['2026-12-10 07:00', '2026-12-07 12:00', '2026-11-20 12:00', '2026-12-02 12:00', '2026-11-26 12:00', '2026-11-25 12:00']);
 
         $aging = ReportMetrics::aging($created, $now);
@@ -50,7 +49,7 @@ class ReportCalculationsTest extends TestCase
     public function test_forecast_of_a_running_sprint_projects_the_pace_so_far(): void
     {
         $start = $this->at('2026-12-01 00:00');
-        $now = $this->at('2026-12-05 12:00'); // day 5 of 14
+        $now = $this->at('2026-12-05 12:00');
 
         $behind = ReportMetrics::forecast(10, 3, $start, 14, false, $now);
         $this->assertSame(['percent' => 80.0, 'done' => 8, 'total' => 10, 'on_track' => false], $behind);

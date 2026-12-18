@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-// Generated from a single source so the keys of the English and Arabic files can never drift apart.
-
 return [
     'login' => [
         'email.required' => 'الرجاء إدخال البريد الإلكتروني.',

@@ -11,14 +11,6 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
-/**
- * The recurrence report (phase 7): the problems that came back, by company and system-wide.
- *
- * A cluster counts when it has more than one occurrence. Its scope is its own fact: a company cluster belongs to one
- * customer, a system cluster holds tickets from several companies at once and is listed once, with the companies it
- * hit. Closing a cluster never changes a ticket's status, so the open tickets of a cluster are read from the tickets
- * themselves.
- */
 final class RecurrenceReport
 {
     /** @return array<string, mixed> */

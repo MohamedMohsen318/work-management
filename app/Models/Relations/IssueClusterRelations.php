@@ -42,7 +42,6 @@ trait IssueClusterRelations
         return $this->hasMany(Ticket::class, 'cluster_id')->orderBy('occurrence_number')->orderBy('id');
     }
 
-    /** Every ticket, the deleted ones included: the counter counts them, so the page and the counter agree. */
     public function allTickets(): HasMany
     {
         return $this->hasMany(Ticket::class, 'cluster_id')->withTrashed()->orderBy('occurrence_number')->orderBy('id');

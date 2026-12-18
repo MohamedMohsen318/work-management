@@ -4,13 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Presentation\ComponentsGallery;
 
-/**
- * The gallery side of a counter card (open tickets, task backlog). The tag is a class component that asks a service
- * for the viewer's numbers, so the demos render the card's own view with sample numbers instead of the tag.
- */
 abstract class CounterCardSection extends AbstractSection
 {
-    /** The view the component renders, for example "components.tasks.backlog-card". */
     abstract protected function view(): string;
 
     public function usage(): string

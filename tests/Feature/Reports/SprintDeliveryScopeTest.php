@@ -12,7 +12,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** A member sees their own delivery in the sprint report, never a colleague's; managers keep the whole table. */
 class SprintDeliveryScopeTest extends TestCase
 {
     use RefreshDatabase;
@@ -37,8 +36,7 @@ class SprintDeliveryScopeTest extends TestCase
         [$team, $sprint, $colleague, $mine] = $this->sprintWithTwoAssignees();
         $other = $this->makeUser(null, $team);
         $other->assignedTasks()->attach($mine->id);
-        // A manager is held to their own team, like every other report reader (only the owner reads every team), so
-        // the manager who keeps the whole delivery table is one of this sprint's team.
+
         $this->signIn('projectManager', $team);
 
         $report = $this->get(route('reports.sprints', ['sprint_id' => $sprint->id]))->assertOk()->viewData('report');

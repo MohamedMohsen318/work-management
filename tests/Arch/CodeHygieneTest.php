@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Arch;
 
-/** Rules about what must never be left in the code. Each one is true of the code today. */
 class CodeHygieneTest extends ArchTestCase
 {
     public function test_no_debugging_calls_are_left_in_app(): void

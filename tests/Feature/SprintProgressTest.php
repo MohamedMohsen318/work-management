@@ -17,11 +17,6 @@ use App\Services\OverviewService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * One definition of Sprint Progress: drafts and cancelled tasks are listed but never counted, in the sprint page,
- * the dashboard card, the sprints list and the "complete sprint" dialog. Drafts also stay out of "unfinished" when a
- * sprint is completed. The report's Delivery Rate (Mona's area) is a different indicator and is not tested here.
- */
 class SprintProgressTest extends TestCase
 {
     use RefreshDatabase;
@@ -152,7 +147,6 @@ class SprintProgressTest extends TestCase
 
         $preview = app(SprintService::class)->completionPreview($sprint);
 
-        // v2: Cancelled is excluded from the total too (v1 expected 3). Intentional, see the v2 report.
         $this->assertSame(2, $preview['total']);
         $this->assertSame(1, $preview['completed']);
         $this->assertSame(1, $preview['cancelled']);
@@ -202,7 +196,7 @@ class SprintProgressTest extends TestCase
         $this->assertSame($sprint->id, $open->fresh()->carried_over_from_sprint_id);
         $this->assertSame($sprint->id, $draft->fresh()->sprint_id, 'a draft stays in the cancelled sprint');
         $this->assertNull($draft->fresh()->carried_over_from_sprint_id);
-        // Creating the draft already wrote its own "created" row (TaskObserver), so "no entry" means: cancel() added none.
+
         $this->assertSame($draftLogsBefore, $logsOf($draft), 'no activity-log entry for a move that does not happen');
 
         $log = SprintActivity::query()->where('sprint_id', $sprint->id)->where('action', 'sprint_cancelled')->firstOrFail();

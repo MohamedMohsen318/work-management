@@ -19,7 +19,7 @@ class CsvFormulaTest extends TestCase
     {
         $csv = $this->get(route('reports.tickets.export'))->assertOk()->streamedContent();
         $stream = fopen('php://memory', 'r+');
-        fwrite($stream, substr($csv, 3)); // without the BOM
+        fwrite($stream, substr($csv, 3));
         rewind($stream);
 
         $rows = [];
@@ -68,7 +68,7 @@ class CsvFormulaTest extends TestCase
         $this->assertSame(['Ticket ID', 'Title', 'Team', 'Company', 'Kind', 'Cluster', 'Category', 'Priority', 'Status', 'Assignees', 'Created', 'Resolved'], $rows['Ticket ID']);
         $this->assertCount(count($rows['Ticket ID']), $row);
         $this->assertSame(__('company.general'), $row[3]);
-        // Phase 7 put Kind and Cluster after Company, so the category moved to index 6.
+
         $this->assertSame($ticket->category->label(), $row[6]);
     }
 

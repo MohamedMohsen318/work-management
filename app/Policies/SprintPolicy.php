@@ -9,10 +9,6 @@ use App\Models\Sprint;
 use App\Models\User;
 use App\Services\Teams\TeamKinds;
 
-/**
- * Who may do what with a sprint: the owner, and the technical manager inside their own team. Operations
- * has no sprint at all, and no member does.
- */
 class SprintPolicy
 {
     public function viewAny(User $user): bool
@@ -20,7 +16,6 @@ class SprintPolicy
         return true;
     }
 
-    /** Out-of-scope sprints never get here through a URL (route binding answers 404); this keeps every other caller honest. */
     public function view(User $user, Sprint $sprint): bool
     {
         return $sprint->canBeSeenBy($user);

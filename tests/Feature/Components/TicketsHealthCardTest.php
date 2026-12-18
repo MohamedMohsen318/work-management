@@ -9,7 +9,6 @@ use App\Services\Tech\Tickets\TicketInsightService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Group;
 
-/** <x-tickets.health-card>: deadline health of the tickets. A wrapper around the shared health card. */
 class TicketsHealthCardTest extends ComponentTestCase
 {
     use RefreshDatabase;

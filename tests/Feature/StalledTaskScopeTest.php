@@ -11,10 +11,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\LoadsTaskAreaRoutes;
 use Tests\TestCase;
 
-/**
- * The stalled tasks page over HTTP: the scope (Task::visibleTo, through TaskService::stalled) must show up in the
- * rendered list, not only in the service. Member = own team, project manager = everything, client = 403 (T-02).
- */
 class StalledTaskScopeTest extends TestCase
 {
     use LoadsTaskAreaRoutes, RefreshDatabase;
@@ -32,7 +28,6 @@ class StalledTaskScopeTest extends TestCase
         $this->team = Team::factory()->create();
         $this->otherTeam = Team::factory()->create();
 
-        // every task is created by a stranger and has no assignee, so only the team decides who sees it
         $ownSprint = Sprint::factory()->active()->create(['team_id' => $this->team->id]);
         $otherSprint = Sprint::factory()->active()->create(['team_id' => $this->otherTeam->id]);
 
@@ -54,7 +49,7 @@ class StalledTaskScopeTest extends TestCase
 
     public function test_the_owner_sees_the_stalled_tasks_of_every_team(): void
     {
-        // Phase 2: the list follows the scope rule, and only the owner is outside it.
+
         $this->actingAs($this->makeUser('admin', $this->team));
 
         $this->get(route('tasks.stalled.index'))
@@ -74,8 +69,7 @@ class StalledTaskScopeTest extends TestCase
 
     public function test_an_operations_member_reads_the_list_inside_their_own_team_only(): void
     {
-        // The read-only client role is gone; an operations member of the team reads the list like any staff member and
-        // sees nothing from another team.
+
         $this->actingAs($this->makeUser('outsider', $this->team));
 
         $this->get(route('tasks.stalled.index'))

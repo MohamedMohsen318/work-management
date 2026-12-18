@@ -13,7 +13,6 @@ use App\Services\Operations\Work\SprintService;
 use Illuminate\Support\Collection;
 use Tests\TestCase;
 
-/** Sprint Progress arithmetic, without a database: tasks and assignees are built in memory. */
 class SprintProgressRulesTest extends TestCase
 {
     private function service(): SprintService

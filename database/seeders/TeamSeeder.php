@@ -11,10 +11,6 @@ use App\Services\Teams\TeamKindMap;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
-/**
- * The nine teams of the target architecture: the seven that existed before, classified, and two
- * operations teams so that operations is not a single team. A team's kind is what a user's role has to agree with.
- */
 class TeamSeeder extends Seeder
 {
     public const NAMES = [

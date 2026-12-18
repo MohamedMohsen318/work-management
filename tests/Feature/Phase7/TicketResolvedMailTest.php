@@ -19,11 +19,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
-/**
- * The resolution mail: one mail per resolution to the company's contact address, in the
- * application's language, holding the company name, the ticket reference, the result and the customer-visible
- * summary, and nothing internal.
- */
 class TicketResolvedMailTest extends TestCase
 {
     use RefreshDatabase;

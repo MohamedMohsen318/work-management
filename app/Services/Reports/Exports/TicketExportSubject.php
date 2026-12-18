@@ -7,7 +7,6 @@ namespace App\Services\Reports\Exports;
 use App\Models\Ticket;
 use Illuminate\Database\Eloquent\Builder;
 
-/** The tickets of a ticket export: TicketExporter::query() and nothing else. */
 final class TicketExportSubject implements ExportSubject
 {
     private ?int $rows = null;

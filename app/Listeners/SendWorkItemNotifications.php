@@ -23,10 +23,6 @@ use App\Services\NotificationService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Collection;
 
-/**
- * Turns domain events into notifications. Runs on the queue so that the HTTP request stays fast and mail
- * delivery failures never break a business operation.
- */
 class SendWorkItemNotifications implements ShouldQueue
 {
     public function __construct(private readonly NotificationService $notifications) {}

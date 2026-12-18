@@ -8,7 +8,6 @@ use App\Services\Tech\Tickets\TicketInsightService;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 
-/** Open-tickets counter card (the tickets twin of the tasks backlog card). Usage: <x-tickets.open-card /> */
 class OpenCard extends Component
 {
     public function __construct(private readonly TicketInsightService $insights) {}

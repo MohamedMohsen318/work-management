@@ -30,7 +30,7 @@ class SearchTest extends TestCase
         $pm = $this->signIn('projectManager');
         Ticket::factory()->create(['title' => 'Payment gateway down']);
         Ticket::factory()->create(['title' => 'Typo on login page']);
-        // search follows the scope rule, so the task has to sit in the searcher's team
+
         Task::factory()->create(['title' => 'Gateway retry job', 'team_id' => $pm->team_id]);
 
         $this->get(route('search', ['q' => 'gateway']))->assertOk()

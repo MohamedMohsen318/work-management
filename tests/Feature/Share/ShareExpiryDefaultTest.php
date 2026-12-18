@@ -10,7 +10,6 @@ use App\Services\Tech\Tickets\TicketShareService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** G-3 and Q-14b: a link ends after 90 days by default, and "no expiry" is the owner's choice alone. */
 class ShareExpiryDefaultTest extends TestCase
 {
     use RefreshDatabase;
@@ -73,7 +72,6 @@ class ShareExpiryDefaultTest extends TestCase
         $this->post(route('tickets.share', $ticket), ['never_expires' => '1'])->assertSessionHasErrors('never_expires');
         $this->assertNull($ticket->refresh()->share_token_hash, 'a refused request writes nothing');
 
-        // the same person may still create a link that ends
         $this->post(route('tickets.share', $ticket))->assertSessionHasNoErrors();
         $this->assertNotNull($ticket->refresh()->share_expires_at);
     }

@@ -7,7 +7,6 @@ namespace Tests\Unit;
 use App\Enums\TaskStatus;
 use PHPUnit\Framework\TestCase;
 
-/** The task status machine (same pattern as TicketStatus::canTransitionTo()). */
 class TaskStatusTransitionsTest extends TestCase
 {
     public function test_a_draft_can_only_be_published_or_cancelled(): void

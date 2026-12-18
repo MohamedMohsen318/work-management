@@ -6,7 +6,6 @@ namespace Tests\Feature\Components;
 
 use PHPUnit\Framework\Attributes\Group;
 
-/** <x-avatar>: the one initials circle. */
 #[Group('after-change')]
 class AvatarTest extends ComponentTestCase
 {

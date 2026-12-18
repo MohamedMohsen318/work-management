@@ -12,11 +12,6 @@ use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
 
-/**
- * The fixtures the Phase 2 rules need: two teams of different kinds, a person per role, and the ticket and task that
- * carry them. Written with explicit roles and explicit kinds, so a test says what it means and no factory state has
- * to exist for it.
- */
 trait Phase2World
 {
     protected function teamOf(string $kind): Team

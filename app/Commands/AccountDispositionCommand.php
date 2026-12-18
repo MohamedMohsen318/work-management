@@ -13,20 +13,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * The one step allowed to remove an account whose role has no successor in the five.
- *
- * Phase 2 removes the customer accounts, and removing an account is irreversible, so it does not happen inside the
- * migration and it does not happen on a guess. This command does two things and never a third:
- *
- *   1. without --apply it reports. Every account holding a role outside the five is listed with every row it holds in
- *      the database, counted from the schema's own foreign keys, and the references that would stop a delete are named.
- *   2. with --apply and an explicit --decision it writes exactly one of three outcomes for the accounts named by
- *      --account: delete (hard, and only when nothing restricts it), convert to one of the five roles, or deactivate
- *      (convert and switch off). It writes a JSON record of what it did and where.
- *
- * It never touches an account that already holds one of the five roles, and it never decides by itself.
- */
 final class AccountDispositionCommand extends Command
 {
     /** @var string */
@@ -141,8 +127,7 @@ final class AccountDispositionCommand extends Command
 
         if ($decision === 'convert' || $decision === 'deactivate') {
             if (is_string($to) && $to === 'auto') {
-                // The two accounts a phase like this removes are usually in teams of different kinds, so one role
-                // cannot fit both. auto writes the member role of each account's own team kind.
+
                 $auto = true;
             } else {
                 $fixed = is_string($to) ? UserRole::tryFrom($to) : null;
@@ -254,7 +239,6 @@ final class AccountDispositionCommand extends Command
         return self::SUCCESS;
     }
 
-    /** The member role of the account's own team kind: the one target that fits a team of either kind. */
     private function memberRoleFor(object $account): ?UserRole
     {
         if ($account->team_id === null) {
@@ -280,11 +264,6 @@ final class AccountDispositionCommand extends Command
         };
     }
 
-    /**
-     * A role belongs to a team kind, so the role written here has to agree with the team the account is in. The team's
-     * kind is read from teams.kind when M-3 has already added it, and from the name map when it has not, so the command
-     * works before and after the migration.
-     */
     private function refuseRoleThatDisagreesWithTheTeam(object $account, UserRole $target): ?string
     {
         $teamName = $account->team_id === null

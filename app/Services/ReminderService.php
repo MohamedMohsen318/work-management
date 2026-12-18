@@ -55,10 +55,6 @@ class ReminderService
         });
     }
 
-    /**
-     * Deliver every reminder whose time has come. Safe to run concurrently: a reminder is claimed with an
-     * atomic UPDATE ... WHERE sent_at IS NULL so it can never be sent twice.
-     */
     public function dispatchDue(): int
     {
         $sent = 0;

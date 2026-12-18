@@ -12,10 +12,6 @@ use Illuminate\Support\Number;
 
 trait AttachmentBehavior
 {
-    /**
-     * The ticket or task the file belongs to, following a comment to its item. Null when the parent row is gone, which
-     * the policies answer with a 404 rather than an exception.
-     */
     public function subject(): Ticket|Task|null
     {
         return match (true) {
@@ -27,7 +23,6 @@ trait AttachmentBehavior
         };
     }
 
-    /** The comment the file hangs on, when it hangs on one. */
     public function comment(): TicketComment|TaskComment|null
     {
         return $this->ticketComment ?? $this->taskComment;

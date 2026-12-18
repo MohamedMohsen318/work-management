@@ -12,7 +12,6 @@ use App\Services\OverviewService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** The rules behind the tabs of the "Needs attention" card (OverviewService::summary()['attention']). */
 class OverviewAttentionRulesTest extends TestCase
 {
     use RefreshDatabase;
@@ -24,7 +23,7 @@ class OverviewAttentionRulesTest extends TestCase
 
     private function ticket(array $attributes = []): Ticket
     {
-        // the test's own team: a manager's card only counts what their team holds
+
         return Ticket::factory()->create($attributes + [
             'team_id' => $this->defaultTeam()->id, 'priority' => Priority::Low, 'due_date' => now()->addDays(30),
         ]);

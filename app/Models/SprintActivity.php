@@ -9,7 +9,6 @@ use App\Models\Relations\SprintActivityRelations;
 use App\Models\Traits\SprintActivityBehavior;
 use Illuminate\Database\Eloquent\Model;
 
-/** One audited thing that happened to a sprint. Never edited, so there is no updated_at. */
 class SprintActivity extends Model
 {
     use SprintActivityBehavior, SprintActivityRelations;

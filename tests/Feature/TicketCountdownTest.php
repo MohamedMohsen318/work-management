@@ -11,7 +11,6 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Tickets backlog item 4: the deadline countdown. Display only: the numbers come from the same rule as the health card. */
 class TicketCountdownTest extends TestCase
 {
     use RefreshDatabase;

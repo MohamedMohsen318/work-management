@@ -15,12 +15,6 @@ class TicketShareController extends Controller
 {
     public function __construct(private readonly TicketPublicationService $publication) {}
 
-    /**
-     * Creates the link, or replaces the current one. The page opens in the language the staff member uses now.
-     *
-     * The plaintext token is flashed for the one response that follows the redirect and is never stored: the database
-     * keeps sha256(token) and the six-character hint, so this is the only moment the link can be copied (6.2, G-1).
-     */
     public function store(ShareTicketRequest $request, Ticket $ticket): RedirectResponse
     {
         $link = $this->publication->share(

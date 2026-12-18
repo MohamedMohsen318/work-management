@@ -8,10 +8,6 @@ use App\Models\Relations\CompanyMergeRelations;
 use App\Models\Traits\CompanyMergeBehavior;
 use Illuminate\Database\Eloquent\Model;
 
-/**
- * One row per merge. It keeps the source company's name and slug even though that row still exists,
- * because the ledger has to survive a later purge of the source.
- */
 class CompanyMerge extends Model
 {
     use CompanyMergeBehavior, CompanyMergeRelations;

@@ -9,7 +9,6 @@ use App\Services\Reports\CsvRow;
 use App\Services\Reports\TicketRows;
 use Illuminate\Database\Eloquent\Builder;
 
-/** The CSV of the same rows: UTF-8 with a BOM so Excel opens Arabic correctly. */
 final class TicketCsvExporter
 {
     /** @param Builder<Ticket> $query */

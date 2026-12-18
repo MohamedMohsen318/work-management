@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Rules;
 
-/** Operations cannot hand a ticket over while one of its own tasks is still open. */
 final class HandoffWithOpenTasksException extends BusinessRuleException
 {
     /** @param list<string> $tasks */

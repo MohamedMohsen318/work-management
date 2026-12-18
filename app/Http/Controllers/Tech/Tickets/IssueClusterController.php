@@ -17,12 +17,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/**
- * The cluster screens: list, show, create, edit, attach and detach a ticket, close.
- *
- * The controller is thin on purpose: every rule about who may join a cluster and how the counters move lives in
- * IssueClusterService, and this class only validates input, authorises and redirects.
- */
 class IssueClusterController extends Controller
 {
     public function __construct(private readonly IssueClusterService $clusters) {}
@@ -101,7 +95,6 @@ class IssueClusterController extends Controller
         return redirect()->route('clusters.show', $cluster)->with('success', __('clusters.flash.updated'));
     }
 
-    /** Link a ticket to this cluster, by its reference. The pairing rules are the service's. */
     public function attach(Request $request, IssueCluster $cluster): RedirectResponse
     {
         $this->authorize('attach', $cluster);
@@ -136,7 +129,6 @@ class IssueClusterController extends Controller
         return back()->with('success', __('clusters.flash.detached', ['reference' => $ticket->reference]));
     }
 
-    /** Closing a cluster never touches a ticket: a resolved cluster holding open tickets is a normal state. */
     public function close(Request $request, IssueCluster $cluster): RedirectResponse
     {
         $this->authorize('close', $cluster);

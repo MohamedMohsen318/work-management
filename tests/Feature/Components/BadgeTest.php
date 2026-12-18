@@ -12,7 +12,6 @@ use App\Enums\TicketStatus;
 use App\Enums\UserRole;
 use PHPUnit\Framework\Attributes\Group;
 
-/** <x-badge>: a coloured pill whose text and colour come from the value. */
 class BadgeTest extends ComponentTestCase
 {
     public function test_an_enum_prints_its_translated_label_with_its_colour(): void

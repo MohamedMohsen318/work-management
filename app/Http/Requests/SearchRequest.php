@@ -22,13 +22,11 @@ class SearchRequest extends BaseFilterRequest
         return (array) __('search.messages');
     }
 
-    /** The trimmed search text, '' when none was given. */
     public function term(): string
     {
         return trim((string) ($this->filters()['q'] ?? ''));
     }
 
-    /** The search box lives in the header of every page: errors must show on the search page, not on the page we came from. */
     protected function getRedirectUrl(): string
     {
         return route('search');

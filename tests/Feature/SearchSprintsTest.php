@@ -19,7 +19,7 @@ class SearchSprintsTest extends TestCase
     public function test_it_finds_sprints_by_name_or_team_name_and_counts_them(): void
     {
         $pm = $this->signIn('projectManager');
-        // search follows the scope rule, so both sprints have to be inside the searcher's own team
+
         Sprint::factory()->create(['name' => 'Release train', 'team_id' => $pm->team_id]);
         Sprint::factory()->create(['name' => 'Hardening', 'team_id' => $pm->team_id]);
         Team::query()->whereKey($pm->team_id)->update(['name' => 'Zephyr squad']);
@@ -43,7 +43,7 @@ class SearchSprintsTest extends TestCase
 
     public function test_the_group_is_capped_and_links_to_the_sprint_list(): void
     {
-        // one sprint per team: a team holds one sprint of a given name, and only the owner sees every team's
+
         $this->signIn('admin');
         Sprint::factory()->count(SearchService::PER_GROUP + 2)->create(['name' => 'Capprobe']);
 

@@ -9,10 +9,6 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 
-/**
- * Data shared by the screen and both exports, so their numbers cannot differ. It holds raw values: the clock reading
- * is the end of the period, and every label is made at render time (AchievementPresenter).
- */
 final readonly class AchievementReport implements ExportSubject
 {
     public const TIMEZONE = 'Africa/Cairo';

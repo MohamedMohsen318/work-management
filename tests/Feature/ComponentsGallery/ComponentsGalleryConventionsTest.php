@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\ComponentsGallery;
 
+use App\Services\Activity\Timeline;
 use App\Services\Operations\Work\TaskInsightService;
 use App\Services\Presentation\ComponentsGallery\Demo;
 use App\Services\Presentation\ComponentsGallery\Gallery;
@@ -21,7 +22,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
-/** Rules of the feature: coverage of every component, texts only in lang, no unescaped output, no comments, no queries. */
 class ComponentsGalleryConventionsTest extends TestCase
 {
     use RefreshDatabase;
@@ -39,7 +39,7 @@ class ComponentsGalleryConventionsTest extends TestCase
 
     private function context(): GalleryContext
     {
-        return GalleryContext::fromRequest(Request::create('/components'));
+        return GalleryContext::fromRequest(Request::create('/components'), app(Timeline::class));
     }
 
     /** @return list<string> */
@@ -177,7 +177,7 @@ class ComponentsGalleryConventionsTest extends TestCase
 
     public function test_the_context_is_read_once_from_the_request(): void
     {
-        $context = GalleryContext::fromRequest(Request::create('/components', 'GET', ['demo_priority' => 'high', 'demo_status' => '', 'modal' => 'reopen']));
+        $context = GalleryContext::fromRequest(Request::create('/components', 'GET', ['demo_priority' => 'high', 'demo_status' => '', 'modal' => 'reopen']), app(Timeline::class));
 
         $this->assertSame('high', $context->priority);
         $this->assertNull($context->status);
@@ -303,7 +303,7 @@ class ComponentsGalleryConventionsTest extends TestCase
         $expected = 0;
 
         foreach (SectionRegistry::keys() as $key) {
-            $expected += 2 + count(SectionRegistry::section($key, $this->context())->data); // the usage sample, the empty state, every data demo
+            $expected += 2 + count(SectionRegistry::section($key, $this->context())->data);
         }
 
         foreach (['en', 'ar'] as $locale) {
@@ -382,7 +382,7 @@ class ComponentsGalleryConventionsTest extends TestCase
         $this->assertCount(6, Samples::users());
         $this->assertSame('MA', Samples::users()[0]->initials);
         $this->assertCount(4, Samples::edgeUsers());
-        $this->assertCount(6, Samples::logs());
+        $this->assertCount(6, Samples::logs(app(Timeline::class)));
         $this->assertFalse(Samples::users()[0]->exists);
         $this->assertSame(array_keys(Samples::userOptions()), range(1, 6));
     }

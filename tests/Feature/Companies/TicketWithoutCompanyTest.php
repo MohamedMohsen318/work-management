@@ -21,10 +21,6 @@ use Illuminate\Support\Facades\DB;
 use OpenSpout\Reader\XLSX\Reader;
 use Tests\TestCase;
 
-/**
- * The general ticket, end to end (phase 1 of the target architecture): it can be created, listed, filtered, reported,
- * exported and shared, and it is labelled "عام / النظام" everywhere instead of leaving a blank cell.
- */
 class TicketWithoutCompanyTest extends TestCase
 {
     use RefreshDatabase;
@@ -164,7 +160,6 @@ class TicketWithoutCompanyTest extends TestCase
 
         $rows = new TicketRows;
 
-        // 1. the declared columns, and the CSV cell
         $this->assertContains('company', TicketRows::COLUMNS);
         $this->assertSame('Company', TicketRows::CSV_HEADERS['company']);
         $this->assertSame(__('company.general'), $rows->display($ticket)['company']);
@@ -172,11 +167,9 @@ class TicketWithoutCompanyTest extends TestCase
 
         $subject = app(TicketExporter::class)->query(ReportFilters::fromArray(['team_id' => $team->id]));
 
-        // 2. the PDF
         $html = implode('', iterator_to_array((new TicketPdfExporter)->chunks($subject), false));
         $this->assertStringContainsString(e(__('company.general')), $html);
 
-        // 3. the Excel file
         $path = tempnam(sys_get_temp_dir(), 'xlsx');
         (new TicketXlsxExporter)->write(new TicketExportSubject($subject), $path);
 

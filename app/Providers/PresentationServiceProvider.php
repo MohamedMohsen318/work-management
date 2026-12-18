@@ -15,7 +15,6 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
-/** Pagination view and view composers. */
 class PresentationServiceProvider extends ServiceProvider
 {
     public function boot(): void

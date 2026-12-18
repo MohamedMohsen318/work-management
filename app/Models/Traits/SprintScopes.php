@@ -10,7 +10,6 @@ use App\Models\Sprint;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
-/** The queries every sprint list is built from: the active sprint, the ones still taking tasks and the filter bar. */
 trait SprintScopes
 {
     /**

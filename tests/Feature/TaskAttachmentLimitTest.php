@@ -31,7 +31,6 @@ class TaskAttachmentLimitTest extends TestCase
         $this->task = Task::factory()->create(['team_id' => $team->id]);
     }
 
-    /** Pretend the task already holds $count files of $bytesEach bytes (rows only, no real files needed). */
     private function seedAttachments(int $count, int $bytesEach): void
     {
         for ($i = 0; $i < $count; $i++) {
@@ -82,7 +81,7 @@ class TaskAttachmentLimitTest extends TestCase
     {
         $this->seedAttachments(1, 45 * 1024 * 1024);
 
-        $this->upload($this->pdfs(1, 6 * 1024))->assertSessionHas('error'); // 45 MB + 6 MB
+        $this->upload($this->pdfs(1, 6 * 1024))->assertSessionHas('error');
 
         $this->assertSame(1, $this->task->attachments()->count());
     }

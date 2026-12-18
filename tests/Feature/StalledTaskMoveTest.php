@@ -35,7 +35,6 @@ class StalledTaskMoveTest extends TestCase
 
         $this->loadTaskAreaRoutes();
 
-        // the same team the signed-in manager belongs to, or the team rule refuses every move
         $this->team = $this->defaultTeam();
         $this->current = Sprint::factory()->active()->create(['team_id' => $this->team->id]);
         $this->next = Sprint::factory()->create(['team_id' => $this->team->id, 'start_date' => now()->addMonth(), 'end_date' => now()->addMonths(2)]);
@@ -104,9 +103,9 @@ class StalledTaskMoveTest extends TestCase
     public function test_the_move_decides_on_the_sprint_as_it_is_in_the_database_not_on_the_copy_the_caller_holds(): void
     {
         $pm = $this->makeUser('projectManager');
-        $stale = Sprint::query()->findOrFail($this->next->id); // still "planned" in memory
+        $stale = Sprint::query()->findOrFail($this->next->id);
 
-        Sprint::query()->whereKey($this->next->id)->update(['status' => SprintStatus::Cancelled->value]); // closed in the meantime
+        Sprint::query()->whereKey($this->next->id)->update(['status' => SprintStatus::Cancelled->value]);
 
         try {
             app(TaskService::class)->moveStalled($this->stalled, $stale, $pm);
@@ -204,10 +203,9 @@ class StalledTaskMoveTest extends TestCase
     public function test_only_admins_and_project_managers_can_move_a_stalled_task(): void
     {
         $member = $this->makeUser(team: $this->team);
-        $this->stalled->assignees()->attach($member); // being the assignee is not enough
+        $this->stalled->assignees()->attach($member);
         $this->actingAs($member)->post(route('tasks.stalled.move', $this->stalled), ['sprint_id' => $this->next->id])->assertForbidden();
 
-        // somebody from another team does not see the task at all: the route answers 404 before any policy runs
         $this->actingAs($this->makeUser(null, Team::factory()->create()))->post(route('tasks.stalled.move', $this->stalled), ['sprint_id' => $this->next->id])->assertNotFound();
 
         $this->assertSame($this->current->id, $this->stalled->fresh()->sprint_id);

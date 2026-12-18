@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-/** Strings of the tickets insight widgets: open-tickets card, health card, workload table (item 3). */
 return [
     'nav' => [
         'workload' => 'Ticket workload',

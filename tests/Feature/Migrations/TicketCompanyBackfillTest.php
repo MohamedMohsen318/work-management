@@ -10,13 +10,6 @@ use Tests\Support\SchemaDigest;
 use Tests\Support\ScratchDatabase;
 use Tests\TestCase;
 
-/**
- * M-1 and M-2 on a scratch MySQL database, with the fixture set the architecture asks for: two spellings of one company,
- * a company renamed after the migration, a reclassified person, a ticket with no customer and a whitespace-only one.
- *
- * The sequence is the document's: migrate, seed, snapshot; roll back the phase; compare row by row and byte for byte;
- * migrate again and compare with the post-phase snapshot. Nothing here edits a migration.
- */
 final class TicketCompanyBackfillTest extends TestCase
 {
     private const M1 = 'database/migrations/2026_12_17_000001_create_companies_and_ticket_company_columns.php';
@@ -44,7 +37,7 @@ final class TicketCompanyBackfillTest extends TestCase
         file_put_contents($this->decisionsFile, json_encode([hash('sha256', 'Ahmed Ali') => 'person'], JSON_THROW_ON_ERROR));
         putenv('PHASE1_CUSTOMER_DECISIONS='.$this->decisionsFile);
         $this->migrate();
-        $this->rollbackPhase(); // back to the pre-phase schema, where tickets.customer still exists
+        $this->rollbackPhase();
         $this->seedTickets();
     }
 
@@ -69,8 +62,7 @@ final class TicketCompanyBackfillTest extends TestCase
 
     private function rollbackPhase(): void
     {
-        // M-3 (five roles and team kinds) and M-4 (the share token hash) sit on top of the pair, so undoing the pair
-        // is ten steps: M-1 and M-2 sit under M-3 to M-10.
+
         $result = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 10]);
 
         $this->assertSame(0, $result['code'], "migrate:rollback --step=9 failed:\n".$result['output']);
@@ -143,14 +135,13 @@ final class TicketCompanyBackfillTest extends TestCase
 
     public function test_the_backfill_maps_merges_reclassifies_and_empties_then_restores_every_string_byte_for_byte(): void
     {
-        // ---- before the phase
+
         $this->freezeTime();
         $beforeSchema = SchemaDigest::schema($this->connection);
         $beforeTickets = SchemaDigest::table($this->connection, 'tickets');
         $before = $this->customerSnapshot();
         $this->assertSame([1 => 'Acme Co.', 2 => 'ACME CO', 3 => 'Ahmed Ali', 4 => null, 5 => '   ', 6 => 'Initech Holdings', 7 => 'Acme Co.'], array_column($before['rows'], 1, 0));
 
-        // ---- up
         $this->migrate();
 
         $this->assertFalse($this->db()->getSchemaBuilder()->hasColumn('tickets', 'customer'), 'M-2 drops tickets.customer');
@@ -161,7 +152,6 @@ final class TicketCompanyBackfillTest extends TestCase
         $outcomes = $ledger->pluck('outcome', 'ticket_id')->all();
         $this->assertSame([1 => 'mapped', 2 => 'merged', 3 => 'reclassified', 4 => 'empty', 5 => 'empty', 6 => 'mapped', 7 => 'merged'], $outcomes);
 
-        // two spellings of one company are one row; the person is not a company; the whitespace-only text is nothing
         $this->assertSame(2, $this->db()->table('companies')->count(), 'Acme Co and Initech Holdings, and nothing else');
 
         $acme = (int) $this->db()->table('companies')->where('name', 'Acme Co')->value('id');
@@ -170,21 +160,17 @@ final class TicketCompanyBackfillTest extends TestCase
         $companies = $this->db()->table('tickets')->orderBy('id')->pluck('company_id', 'id')->all();
         $this->assertSame([1 => $acme, 2 => $acme, 3 => null, 4 => null, 5 => null, 6 => $initech, 7 => $acme], array_map(fn ($v) => $v === null ? null : (int) $v, $companies));
 
-        // the reclassified person moved to reporter_name, and only that one
         $reporters = $this->db()->table('tickets')->orderBy('id')->pluck('reporter_name', 'id')->all();
         $this->assertSame([1 => null, 2 => null, 3 => 'Ahmed Ali', 4 => null, 5 => null, 6 => null, 7 => null], $reporters);
 
-        // the generated kind column agrees with company_id, because it is company_id
         $kinds = $this->db()->table('tickets')->orderBy('id')->pluck('kind', 'id')->all();
         $this->assertSame([1 => 'company', 2 => 'company', 3 => 'general', 4 => 'general', 5 => 'general', 6 => 'company', 7 => 'company'], $kinds);
 
         $after = $this->phaseDigests();
         $this->assertSame($this->original, $ledger->pluck('raw_customer', 'ticket_id')->all());
 
-        // ---- the company is renamed after the migration: the rollback must not read companies.name
         $this->db()->table('companies')->where('id', $acme)->update(['name' => 'Acme Corporation']);
 
-        // ---- down
         $this->rollbackPhase();
 
         $this->assertTrue($this->db()->getSchemaBuilder()->hasColumn('tickets', 'customer'));
@@ -196,7 +182,6 @@ final class TicketCompanyBackfillTest extends TestCase
         $restored = $this->customerSnapshot();
         $this->assertSame($before, $restored, 'every original customer string must come back byte for byte');
 
-        // ---- up again, and the second run produces what the first one did
         $this->migrate();
 
         $this->assertSame($after, $this->phaseDigests(), 'the second run must produce the same rows as the first');
@@ -217,7 +202,7 @@ final class TicketCompanyBackfillTest extends TestCase
 
     public function test_a_half_finished_run_can_be_repeated(): void
     {
-        // The real half-finished state: M-1 is applied, M-2 wrote one ledger row and stopped before dropping the column.
+
         $only = ScratchDatabase::artisan('migrate', [
             '--database' => $this->connection, '--force' => true, '--path' => self::M1,
         ]);
@@ -233,7 +218,6 @@ final class TicketCompanyBackfillTest extends TestCase
             'company_id' => $company, 'outcome' => 'mapped', 'backfilled_at' => $now,
         ]);
 
-        // The second attempt must skip the row it already wrote and finish the rest.
         $rest = ScratchDatabase::artisan('migrate', [
             '--database' => $this->connection, '--force' => true, '--path' => self::M2,
         ]);

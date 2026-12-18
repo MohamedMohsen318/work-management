@@ -18,13 +18,6 @@ use App\Services\Tech\Tickets\IssueClusterService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * The cluster side of a company merge, one case per rule: the survivor, the title key, the fold, the
- * tickets, the counters, the ledger.
- *
- * Title equality is MySQL's answer, never PHP's: the merge groups the titles in a session temporary table whose key
- * column declares utf8mb4_0900_ai_ci, so case, accents and spacing fold and punctuation does not.
- */
 class ClusterMergeTest extends TestCase
 {
     use RefreshDatabase;
@@ -96,7 +89,7 @@ class ClusterMergeTest extends TestCase
     {
         $source = $this->company('Acme Co');
         $target = $this->company('Acme Corporation');
-        $sourceCluster = $this->cluster($source, 'Printer queue stalls'); // created first, so it has the lower id
+        $sourceCluster = $this->cluster($source, 'Printer queue stalls');
         $targetCluster = $this->cluster($target, 'Printer queue stalls');
 
         $this->assertLessThan($targetCluster->id, $sourceCluster->id);
@@ -203,7 +196,6 @@ class ClusterMergeTest extends TestCase
         $this->ticket($source, $folded);
         $this->ticket($source, $folded);
 
-        // Both counters claim a number no ticket supports: the merge must recount, not add them up.
         IssueCluster::query()->whereKey([$survivor->id, $folded->id])->update(['occurrences_count' => 50]);
 
         $this->merge($source, $target);

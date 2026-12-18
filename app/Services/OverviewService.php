@@ -24,7 +24,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 
-/** Read-model for the dashboard. */
 class OverviewService
 {
     public const TAB_TICKETS = 'tickets';
@@ -36,22 +35,16 @@ class OverviewService
     /** @var list<string> Order of the tabs in the Needs attention card. */
     public const ATTENTION_TABS = [self::TAB_TICKETS, self::TAB_TASKS, self::TAB_BLOCKED];
 
-    /** Rows shown per tab; the tab badge always shows the real total. */
     public const ATTENTION_LIMIT = 6;
 
-    /** Days ahead covered by the "due soon" counter and the deadlines list of the dashboard. */
     public const DEADLINE_DAYS = 7;
 
-    /** Rows of "my assigned tickets" and "my assigned tasks". */
     public const MINE_LIMIT = 5;
 
-    /** Rows of the deadlines list. */
     public const DEADLINE_LIMIT = 8;
 
-    /** Rows of the recent activity list. */
     public const ACTIVITY_LIMIT = 8;
 
-    /** Ticket statuses that never count as work, now or in the comparison with a week ago (same rule as Ticket::open). */
     private const NOT_COUNTED_TICKET_STATUSES = ['draft', 'archived'];
 
     public function __construct(private readonly SprintService $sprints, private readonly Timeline $timeline) {}
@@ -280,7 +273,6 @@ class OverviewService
         return ['value' => $current, 'delta' => Percent::change($current, $previous, 0)];
     }
 
-    /** Tickets that were open at $moment: created before it and not yet resolved by then. */
     private function openTicketsAt(CarbonInterface $moment, User $viewer): int
     {
         return Ticket::query()->visibleTo($viewer)->whereNotIn('tickets.status', self::NOT_COUNTED_TICKET_STATUSES)->where('created_at', '<=', $moment)->where(fn ($q) => $q->whereNull('resolved_at')->orWhere('resolved_at', '>', $moment))->count();

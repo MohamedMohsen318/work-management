@@ -23,16 +23,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
-/**
- * The timeline is a read-time merge of the activity rows and the comments: the reader sees
- * one stream, and the audit keeps both tables. The one dedupe rule is for history: a comment wrote an activity row
- * before this phase, so a comment_added row is suppressed whenever the comment it names still exists, which is exactly
- * when the comment itself is already in the stream.
- *
- * Phase 5 gives a ticket two threads in one table, and a deleted comment is a soft delete. Both show up here without a
- * second query: a customer update is the same line with the customer wording, and a trashed comment is a staff-only
- * "comment deleted" line with no body, because the words were deleted on purpose and the record of the act is not.
- */
 final class Timeline
 {
     public const ICONS = [
@@ -99,7 +89,6 @@ final class Timeline
             ->values();
     }
 
-    /** One activity row as a line. */
     public function entry(Model $activity): TimelineEntry
     {
         $action = $this->actionOf($activity) ?? 'updated';
@@ -165,7 +154,6 @@ final class Timeline
     {
         $live = $this->liveCommentIds($activities, $commentClass);
 
-        // The rule itself: an activity line naming a comment that still exists is the comment's own line twice.
         $kept = $activities->reject(fn (TimelineEntry $entry): bool => $entry->commentId !== null && isset($live[$entry->commentId]));
 
         $commentEntries = $comments->map(function (TicketComment|TaskComment $comment): TimelineEntry {

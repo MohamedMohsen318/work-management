@@ -32,7 +32,6 @@ final class AchievementPdfExporter implements ReportExporter
         file_put_contents($path, $this->render($subject));
     }
 
-    /** Returns the PDF file contents. */
     public function render(AchievementReport $report): string
     {
         $rtl = App::currentLocale() === 'ar';
@@ -40,7 +39,6 @@ final class AchievementPdfExporter implements ReportExporter
 
         $html = view('reports.pdf', ['report' => $report, 'rtl' => $rtl, 'presenter' => new AchievementPresenter])->render();
 
-        // mPDF refuses HTML longer than pcre.backtrack_limit: raise it for this document only.
         $original = (string) ini_get('pcre.backtrack_limit');
         $raised = strlen($html) >= (int) $original;
 

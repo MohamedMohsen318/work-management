@@ -31,7 +31,7 @@ class UserService
             'email' => strtolower((string) $data['email']),
             'password' => $data['password'],
             'team_id' => $data['team_id'] ?? null,
-            'role' => UserRole::OperationsTeamMember, // self-registration never grants more than a member of intake
+            'role' => UserRole::OperationsTeamMember,
             'locale' => $locale,
         ]));
 
@@ -87,10 +87,6 @@ class UserService
         });
     }
 
-    /**
-     * The agreement between a role and its team. It is enforced here and not by a CHECK, because a CHECK
-     * cannot read another table: the owner belongs to no team, and a member of a kind belongs to a team of that kind.
-     */
     private function assertRoleFitsTeam(UserRole $role, ?int $teamId): void
     {
         if ($role === UserRole::Owner) {
@@ -106,7 +102,7 @@ class UserService
         $team = $teamId === null ? null : Team::query()->find($teamId);
 
         if ($team === null) {
-            return; // a person may be created before being placed in a team
+            return;
         }
 
         $kind = TeamKinds::ofUser(new User(['role' => $role]));

@@ -16,13 +16,6 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/**
- * The title key and the collation that decides equality.
- *
- * The key is normalised in PHP with code points written into the function, so no locale, mbstring setting or extension
- * can change it. Whether two keys are the same title is MySQL's answer, in one GROUP BY over a session temporary table
- * whose key column declares utf8mb4_0900_ai_ci. PHP never compares two titles.
- */
 class TitleKeyCollationTest extends TestCase
 {
     use RefreshDatabase;
@@ -68,8 +61,7 @@ class TitleKeyCollationTest extends TestCase
         yield 'spacing' => ["Printer  queue\tstalls", 'Printer queue stalls', true];
         yield 'punctuation' => ['Printer queue stalls', 'Printer queue stalls!', false];
         yield 'different words' => ['Printer queue stalls', 'Printer queue hangs', false];
-        // utf8mb4_0900_ai_ci treats the Arabic hamza forms and the ta marbuta as letters of their own, so two
-        // spellings of one Arabic word do NOT fold here. Recorded from the server, not assumed.
+
         yield 'Arabic hamza' => ['شركة الأمل', 'شركة الامل', false];
         yield 'Arabic ta marbuta' => ['مشكلة الطابعة', 'مشكله الطابعه', false];
         yield 'Arabic identical' => ['شركة الأمل', 'شركة الأمل', true];
@@ -81,7 +73,6 @@ class TitleKeyCollationTest extends TestCase
         $this->assertSame($same, $this->sameTitle($a, $b), $a.' / '.$b);
     }
 
-    /** MySQL's answer for two titles, asked exactly the way the merge asks it. */
     private function sameTitle(string $a, string $b): bool
     {
         DB::statement('DROP TEMPORARY TABLE IF EXISTS tmp_title_check');
@@ -103,11 +94,9 @@ class TitleKeyCollationTest extends TestCase
             IssueCluster::query()->create(['title' => $title, 'scope' => ClusterScope::Company, 'company_id' => $company->id, 'status' => 'open']);
         }
 
-        // GROUP BY on the real column.
         $real = DB::table('issue_clusters')->selectRaw('title AS cluster_key, COUNT(*) AS total')->groupBy('title')->get();
         $realGroups = $real->map(fn ($row): string => (string) $row->cluster_key)->sort()->values()->all();
 
-        // The same rows through a session temporary table that declares the same collation.
         DB::statement('DROP TEMPORARY TABLE IF EXISTS tmp_title_parity');
         DB::statement('CREATE TEMPORARY TABLE tmp_title_parity (cluster_key VARCHAR(180) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL) ENGINE = InnoDB');
 
@@ -127,7 +116,7 @@ class TitleKeyCollationTest extends TestCase
         $outcomes = [];
 
         foreach (['utf8mb4_unicode_ci', 'utf8mb4_general_ci'] as $index => $collation) {
-            // The connection's collation is the client's; the merge's answer must not depend on it.
+
             DB::statement("SET NAMES utf8mb4 COLLATE {$collation}");
 
             $source = Company::factory()->create(['name' => 'Acme Co '.$index]);
@@ -168,8 +157,6 @@ class TitleKeyCollationTest extends TestCase
             'result' => $recorded,
         ], JSON_UNESCAPED_UNICODE)."\n");
 
-        // The server's answer on 8.0.46: none of these pairs folds. Arabic spelling differences are letters here,
-        // not accents, which is why the company search normalises Arabic on its own side and this merge does not.
         foreach ($recorded as $pair => $same) {
             $this->assertFalse($same, 'recorded answer for '.$pair);
         }
@@ -177,7 +164,9 @@ class TitleKeyCollationTest extends TestCase
 
     public function test_no_php_comparison_touches_a_title(): void
     {
-        $source = (string) file_get_contents(app_path('Services/Tech/Tickets/IssueClusterService.php'));
+        $path = (new \ReflectionClass(IssueClusterService::class))->getFileName();
+        $this->assertNotFalse($path);
+        $source = (string) file_get_contents($path);
 
         foreach (['strcasecmp', 'strcoll', 'mb_strtolower', 'strtolower', 'Collator', 'strtoupper', 'mb_strtoupper'] as $forbidden) {
             $this->assertStringNotContainsString($forbidden, $source, 'the merge must not compare titles with '.$forbidden.'()');

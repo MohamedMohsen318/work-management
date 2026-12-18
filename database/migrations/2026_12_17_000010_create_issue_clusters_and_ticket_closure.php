@@ -7,25 +7,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * M-10 of the target architecture (paper 4.8): the recurrence cluster and the closure record.
- *
- * issue_clusters groups tickets that describe the same problem. A cluster is either a company's own problem
- * (scope = company, company_id required) or a system-wide one (scope = system, company_id null); the CHECK below is
- * the database's half of that rule and IssueClusterService is the application's half.
- *
- * The three counters are maintained by IssueClusterService, never by hand: occurrences_count by one atomic statement
- * per link, and first_seen_at / last_seen_at from the tickets themselves. `clusters:reconcile` recounts all three and
- * reports any disagreement, so a hand edit is a finding rather than a silent lie.
- *
- * tickets gains the four closure columns phase 6 needs. occurrence_number is unique inside a cluster, which turns a
- * double click into a constraint error instead of two occurrences sharing a number; MySQL allows many NULLs in a
- * unique key, so the tickets that belong to no cluster are unaffected.
- *
- * The title column carries utf8mb4_0900_ai_ci on purpose: the company merge decides title equality in MySQL, in one
- * GROUP BY over a session temporary table that declares the same collation, and a PHP string comparison never decides
- * it. A different collation on the column would make the temporary table and the real column disagree.
- */
 return new class extends Migration
 {
     public function up(): void
@@ -79,7 +60,7 @@ SQL;
 
     public function down(): void
     {
-        // The foreign key needs an index, so it goes before the two indexes that serve it.
+
         Schema::table('tickets', function (Blueprint $table): void {
             $table->dropUnique('uq_tickets_cluster_occurrence');
             $table->dropForeign(['cluster_id']);

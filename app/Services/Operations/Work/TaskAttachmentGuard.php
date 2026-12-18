@@ -8,11 +8,6 @@ use App\Models\Task;
 use App\Services\Rules\TaskAttachmentLimitException;
 use Illuminate\Http\UploadedFile;
 
-/**
- * Attachment limits of a TASK: at most MAX_FILES files and MAX_TOTAL_BYTES in total (existing + new).
- * The per-file limit (50 MB) stays in the form requests. Tickets have the same rule in TicketAttachmentGuard.
- * Called by AttachmentService::storeMany before anything is written to disk, so a refused upload leaves no files behind.
- */
 class TaskAttachmentGuard
 {
     public const MAX_FILES = 10;
@@ -36,7 +31,6 @@ class TaskAttachmentGuard
             return;
         }
 
-        // Files on the task itself and on its comments: one budget, whichever thread the upload came from.
         $usage = $task->exists ? $task->attachmentUsage() : ['count' => 0, 'bytes' => 0];
         $existing = $usage['count'];
         $used = $usage['bytes'];

@@ -11,10 +11,6 @@ use App\Models\Ticket;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
-/**
- * The numbers of the weekly email. The week is the seven full Cairo days before today; "overdue" is as of now.
- * The per-employee figures use the same achievement definition as the users page (AchievementCounts).
- */
 class WeeklySummary
 {
     public function __construct(private readonly AchievementCounts $achievements) {}

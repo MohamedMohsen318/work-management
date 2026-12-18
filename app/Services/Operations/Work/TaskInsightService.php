@@ -12,40 +12,22 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Numbers behind the tasks-area widgets: backlog card, health card and the workload table.
- *
- * Every threshold lives in a constant below (no config file, by decision) and the widgets print them, so the
- * screen never disagrees with the code. Drafts are not committed work (TaskStatus::countsAsOpen()), so health and
- * workload ignore them; the backlog card counts them separately.
- *
- * Every number is computed over the tasks one person may see (Task::visibleTo), and there is no way around that:
- * the service you get from the container has no viewer and its readers throw. Ask for forViewer($user) first.
- */
 final class TaskInsightService
 {
-    /** A task is "due soon" when its deadline is today or within this many days. */
     public const SOON_DAYS = 3;
 
-    /** The health card turns "at risk" when this share (or more) of the tasks that have a deadline is overdue. */
     public const AT_RISK_OVERDUE_PERCENT = 20;
 
-    /** A blocked task inside a sprint counts as "stalled for long" after this many days. */
     public const LONG_STALLED_DAYS = 7;
 
-    /** A person is overloaded above this many open points ... */
     public const OVERLOAD_POINTS = 20;
 
-    /** ... or above this many tasks in progress at the same time. */
     public const WIP_LIMIT = 3;
 
-    /** Points of a task whose estimate was not given. Same value as the column default. */
     public const DEFAULT_POINTS = 1;
 
-    /** Set only by forViewer(). */
     private ?User $viewer = null;
 
-    /** A new service that only counts what $viewer may see. The service it is called on is left untouched. */
     public function forViewer(User $viewer): static
     {
         $scoped = new self;
@@ -103,7 +85,7 @@ final class TaskInsightService
     public function health(): array
     {
         $today = Task::dueDay();
-        $afterSoon = Task::dueDay(now()->addDays(self::SOON_DAYS + 1)); // first day that is no longer "soon"
+        $afterSoon = Task::dueDay(now()->addDays(self::SOON_DAYS + 1));
 
         $row = $this->committed()->toBase()->selectRaw(
             'sum(case when due_date is null then 1 else 0 end) as no_deadline,

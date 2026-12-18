@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Components;
 
-/** <x-user-chip>: initials circle plus the name, or a dash when there is nobody. */
 class UserChipTest extends ComponentTestCase
 {
     public function test_it_shows_initials_and_name(): void

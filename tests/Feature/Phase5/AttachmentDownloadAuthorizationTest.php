@@ -15,11 +15,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/**
- * The download route is the only way bytes leave the private disk. A file on an item the person cannot
- * see answers 404, exactly as the item does; a file on a comment they can see answers 200 with the three headers that
- * make it a download and not a page.
- */
 class AttachmentDownloadAuthorizationTest extends TestCase
 {
     use RefreshDatabase;

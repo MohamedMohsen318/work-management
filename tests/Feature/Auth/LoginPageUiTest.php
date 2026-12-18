@@ -8,7 +8,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
-/** The login page only: markup, accessibility, language and direction. Authentication itself is tested elsewhere. */
 class LoginPageUiTest extends TestCase
 {
     use RefreshDatabase;

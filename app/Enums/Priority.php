@@ -18,7 +18,6 @@ enum Priority: string
         return 'priority';
     }
 
-    /** Higher number = more urgent. Used for sorting and "needs attention" rules. */
     public function weight(): int
     {
         return match ($this) {

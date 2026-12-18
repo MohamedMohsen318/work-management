@@ -9,10 +9,8 @@ use DOMDocument;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** The allow-list behind every description (App\Services\Content\RichText). Pure functions: no database needed. */
 class RichTextTest extends TestCase
 {
-    /** Every element, attribute and URL in $html must be one the helper is allowed to produce. */
     private function assertOnlyAllowedMarkup(?string $html): void
     {
         if ($html === null || $html === '') {
@@ -130,7 +128,6 @@ class RichTextTest extends TestCase
 
         $this->assertSame($html, RichText::sanitize($html));
 
-        // A link keeps its href and gets the forced attributes (their order is the sanitizer's business).
         $link = RichText::sanitize($html.'<p><a href="https://example.com/a?x=1&amp;y=2">link</a></p>');
 
         $this->assertStringStartsWith($html.'<p><a href="https://example.com/a?x=1&amp;y=2"', $link);

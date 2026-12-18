@@ -10,16 +10,8 @@ use App\Models\User;
 use App\Services\Teams\TeamKinds;
 use Illuminate\Support\Collection;
 
-/**
- * The one place that answers "which team, which assignees and which followers may THIS person put on a ticket".
- *
- * The owner is not limited by a team. A manager and a member both work inside their own team, plus the team the
- * ticket already belongs to, so editing another field never silently drops somebody. Nothing here grants a power:
- * TicketPolicy decides whether the person may assign at all, this class decides who may be chosen.
- */
 class TicketScope
 {
-    /** May $actor put this ticket in $teamId? Keeping the ticket's current team is always fine. */
     public function mayUseTeam(User $actor, int $teamId, ?Ticket $ticket = null): bool
     {
         if ($actor->role === UserRole::Owner) {
@@ -30,11 +22,6 @@ class TicketScope
             || ($ticket !== null && (int) $ticket->team_id === $teamId);
     }
 
-    /**
-     * An assignee is an active person of the ticket's team, and the team's kind must agree with the ticket's holding
-     * kind (answer 2). The owner may be put on any ticket. A person who already holds the ticket keeps it
-     * only while the team does not change, so editing other fields never silently drops them.
-     */
     public function mayAssign(User $actor, User $candidate, int $teamId, ?Ticket $ticket = null): bool
     {
         if ($candidate->role === UserRole::Owner) {
@@ -59,10 +46,6 @@ class TicketScope
         return $this->alreadyAssigned($candidate, $teamId, $ticket);
     }
 
-    /**
-     * A follower is an active account of the actor's team or of the ticket's team. The owner may add anybody. Someone
-     * who already follows the ticket stays, whatever team or state they are in now.
-     */
     public function mayFollow(User $actor, User $candidate, int $teamId, ?Ticket $ticket = null): bool
     {
         if ($ticket !== null && $ticket->followers()->whereKey($candidate->getKey())->exists()) {

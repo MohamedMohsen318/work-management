@@ -8,19 +8,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * M-1 of the target architecture: the companies table with its active_key design, the merge
- * ledger, the permanent per-ticket customer ledger, and the three ticket columns phase 1 needs (company_id,
- * reporter_name, and the generated kind column with its two indexes).
- *
- * M-1 creates and M-2 fills. Rolling back therefore runs M-2 first (it restores tickets.customer from the ledger) and
- * M-1 second (it drops the ledger). M-1 refuses to run out of order: while the ledger still holds a customer text
- * that is not on its ticket, dropping the ledger would delete the only copy of it.
- *
- * The companies DDL is written out in full because three things in it cannot be expressed through the schema builder
- * without losing what the tests read back from SHOW CREATE TABLE: the STORED generated active_key, the CHECK on the
- * status vocabulary, and the collation (utf8mb4_unicode_ci, as approved in Q-22).
- */
 return new class extends Migration
 {
     public function up(): void
@@ -67,7 +54,7 @@ SQL;
             $table->string('from_name', 150);
             $table->string('from_slug', 160);
             $table->unsignedInteger('tickets_moved')->default(0);
-            $table->unsignedInteger('clusters_moved')->default(0); // no clusters exist before phase 6; always 0 here
+            $table->unsignedInteger('clusters_moved')->default(0);
             $table->foreignId('merged_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('merged_at')->nullable();
         });
@@ -75,10 +62,10 @@ SQL;
         Schema::create('ticket_customer_legacy', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('ticket_id')->unique()->constrained('tickets')->cascadeOnDelete();
-            $table->string('raw_customer', 150)->nullable();        // the exact text the column held, byte for byte
-            $table->string('normalized_customer', 150)->nullable();  // the text the classifier and the matcher used
+            $table->string('raw_customer', 150)->nullable();
+            $table->string('normalized_customer', 150)->nullable();
             $table->foreignId('company_id')->nullable()->constrained('companies')->nullOnDelete();
-            $table->string('outcome', 20)->index();                  // mapped | merged | reclassified | empty
+            $table->string('outcome', 20)->index();
             $table->timestamp('backfilled_at')->nullable();
         });
 
@@ -90,7 +77,6 @@ SQL;
             $table->string('reporter_name', 150)->nullable()->after('company_id');
         });
 
-        // A generated column cannot be added in the same ALTER as the column it reads, so this is its own statement.
         Schema::table('tickets', function (Blueprint $table): void {
             $table->string('kind', 10)->storedAs("IF(company_id IS NULL, 'general', 'company')")->after('reporter_name');
         });
@@ -132,10 +118,6 @@ SQL;
         Schema::dropIfExists('companies');
     }
 
-    /**
-     * The documented refusal (8.2): M-1 down counts the ledger rows whose text is not on its ticket and stops with the
-     * count. A null-safe binary comparison accepts restored NULL and distinguishes case, accents and spaces.
-     */
     private function refuseWhileTheLedgerHoldsUnrestoredText(): void
     {
         if (! Schema::hasTable('ticket_customer_legacy')) {

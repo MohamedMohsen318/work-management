@@ -16,11 +16,6 @@ use Tests\Concerns\LoadsTaskAreaRoutes;
 use Tests\Support\QaWorld;
 use Tests\TestCase;
 
-/**
- * Who sees which task (the role rules in docs/architecture.md, T-01 / T-02 / T-06), beyond the one-request-per-role matrix:
- * the rule must hold on the QUERY (lists, counters, cards), not only on the detail page.
- * Out of scope = 404, visible but not allowed = 403, clients = no tasks at all.
- */
 class TaskVisibilityTest extends TestCase
 {
     use LoadsTaskAreaRoutes, RefreshDatabase;
@@ -34,8 +29,6 @@ class TaskVisibilityTest extends TestCase
         $this->loadTaskAreaRoutes();
         $this->world = QaWorld::build();
     }
-
-    // ------------------------------------------------------------ the rule itself
 
     public function test_the_scope_and_the_single_task_check_always_agree(): void
     {
@@ -66,15 +59,15 @@ class TaskVisibilityTest extends TestCase
 
         $ids = Task::query()->visibleTo($w->teammate)->pluck('id')->all();
 
-        $this->assertContains($w->task->id, $ids);              // same team
-        $this->assertContains($createdElsewhere->id, $ids);     // creator
-        $this->assertContains($assignedElsewhere->id, $ids);    // assignee
-        $this->assertNotContains($foreign->id, $ids);           // nothing else
+        $this->assertContains($w->task->id, $ids);
+        $this->assertContains($createdElsewhere->id, $ids);
+        $this->assertContains($assignedElsewhere->id, $ids);
+        $this->assertNotContains($foreign->id, $ids);
     }
 
     public function test_following_a_ticket_gives_no_access_to_its_tasks(): void
     {
-        $w = $this->world; // $w->follower follows $w->ticket (other team); tasks have no followers (Y-1)
+        $w = $this->world;
         $w->task->forceFill(['ticket_id' => $w->ticket->id])->save();
 
         $this->assertFalse($w->task->fresh()->canBeSeenBy($w->follower));
@@ -83,14 +76,12 @@ class TaskVisibilityTest extends TestCase
 
     public function test_the_owner_sees_every_task_and_a_manager_only_their_own_team(): void
     {
-        // Phase 2: one scope rule for everybody but the owner.
+
         $foreign = Task::factory()->create(['team_id' => $this->world->otherTeam->id]);
 
         $this->assertContains($foreign->id, Task::query()->visibleTo($this->world->admin)->pluck('id')->all());
         $this->assertNotContains($foreign->id, Task::query()->visibleTo($this->world->pm)->pluck('id')->all());
     }
-
-    // ----------------------------------------------------------------- the list
 
     public function test_the_list_shows_only_visible_tasks_and_leaks_nothing_about_the_others(): void
     {
@@ -104,7 +95,6 @@ class TaskVisibilityTest extends TestCase
         $this->actingAs($w->outsider)->get(route('tasks.index'))->assertOk()
             ->assertSeeText('Secret foreign task')->assertDontSeeText('Visible team task');
 
-        // a manager's list is their own team's, exactly like everybody else's
         $this->actingAs($w->pm)->get(route('tasks.index'))->assertOk()
             ->assertSeeText('Visible team task')->assertDontSeeText('Secret foreign task');
 
@@ -133,12 +123,10 @@ class TaskVisibilityTest extends TestCase
         $this->assertSame(2, $this->app->make(TaskStatsService::class)->for($w->teammate)['active']['value']);
         $this->assertSame(2, $this->app->make(TaskStatsService::class)->for($w->pm)['active']['value']);
         $this->assertSame(7, $this->app->make(TaskStatsService::class)->for($w->admin)['active']['value']);
-        // an operations member counts their own team's five; a member of a third team counts nothing
+
         $this->assertSame(5, $this->app->make(TaskStatsService::class)->for($w->outsider)['active']['value']);
         $this->assertSame(0, $this->app->make(TaskStatsService::class)->for($this->makeUser(null, Team::factory()->create()))['active']['value']);
     }
-
-    // ---------------------------------------------------- 404 outside, 403 inside
 
     public function test_every_task_url_answers_404_outside_the_scope_without_changing_anything(): void
     {
@@ -174,7 +162,7 @@ class TaskVisibilityTest extends TestCase
 
     public function test_a_visible_task_answers_403_for_what_the_person_may_not_do(): void
     {
-        $w = $this->world; // the teammate sees the task (same team) but did not create it and is not assigned
+        $w = $this->world;
         $this->actingAs($w->teammate);
 
         $this->get(route('tasks.show', $w->task))->assertOk();
@@ -186,19 +174,9 @@ class TaskVisibilityTest extends TestCase
         $this->post(route('tasks.comments.store', $w->task), ['body' => 'I can comment'])->assertSessionHasNoErrors()->assertRedirect();
     }
 
-    // ------------------------------------------------------------------- clients
-
-    // test_clients_get_403_on_the_task_pages_and_404_on_any_task_even_their_own went with the read-only client role:
-    // an operations member is staff now and reads the task area like anybody else. What keeps them out of other
-    // teams' tasks is the scope rule, which test_every_task_url_answers_404_outside_the_scope_without_changing_anything
-    // asserts for both operations personas, and what keeps them out of planning is the manager rule
-    // (test_members_and_the_operations_team_cannot_manage_sprints, TaskTeamScopeTest).
-
-    // ------------------------------------------------- T-06: sprint_id for managers
-
     public function test_an_assignee_cannot_move_their_task_to_a_sprint_or_edit_it(): void
     {
-        // Phase 2: a member completes what is assigned to them; editing the task, sprint included, is the manager's.
+
         $w = $this->world;
         $this->actingAs($w->assignee);
 
@@ -223,11 +201,10 @@ class TaskVisibilityTest extends TestCase
     {
         $w = $this->world;
         $w->task->forceFill(['sprint_id' => $w->sprint->id])->save();
-        $this->actingAs($w->pm); // editing a task is the manager's move
+        $this->actingAs($w->pm);
 
-        // the edit form re-submits the current sprint
         $this->put(route('tasks.update', $w->task), ['title' => 'Same sprint', 'sprint_id' => $w->sprint->id])->assertSessionHasNoErrors();
-        // a request without sprint_id must not clear it (it used to move the task to the backlog silently)
+
         $this->put(route('tasks.update', $w->task), ['title' => 'No sprint field'])->assertSessionHasNoErrors();
 
         $task = $w->task->fresh();
@@ -257,8 +234,6 @@ class TaskVisibilityTest extends TestCase
         $page = $this->actingAs($w->pm)->get(route('tasks.show', $w->task))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/<select name="sprint_id" id="sprint_id" class="input"\s*>/', $page);
     }
-
-    // -------------------------------------------------------------- the cards
 
     public function test_the_widgets_count_only_what_the_viewer_may_see(): void
     {

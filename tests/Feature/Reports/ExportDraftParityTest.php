@@ -13,7 +13,6 @@ use App\Services\ReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Every ticket export holds exactly the rows the report page counts as "created": drafts out, archived in. */
 class ExportDraftParityTest extends TestCase
 {
     use RefreshDatabase;
@@ -24,7 +23,7 @@ class ExportDraftParityTest extends TestCase
     {
         parent::setUp();
         $this->team = Team::factory()->create();
-        $this->signIn('projectManager', $this->team); // the manager exports inside their own team
+        $this->signIn('projectManager', $this->team);
 
         Ticket::factory()->create(['title' => 'Live ticket one', 'team_id' => $this->team->id]);
         Ticket::factory()->create(['title' => 'Live ticket two', 'team_id' => $this->team->id]);

@@ -91,7 +91,6 @@ final class QaWorld
         'outsider' => UserRole::OperationsTeamMember,
     ];
 
-    /** The fixtures build() creates, in the order it always created them (so ids stay what they were). */
     private const EAGER = [
         'team', 'otherTeam', 'admin', 'pm', 'opsPm', 'creator', 'assignee', 'teammate', 'outsider', 'follower',
         'ticket', 'task', 'item', 'sprint', 'comment', 'attachment', 'link',
@@ -104,7 +103,6 @@ final class QaWorld
 
     private function __construct() {}
 
-    /** An empty world: nothing exists until a test reads it. */
     public static function lazy(): self
     {
         Storage::fake(AttachmentService::DISK);
@@ -112,7 +110,6 @@ final class QaWorld
         return new self;
     }
 
-    /** The whole scenario at once (the old behavior, kept for the tests that read it that way). */
     public static function build(): self
     {
         $world = self::lazy();
@@ -134,7 +131,6 @@ final class QaWorld
         return in_array($name, [...self::EAGER, 'notification'], true);
     }
 
-    /** The user behind a role name, or null for a guest. */
     public function actor(string $role): ?User
     {
         return match ($role) {
@@ -195,9 +191,6 @@ final class QaWorld
         };
     }
 
-    // ------------------------------------------------------------- named states
-
-    /** A member of the given team, in the role that matches the team's kind. */
     private function memberOf(Team $team): User
     {
         $role = ($team->kind === TeamKind::Operations)
@@ -235,11 +228,6 @@ final class QaWorld
         ]);
     }
 
-    /**
-     * Runs a builder as if nobody were signed in, then puts the signed-in user back. Fixtures are often first read
-     * after actingAs(); an observer that logs "who did this" must not see that person. Nested builds (a ticket reads
-     * its creator) share the outermost switch.
-     */
     private function quietly(\Closure $build): object
     {
         $guard = auth()->guard();
@@ -263,12 +251,9 @@ final class QaWorld
         }
     }
 
-    // --------------------------------------------- request helpers shared by the Qa tests
-
-    /** A colleague: a plain member of the same team as the given user. */
     public static function colleagueOf(User $user): User
     {
-        // The colleague has to agree with the kind of the team, or the team rules refuse the payload that names them.
+
         $kind = TeamKinds::ofTeam($user->team_id === null ? null : Team::query()->find($user->team_id));
         $role = $kind === TeamKind::Operations ? UserRole::OperationsTeamMember : UserRole::TechnicalTeamMember;
 
@@ -325,7 +310,6 @@ final class QaWorld
         return $overrides + ['title' => 'Replace toner', 'priority' => 'low', 'team_id' => $actor->team_id];
     }
 
-    /** Pretend the ticket already holds $count files of $bytesEach bytes (rows only, no real files needed). */
     public static function seedAttachments(Ticket $ticket, User $uploader, int $count, int $bytesEach): void
     {
         for ($i = 0; $i < $count; $i++) {
@@ -336,7 +320,6 @@ final class QaWorld
         }
     }
 
-    /** How many files the attachments disk really holds. */
     public static function storedFiles(): int
     {
         return count(Storage::disk(AttachmentService::DISK)->allFiles());

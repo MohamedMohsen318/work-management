@@ -13,7 +13,6 @@ use App\Services\Activity\ActivityRecorder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** The task recorder, including the sprint column a move and a carry-over carry. */
 class TaskActivityRecorderTest extends TestCase
 {
     use RefreshDatabase;

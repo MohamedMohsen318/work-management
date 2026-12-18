@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-/** Team scope of tasks: who may create, move, plan and assign. */
 return [
     'team_not_allowed' => 'You can only work on tasks of your own team.',
     'team_change_not_allowed' => 'Only admins and project managers can move a task to another team.',

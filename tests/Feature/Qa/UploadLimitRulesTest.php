@@ -14,10 +14,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\QaWorld;
 use Tests\TestCase;
 
-/**
- * Upload RULES about what a file is: the field must be a list of files, the listed file types (MIME and extension)
- * are accepted and everything else is refused. Counts and sizes are in UploadLimitsTest.
- */
 class UploadLimitRulesTest extends TestCase
 {
     use RefreshDatabase;

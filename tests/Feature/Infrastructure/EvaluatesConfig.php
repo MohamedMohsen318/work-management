@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Infrastructure;
 
-/** Evaluates a config file under a chosen environment, then puts the process environment back. */
 trait EvaluatesConfig
 {
     /**

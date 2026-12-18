@@ -17,7 +17,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** The handoff report (phase 7): the time each ticket sat with each workflow owner and each team. */
 class HandoffReportTest extends TestCase
 {
     use RefreshDatabase;
@@ -90,7 +89,6 @@ class HandoffReportTest extends TestCase
             'created_at' => now()->subDays(60),
         ]);
 
-        // The observer writes a "created" row at creation time; the ticket is old, so its rows are old too.
         TicketActivity::query()->where('ticket_id', $old->id)->update(['created_at' => now()->subDays(60)]);
 
         $report = app(ReportService::class)->handoffs(

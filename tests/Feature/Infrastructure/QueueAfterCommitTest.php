@@ -19,11 +19,6 @@ use Illuminate\Support\Facades\Mail;
 use RuntimeException;
 use Tests\TestCase;
 
-/**
- * What reaches the queue inside and outside a database transaction. The "jobs" table is read directly, so a
- * row in it means "pushed". Queue config is switched to the real database driver inside each test; the rest of
- * the suite keeps the sync driver from phpunit.xml.
- */
 class QueueAfterCommitTest extends TestCase
 {
     use RefreshDatabase;
@@ -47,7 +42,7 @@ class QueueAfterCommitTest extends TestCase
                 throw new RuntimeException('forced rollback');
             });
         } catch (RuntimeException) {
-            // expected
+
         }
     }
 
@@ -61,8 +56,6 @@ class QueueAfterCommitTest extends TestCase
             data: ['reference' => $ticket->reference, 'ref_title' => $ticket->title, 'url' => route('tickets.show', $ticket), 'ticket_id' => $ticket->id],
         );
     }
-
-    // ------------------------------------------------------------ configuration
 
     public function test_every_real_queue_connection_defaults_to_after_commit_and_sync_is_left_alone(): void
     {
@@ -83,8 +76,6 @@ class QueueAfterCommitTest extends TestCase
         $this->assertStringContainsString("env('QUEUE_CONNECTION', 'database')", (string) file_get_contents(config_path('queue.php')));
         $this->assertStringContainsString('QUEUE_CONNECTION=database', (string) file_get_contents(base_path('.env.example')));
     }
-
-    // ------------------------------------------------------------ jobs
 
     public function test_a_job_is_pushed_only_after_its_transaction_commits(): void
     {
@@ -135,7 +126,7 @@ class QueueAfterCommitTest extends TestCase
 
     public function test_without_the_setting_the_push_happens_inside_the_transaction(): void
     {
-        // documents what the setting changes: the old behaviour pushes before the commit
+
         $this->useDatabaseQueue(false);
         $user = User::factory()->create();
 
@@ -145,8 +136,6 @@ class QueueAfterCommitTest extends TestCase
             $this->assertSame(1, $this->pushed());
         });
     }
-
-    // ------------------------------------------------------------ mail
 
     public function test_a_queued_mail_is_pushed_only_after_the_commit(): void
     {
@@ -172,12 +161,9 @@ class QueueAfterCommitTest extends TestCase
         $this->assertSame(0, $this->pushed());
     }
 
-    // ------------------------------------------------------------ notifications
-
     public function test_a_notification_mail_is_sent_directly_and_never_queued(): void
     {
-        // Laravel sends the mailable returned by toMail() on the spot, so the queue setting cannot affect it:
-        // what protects it is that every caller notifies outside a transaction (see the event tests below)
+
         $this->useDatabaseQueue(true);
         $user = User::factory()->create(['notify_by_email' => true]);
 
@@ -199,8 +185,6 @@ class QueueAfterCommitTest extends TestCase
         $this->assertSame(0, UserNotification::query()->where('user_id', $user->id)->count());
     }
 
-    // ------------------------------------------------------------ events and their queued listener
-
     public function test_the_notification_event_is_queued_only_after_the_commit_and_then_works(): void
     {
         $this->useDatabaseQueue(true);
@@ -216,7 +200,6 @@ class QueueAfterCommitTest extends TestCase
 
         $this->assertSame(1, $this->pushed());
 
-        // worker memory guard defaults to 128 MB and measures this whole PHPUnit process.
         $this->artisan('queue:work', ['--stop-when-empty' => true, '--tries' => 1, '--memory' => 512])->assertSuccessful();
 
         $this->assertSame(0, $this->pushed());
@@ -238,7 +221,7 @@ class QueueAfterCommitTest extends TestCase
 
     public function test_the_event_behaves_the_same_with_the_setting_off(): void
     {
-        // the events defer themselves (ShouldDispatchAfterCommit), so the setting never changes them
+
         $this->useDatabaseQueue(false);
         $ticket = Ticket::factory()->create();
         $assignee = User::factory()->create();

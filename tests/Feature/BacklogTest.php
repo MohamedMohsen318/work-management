@@ -53,7 +53,7 @@ class BacklogTest extends TestCase
         $team = Team::factory()->create();
         $sprint = Sprint::factory()->active()->create(['team_id' => $team->id]);
         $mine = Task::factory()->create(['team_id' => $team->id]);
-        $foreign = Task::factory()->create(); // another team
+        $foreign = Task::factory()->create();
 
         $this->post(route('backlog.move'), ['task_ids' => [$mine->id, $foreign->id], 'destination' => 'sprint', 'sprint_id' => $sprint->id])
             ->assertSessionHas('error');
@@ -112,8 +112,8 @@ class BacklogTest extends TestCase
     public function test_moving_a_task_into_another_teams_sprint_throws_and_changes_nothing(): void
     {
         $pm = $this->makeUser('projectManager');
-        $sprint = Sprint::factory()->active()->create(); // belongs to its own team
-        $task = Task::factory()->create(); // belongs to another team
+        $sprint = Sprint::factory()->active()->create();
+        $task = Task::factory()->create();
 
         try {
             app(BacklogService::class)->moveToSprint([$task->id], $sprint->id, $pm);

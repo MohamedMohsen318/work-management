@@ -11,7 +11,6 @@ use App\Services\LookupService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** LookupService::openSprints($viewer) applies Sprint::visibleTo, and so does every page that feeds a sprint picker with it. */
 class LookupServiceScopeTest extends TestCase
 {
     use RefreshDatabase;
@@ -54,7 +53,7 @@ class LookupServiceScopeTest extends TestCase
 
     public function test_the_owner_gets_every_open_sprint_and_a_manager_their_own_team(): void
     {
-        // Phase 2: the sprint lookups follow the same scope rule as everything else, and only the owner is outside it.
+
         $lookups = app(LookupService::class);
 
         $this->assertSame($this->ids([$this->plannedA, $this->activeA, $this->plannedB]), $this->ids($lookups->openSprints($this->makeUser('admin', $this->a))));
@@ -76,8 +75,6 @@ class LookupServiceScopeTest extends TestCase
         $expected = $this->ids([$this->plannedA, $this->activeA]);
 
         $this->assertSame($expected, $this->ids($this->get(route('tasks.index'))->assertOk()->viewData('sprints')));
-        // the create page is a manager's now (a member plans nothing), so the sprint field there is asserted for a
-        // manager in TaskTeamScopeTest::test_the_create_page_lists_everything_for_the_owner_and_their_own_team_for_a_manager
 
         $task = Task::factory()->create(['team_id' => $this->a->id]);
         $this->assertSame($expected, $this->ids($this->get(route('tasks.show', $task))->assertOk()->viewData('sprints')));

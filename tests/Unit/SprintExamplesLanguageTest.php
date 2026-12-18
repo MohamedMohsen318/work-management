@@ -7,7 +7,6 @@ namespace Tests\Unit;
 use Illuminate\Support\Arr;
 use Tests\TestCase;
 
-/** The sprint_examples language file is new, so the fixed list in LanguageFilesTest does not cover it. */
 class SprintExamplesLanguageTest extends TestCase
 {
     public function test_english_and_arabic_have_identical_keys(): void

@@ -17,10 +17,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/**
- * The seven pairings of a ticket and a cluster: five allowed, two refused by their own exception class,
- * and one documented as not applicable.
- */
 class ClusterAttachmentMatrixTest extends TestCase
 {
     use RefreshDatabase;
@@ -115,11 +111,6 @@ class ClusterAttachmentMatrixTest extends TestCase
         app(IssueClusterService::class)->attach($this->ticket(null), $this->acmeCluster, $this->owner);
     }
 
-    /**
-     * The eighth case a matrix would list: a general ticket on "the same company's" cluster. It cannot exist, because a
-     * general ticket has no company to be the same as. This assertion documents that, and fails the day a ticket can be
-     * general and belong to a company at once.
-     */
     public function test_the_eighth_pairing_is_not_applicable(): void
     {
         $general = $this->ticket(null);

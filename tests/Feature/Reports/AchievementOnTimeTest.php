@@ -10,7 +10,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** A due date without a time means "by the end of that day" (as Ticket::overdue() reads it). */
 class AchievementOnTimeTest extends TestCase
 {
     use RefreshDatabase;
@@ -21,7 +20,6 @@ class AchievementOnTimeTest extends TestCase
         $this->travelTo(now('Africa/Cairo')->setDate(2026, 12, 10)->setTime(15, 0)->setTimezone(config('app.timezone')));
     }
 
-    /** The onTime flag of the user's single resolved ticket (null when it has no due date). */
     private function onTime(string $due, string $resolvedCairo): ?bool
     {
         $user = $this->makeUser();

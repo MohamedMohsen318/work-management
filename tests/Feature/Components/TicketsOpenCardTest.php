@@ -10,7 +10,6 @@ use App\Services\Tech\Tickets\TicketInsightService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Group;
 
-/** <x-tickets.open-card>: the open-tickets counter. A wrapper around the shared counter card. */
 class TicketsOpenCardTest extends ComponentTestCase
 {
     use RefreshDatabase;

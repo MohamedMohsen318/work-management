@@ -10,7 +10,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\EnvironmentGuard;
 
-/** The guard that protects every other test: it must refuse in each broken case and accept the real setup. */
 class EnvironmentGuardTest extends TestCase
 {
     /**
@@ -112,8 +111,6 @@ class EnvironmentGuardTest extends TestCase
         $this->assertStringContainsString('must be one of the configured connections', $this->refusal($app));
     }
 
-    // -------------------------------------------------- every connection, not only the default
-
     public function test_a_second_connection_on_another_database_is_refused_by_name_without_leaking(): void
     {
         $app = $this->app(connections: ['analytics' => ['driver' => 'mysql', 'database' => 'live_analytics', 'password' => 'Other-S3cret']]);
@@ -148,8 +145,6 @@ class EnvironmentGuardTest extends TestCase
         $this->assertStringNotContainsString('live-host', $message);
         $this->assertStringNotContainsString('live_db', $message);
     }
-
-    // ------------------------------------------------------ queue, cache, session, mail
 
     /** @return array<string, array{0: string, 1: string, 2: string}> config key, bad value, the words the message must contain */
     public static function unsafeSurfaces(): array

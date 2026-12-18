@@ -8,7 +8,6 @@ use App\Services\Operations\Work\TaskInsightService;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 
-/** Deadline health card (on time / due soon / overdue / no deadline). Usage: <x-tasks.health-card /> */
 class HealthCard extends Component
 {
     public function __construct(private readonly TaskInsightService $insights) {}

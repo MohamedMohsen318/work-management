@@ -7,13 +7,6 @@ namespace App\Services\Reports;
 use App\Enums\TicketCategory;
 use Carbon\CarbonImmutable;
 
-/**
- * Immutable, validated filter set shared by the three performance reports.
- *
- * It is built by name: fromArray() for request input, between() for a bare period, and the derived sets
- * (forTeam, withoutSprint, previous) from an existing one. The constructor is private on purpose, so no caller can
- * pass nine positional arguments and get two of them swapped.
- */
 final class ReportFilters
 {
     private function __construct(
@@ -30,10 +23,8 @@ final class ReportFilters
         public readonly ?string $cluster = null,
     ) {}
 
-    /** The value of the cluster filter that means "the tickets of no cluster at all", like Ticket::NO_COMPANY_FILTER. */
     public const NO_CLUSTER = '__none__';
 
-    /** The two kinds of ticket (tickets.kind, a generated column): a company ticket, or a general one. */
     public const KINDS = ['company', 'general'];
 
     /**
@@ -66,7 +57,6 @@ final class ReportFilters
         );
     }
 
-    /** The cluster filter: a numeric cluster id, the "no cluster" marker, or nothing. */
     private static function clusterOf(mixed $value): ?string
     {
         if ($value === null || $value === '') {
@@ -80,19 +70,16 @@ final class ReportFilters
         return is_numeric($value) && (int) $value > 0 ? (string) (int) $value : null;
     }
 
-    /** A period with no other filter. */
     public static function between(CarbonImmutable $from, CarbonImmutable $to): self
     {
         return new self(from: $from->startOfDay(), to: $to->endOfDay());
     }
 
-    /** The same filters held to one team (a team that does not exist, such as 0, matches nothing). */
     public function forTeam(int $teamId): self
     {
         return $this->with(['teamId' => $teamId]);
     }
 
-    /** The same filters across every sprint (and the backlog): the sprint pick and its comparison are dropped. */
     public function withoutSprint(): self
     {
         return $this->with(['sprintId' => null, 'compareSprintId' => null]);
@@ -103,7 +90,6 @@ final class ReportFilters
         return max(1, (int) $this->from->diffInDays($this->to) + 1);
     }
 
-    /** The equally long period that immediately precedes the selected one (for "vs prior period" deltas). */
     public function previous(): self
     {
         $days = $this->days();
@@ -115,7 +101,7 @@ final class ReportFilters
     /** @param array<string, mixed> $changes property name => new value */
     private function with(array $changes): self
     {
-        // A string-keyed array spread into a call is passed by name.
+
         return new self(...array_merge(get_object_vars($this), $changes));
     }
 }

@@ -17,11 +17,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/**
- * The counter rules: the link increments in one statement, the unlink decrements in one statement and
- * refuses to go below zero, and UNIQUE (cluster_id, occurrence_number) turns a double click into a constraint error
- * instead of two occurrences sharing a number.
- */
 class ClusterCounterConcurrencyTest extends TestCase
 {
     use RefreshDatabase;
@@ -107,7 +102,6 @@ class ClusterCounterConcurrencyTest extends TestCase
         $ticket = $this->ticket();
         app(IssueClusterService::class)->attach($ticket, $this->cluster, $this->owner);
 
-        // Somebody set the counter to zero by hand: the next unlink must stop, not write -1.
         DB::table('issue_clusters')->where('id', $this->cluster->id)->update(['occurrences_count' => 0]);
 
         $this->expectException(ClusterMergeIntegrityException::class);

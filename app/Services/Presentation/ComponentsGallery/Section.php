@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Presentation\ComponentsGallery;
 
-/** What the page prints for one component: its texts, usage code, empty state and demos. */
 final readonly class Section
 {
     /**

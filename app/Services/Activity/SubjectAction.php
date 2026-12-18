@@ -14,10 +14,6 @@ use App\Models\User;
 use BackedEnum;
 use Illuminate\Database\Eloquent\Model;
 
-/**
- * The action enum a polymorphic service means, named by its value once: an attachment added to a ticket
- * and to a task are the same word in two tables, and the service that serves both should not have to say which.
- */
 final class SubjectAction
 {
     public static function of(Model $subject, string $value): BackedEnum

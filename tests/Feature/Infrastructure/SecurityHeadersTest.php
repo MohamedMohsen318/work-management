@@ -65,8 +65,6 @@ class SecurityHeadersTest extends TestCase
         $this->get(route('login'))->assertOk()->assertHeaderMissing('X-Frame-Options')->assertHeaderMissing('Content-Security-Policy');
     }
 
-    // ------------------------------------------------------------ HTTPS and proxies
-
     public function test_hsts_is_off_by_default(): void
     {
         $this->assertFalse((bool) config('security.hsts.enabled') && false);

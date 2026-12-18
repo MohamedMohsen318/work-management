@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-/** Strings of task planning: drafts, points, backlog card, health card, workload table (item 5). */
 return [
     'nav' => [
         'workload' => 'Task workload',

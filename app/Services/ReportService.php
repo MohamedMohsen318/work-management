@@ -16,11 +16,6 @@ use App\Services\Reports\TaskReport;
 use App\Services\Reports\TicketReport;
 use Illuminate\Database\Eloquent\Builder;
 
-/**
- * The entry point of the performance reports. The work is in TicketReport, TaskReport and SprintReport (their
- * arithmetic in ReportMetrics); this class only keeps the public methods the controllers and tests call.
- * Every figure is derived from the operational tables: there is no separate reporting store.
- */
 class ReportService
 {
     public function __construct(
@@ -34,9 +29,6 @@ class ReportService
     ) {}
 
     /** @return array<string, mixed> */
-    /**
-     * The ticket report, scoped to what the viewer may see (R-01: the scoping lives here, not in a controller).
-     */
     public function tickets(ReportFilters $f, ?User $viewer = null): array
     {
         return $this->tickets->build($f, $viewer);

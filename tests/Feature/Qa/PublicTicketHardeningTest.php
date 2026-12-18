@@ -22,14 +22,6 @@ use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/**
- * The client page (/s/{token}) is read-only and shows a whitelist of fields. These tests attack it from the
- * outside: every way of writing, every internal field, hostile content, brute force, link lifetime.
- * (TicketShareTest already covers the happy path, expiry, revocation, headers and the basic leak check.)
- *
- * Phase 3 changed two of them on purpose: a link now expires by default, and deleting a ticket no longer leaves a
- * working link behind for a restore to reopen (6.2, G-3 and G-4).
- */
 class PublicTicketHardeningTest extends TestCase
 {
     use RefreshDatabase;
@@ -48,8 +40,6 @@ class PublicTicketHardeningTest extends TestCase
     {
         return $link->url();
     }
-
-    // ------------------------------------------------------------ read only
 
     /** @return array<string, array{0: string}> */
     public static function writeMethods(): array
@@ -88,7 +78,6 @@ class PublicTicketHardeningTest extends TestCase
         $link = $this->shared();
         $ticket = $link->ticket;
 
-        // Same ticket, the staff URLs: a client link is not a login.
         $this->post(route('tickets.comments.store', $ticket), ['body' => 'hi'])->assertRedirect(route('login'));
         $this->post(route('tickets.attachments.store', $ticket), [])->assertRedirect(route('login'));
         $this->patch(route('tickets.status', $ticket), ['status' => 'resolved'])->assertRedirect(route('login'));
@@ -104,8 +93,6 @@ class PublicTicketHardeningTest extends TestCase
         }
     }
 
-    // ---------------------------------------------------------- no internal field
-
     public function test_activity_history_tasks_and_ids_never_reach_the_client(): void
     {
         $team = Team::factory()->operations()->create(['name' => 'Hidden Team Upsilon']);
@@ -114,8 +101,7 @@ class PublicTicketHardeningTest extends TestCase
         $ticket->assignees()->attach($actor->id);
 
         Task::factory()->create(['ticket_id' => $ticket->id, 'team_id' => $team->id, 'title' => 'Internal task sigma']);
-        // a legal move that keeps the ticket in its own team (open -> on hold); what the page must hide does
-        // not depend on the status
+
         app(TicketService::class)->changeStatus($ticket->fresh(), TicketStatus::OnHold, $actor);
 
         $link = $this->link($ticket->fresh());
@@ -140,8 +126,6 @@ class PublicTicketHardeningTest extends TestCase
             'A new field on the client page needs a security review: update this list on purpose.',
         );
     }
-
-    // ------------------------------------------------------------ hostile content
 
     public function test_a_hostile_title_is_escaped(): void
     {
@@ -175,14 +159,12 @@ class PublicTicketHardeningTest extends TestCase
     public function test_a_hostile_description_is_sanitised_on_the_way_out(string $description, string $mustNotAppear): void
     {
         $link = $this->shared();
-        $link->ticket->forceFill(['description' => $description])->saveQuietly(); // as if it had slipped past the form
+        $link->ticket->forceFill(['description' => $description])->saveQuietly();
 
         $html = $this->get($this->urlOf($link))->assertOk()->getContent();
 
         $this->assertStringNotContainsString($mustNotAppear, $html);
     }
-
-    // ------------------------------------------------------------ brute force
 
     public function test_wrong_guesses_use_up_the_same_budget_as_real_visits(): void
     {
@@ -220,8 +202,6 @@ class PublicTicketHardeningTest extends TestCase
         }
     }
 
-    // ---------------------------------------------------------------- the token
-
     public function test_the_token_is_long_random_and_not_derived_from_the_ticket(): void
     {
         $link = $this->shared();
@@ -253,8 +233,6 @@ class PublicTicketHardeningTest extends TestCase
 
         $this->assertCount(100, array_unique($tokens));
     }
-
-    // ------------------------------------------------------------ link lifetime
 
     public function test_a_link_created_without_a_date_lasts_the_ninety_day_default(): void
     {
@@ -290,10 +268,6 @@ class PublicTicketHardeningTest extends TestCase
         }
     }
 
-    /**
-     * The deliberate change of phase 3 (6.2, G-4): deleting a ticket clears the hash in the same transaction, so a
-     * restored ticket comes back without a link. Before, the restore silently reopened the old link.
-     */
     public function test_a_restored_ticket_does_not_bring_its_old_link_back(): void
     {
         $link = $this->shared();

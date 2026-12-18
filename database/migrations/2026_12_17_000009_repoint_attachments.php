@@ -7,23 +7,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * M-9: an attachment names its parent with a foreign key instead of a morph pair.
- *
- * Four parent columns, because a file hangs on a ticket, a task, a ticket comment or a task comment. A CHECK says
- * exactly one of them is set, which is what the morph pair could only say by convention.
- *
- * One trap, written down because MySQL enforces it and the error (3823) does not explain itself: a column that a CHECK
- * constraint reads may not carry ON DELETE SET NULL or ON UPDATE SET NULL. deleted_by is the only SET NULL column here
- * and it is deliberately kept out of the CHECK. The cascade columns may be read by the CHECK; the nulling one may not.
- *
- * A row whose old attachable was a comment is re-pointed at the comment's new table, which is why the copy of the
- * comments runs first (M-8) and why the comment ids are preserved there. A row that names neither a ticket, a task nor
- * a comment aborts the migration: an attachment nobody can open is still a record of a file that was uploaded.
- *
- * deleted_at arrives with this migration because a deleted comment soft-deletes the files it holds; the file on the
- * disk outlives the row until somebody empties the bin.
- */
 return new class extends Migration
 {
     public function up(): void
@@ -111,7 +94,6 @@ return new class extends Migration
         }
     }
 
-    /** Which of the four columns the old morph pair becomes, or null when it names nothing this phase knows. */
     private function parentColumn(string $type, int $id): ?string
     {
         return match ($type) {

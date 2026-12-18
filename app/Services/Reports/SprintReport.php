@@ -13,7 +13,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
 
-/** The sprint report: one sprint, compared with another (by default the team's previous one). */
 final class SprintReport
 {
     public function __construct(private readonly ReportClock $clock) {}
@@ -140,7 +139,6 @@ final class SprintReport
             })->sortByDesc('committed')->values();
     }
 
-    /** Limits a task query to one assignee; no filter when the id is null. */
     private function assignedTo(Builder|Relation $query, ?int $assigneeId): Builder|Relation
     {
         if ($assigneeId !== null) {

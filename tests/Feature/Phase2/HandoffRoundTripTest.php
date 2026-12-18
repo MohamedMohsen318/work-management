@@ -15,11 +15,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\Phase2World;
 use Tests\TestCase;
 
-/**
- * the whole loop - operations hands over with a comment, technical picks up and creates a task, returns
- * with a reason, operations receives - asserting the team, the owner, the assignee and follower sets and the recorded
- * activity at every step.
- */
 class HandoffRoundTripTest extends TestCase
 {
     use Phase2World, RefreshDatabase;
@@ -37,7 +32,6 @@ class HandoffRoundTripTest extends TestCase
         $technicalManager = $this->technicalManager($technical);
         $service = app(TicketService::class);
 
-        // 1. Handoff with a comment.
         $service->changeStatus($ticket, TicketStatus::WaitingForTechnical, $operationsManager, $technical->id, 'Access is ready, printer on floor 2');
         $ticket->refresh();
 
@@ -51,7 +45,6 @@ class HandoffRoundTripTest extends TestCase
         $this->assertSame((int) $operations->id, (int) $handoff->meta['from_team_id']);
         $this->assertSame((int) $technical->id, (int) $handoff->meta['to_team_id']);
 
-        // 2. Pickup: the technical manager is the only role that can move it to in_progress.
         $service->changeStatus($ticket->fresh(), TicketStatus::InProgress, $technicalManager);
         $ticket->refresh();
 
@@ -59,14 +52,12 @@ class HandoffRoundTripTest extends TestCase
         $pickup = $ticket->activities()->where('action', 'status_changed')->latest('id')->first();
         $this->assertSame((int) $technicalManager->id, $pickup->meta['picked_up_by'], 'the pickup is recorded (Q-20)');
 
-        // 3. A technical task, and the primary assignee is the person who picked it up.
         app(TicketService::class);
         $task = $this->taskOn($ticket, $technical, 'in_progress', $technicalManager);
         app(TicketPeopleService::class)->syncAssignees($ticket->fresh(), [$technicalPerson->id], $technicalManager);
 
         $this->assertSame((int) $technicalPerson->id, (int) app(TicketPeopleService::class)->primary($ticket->fresh())->id, 'the earliest assignee is the primary when nobody was recorded');
 
-        // 4. Return with a reason, and the task is blocked so the return is allowed.
         $task->forceFill(['status' => TaskStatus::Blocked])->save();
 
         $service->changeStatus($ticket->fresh(), TicketStatus::WaitingForOperations, $technicalManager, $operations->id, 'Waiting for the vendor');
@@ -79,7 +70,6 @@ class HandoffRoundTripTest extends TestCase
         $this->assertTrue($ticket->followers()->whereKey($technicalPerson->id)->exists(), 'technical follows now');
         $this->assertSame((int) $technical->id, (int) $task->fresh()->team_id, 'the task stayed with technical');
 
-        // 5. Every move is in the history table, in order.
         $owners = TicketActivity::query()->where('ticket_id', $ticket->id)->whereNotNull('to_status')->orderBy('id')->pluck('to_workflow_owner')->all();
         $this->assertSame([WorkflowOwner::Tech, WorkflowOwner::Tech, WorkflowOwner::Operations], $owners);
     }

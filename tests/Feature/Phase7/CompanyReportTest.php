@@ -18,7 +18,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** The company report (phase 7): tickets per company, open and closed, average resolution, recurrences, updates. */
 class CompanyReportTest extends TestCase
 {
     use RefreshDatabase;

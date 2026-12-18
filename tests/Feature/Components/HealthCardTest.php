@@ -6,7 +6,6 @@ namespace Tests\Feature\Components;
 
 use PHPUnit\Framework\Attributes\Group;
 
-/** <x-health-card>: the one deadline-health card behind the tickets and tasks wrappers. */
 #[Group('after-change')]
 class HealthCardTest extends ComponentTestCase
 {

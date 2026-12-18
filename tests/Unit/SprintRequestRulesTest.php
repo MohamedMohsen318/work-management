@@ -13,10 +13,6 @@ use Illuminate\Validation\Rules\Unique;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/**
- * The field rules of the two sprint forms, without a database. Rules that need one (unique, exists) and the
- * overlap check are covered by SprintFormExamplesTest and SprintUpdateRulesTest.
- */
 class SprintRequestRulesTest extends TestCase
 {
     private const SHARED_FIELDS = ['name', 'goal', 'start_date', 'end_date'];
@@ -108,7 +104,7 @@ class SprintRequestRulesTest extends TestCase
         foreach (self::dates() as $label => [$value, $valid]) {
             foreach (['start_date', 'end_date'] as $field) {
                 $input = [$field => $value] + $this->base();
-                // the end date is compared with the start date, so keep the other side comfortably valid
+
                 if ($field === 'end_date') {
                     $input['start_date'] = '2000-01-01';
                 }

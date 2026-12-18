@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Adds request id / user id / IP to every log line written during the request and echoes the id to the client. */
 class LogRequestContext
 {
     public function handle(Request $request, Closure $next): Response

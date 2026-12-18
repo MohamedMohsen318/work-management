@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Components;
 
-/** <x-page-header>: title, optional subtitle, badge and meta slots and an actions area. */
 class PageHeaderTest extends ComponentTestCase
 {
     public function test_the_title_is_the_page_heading(): void

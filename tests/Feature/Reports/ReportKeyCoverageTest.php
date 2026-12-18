@@ -20,7 +20,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** One assertion for each report key the older tests never touched. The clock is fixed at 2026-12-10 12:00. */
 class ReportKeyCoverageTest extends TestCase
 {
     use RefreshDatabase;
@@ -63,7 +62,7 @@ class ReportKeyCoverageTest extends TestCase
 
     public function test_a_reply_on_a_task_is_not_a_reply_on_the_ticket(): void
     {
-        // Phase 5 gives each subject its own comment table, so a task reply can never be mistaken for a ticket reply.
+
         $ticket = Ticket::factory()->create(['team_id' => $this->team->id]);
         $task = Task::factory()->create(['team_id' => $this->team->id]);
         $author = User::factory()->create();

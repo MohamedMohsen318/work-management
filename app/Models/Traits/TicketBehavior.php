@@ -33,7 +33,6 @@ trait TicketBehavior
         return 'reference';
     }
 
-    /** The human readable reference is derived from the primary key (no race conditions). */
     public function assignReference(): void
     {
         if (str_starts_with((string) $this->reference, self::PENDING_REFERENCE_PREFIX)) {
@@ -41,13 +40,11 @@ trait TicketBehavior
         }
     }
 
-    /** Sets who creates the ticket and whether it starts as a draft. Call before the first save. */
     public function openedBy(User $creator, bool $draft = false): static
     {
         return $this->forceFill(['created_by' => $creator->getKey(), 'status' => $draft ? TicketStatus::Draft : TicketStatus::Open]);
     }
 
-    /** A move of the status machine. $clearResolution wipes the resolution in the same write (re-opening). */
     public function transitionTo(TicketStatus $to, bool $clearResolution = false): void
     {
         if (! $this->status->canTransitionTo($to)) {
@@ -68,11 +65,6 @@ trait TicketBehavior
         $this->transitionTo(TicketStatus::Open);
     }
 
-    /**
-     * The draft rule, stated once (OOP-02): a draft belongs to the person who created it and to nobody else, managers
-     * included. TicketPolicy asks this method; the list query asks scopeDraftOf(), which is the same rule in SQL and
-     * sits right beside it, so the two halves cannot drift apart.
-     */
     public function isDraftOf(User $user): bool
     {
         return $this->status->isDraft() && (int) $this->created_by === (int) $user->getKey();
@@ -81,7 +73,7 @@ trait TicketBehavior
     public function resolve(ResolutionResult $result, string $summary, User $by): void
     {
         if (! $this->status->canBeResolved()) {
-            // a draft is published first, an archived ticket restored first
+
             throw new InvalidStatusTransitionException($this->status, TicketStatus::Resolved, $this->status === TicketStatus::Resolved ? __('exceptions.already_resolved') : null);
         }
         $this->forceFill(['status' => TicketStatus::Resolved, 'resolution_result' => $result, 'resolution_summary' => $summary, 'resolved_at' => now(), 'resolved_by' => $by->getKey()])->save();
@@ -90,7 +82,7 @@ trait TicketBehavior
     public function archive(): void
     {
         $this->transitionTo(TicketStatus::Archived);
-        // only a resolved ticket; the resolution is kept
+
     }
 
     public function unarchive(): void
@@ -101,13 +93,11 @@ trait TicketBehavior
         $this->transitionTo(TicketStatus::Open, clearResolution: true);
     }
 
-    /** The moment a due date runs out: a date without a time (stored as 00:00:00) lasts until the end of that day. */
     public static function deadlineOf(CarbonInterface $due): CarbonInterface
     {
         return $due->format('H:i:s') === '00:00:00' ? $due->copy()->endOfDay() : $due->copy();
     }
 
-    /** A ticket with no company: a bug or an outage that belongs to no customer. A real case, not a missing value. */
     public function isGeneral(): bool
     {
         return $this->company_id === null;

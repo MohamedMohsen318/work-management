@@ -44,7 +44,7 @@ class BacklogController extends Controller
 
     public function move(MoveBacklogRequest $request): RedirectResponse
     {
-        // Only the id goes to the service: it locks the sprint row itself, before the tasks (SprintService::lockAcceptingSprint()).
+
         $count = $this->backlog->moveToSprint($request->validated('task_ids'), (int) $request->validated('sprint_id'), $request->user());
 
         return back()->with('success', trans_choice('ui.flash.moved_to_sprint', $count, ['count' => $count]));

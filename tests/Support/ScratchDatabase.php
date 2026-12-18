@@ -8,17 +8,8 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
-/**
- * Throwaway MySQL databases for the tests that must create and drop schema: the migration round trip (10.4) and the
- * backup drill (8.4). Every name is built here and checked against the test database, and the server connection is
- * derived from the configured one, so a test cannot point these helpers at a real database by accident.
- *
- * The EnvironmentGuard allows exactly one database (mohsen_test) and runs before this class is used; the connections
- * here are added afterwards, for one test, and the database is dropped in the same test.
- */
 final class ScratchDatabase
 {
-    /** Every scratch database starts with this; assertSafeName() accepts nothing else. */
     public const PREFIX = 'mohsen_scratch_';
 
     public const ROUNDTRIP = self::PREFIX.'roundtrip';
@@ -29,7 +20,6 @@ final class ScratchDatabase
 
     private const SERVER = 'scratch_server';
 
-    /** Refuses a name this class would not create itself, above all the test database. */
     public static function assertSafeName(string $database): void
     {
         if (preg_match('/^'.preg_quote(self::PREFIX, '/').'[a-z0-9_]+$/', $database) !== 1) {
@@ -41,7 +31,6 @@ final class ScratchDatabase
         }
     }
 
-    /** Registers a connection on the configured server that points at $database, and returns its name. */
     public static function connect(string $database, string $name = 'scratch'): string
     {
         self::assertSafeName($database);
@@ -52,7 +41,6 @@ final class ScratchDatabase
         return $name;
     }
 
-    /** Creates $database empty (dropping it first) with the charset and collation of the application. */
     public static function create(string $database): void
     {
         self::assertSafeName($database);
@@ -64,7 +52,6 @@ final class ScratchDatabase
         DB::connection(self::server())->statement("CREATE DATABASE `{$database}` CHARACTER SET {$charset} COLLATE {$collation}");
     }
 
-    /** Drops $database if it exists. The name is checked first, so this can never reach a real database. */
     public static function drop(string $database): void
     {
         self::assertSafeName($database);
@@ -86,7 +73,6 @@ final class ScratchDatabase
         return ['code' => $code, 'output' => Artisan::output()];
     }
 
-    /** A connection to the server with no database selected: CREATE and DROP DATABASE need one. */
     private static function server(): string
     {
         config(['database.connections.'.self::SERVER => self::settings(null)]);
@@ -100,7 +86,7 @@ final class ScratchDatabase
     {
         $settings = (array) config('database.connections.mysql');
         $settings['database'] = $database;
-        $settings['url'] = null; // a URL would override the database name
+        $settings['url'] = null;
 
         return $settings;
     }

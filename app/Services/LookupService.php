@@ -9,7 +9,6 @@ use App\Models\Team;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
-/** Reference data used by forms and filter bars. */
 class LookupService
 {
     /** @return Collection<int, Team> */

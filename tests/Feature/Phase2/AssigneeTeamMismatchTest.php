@@ -12,10 +12,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\Phase2World;
 use Tests\TestCase;
 
-/**
- * An assignee belongs to the team that currently holds the ticket. On the handoff the leaving
- * team's assignees become followers, and on the return they are promoted back in the same transaction.
- */
 class AssigneeTeamMismatchTest extends TestCase
 {
     use Phase2World, RefreshDatabase;
@@ -61,7 +57,6 @@ class AssigneeTeamMismatchTest extends TestCase
         $this->assertFalse($ticket->assignees()->whereKey($operationsPerson->id)->exists(), 'the leaving team is no longer an assignee');
         $this->assertTrue($ticket->followers()->whereKey($operationsPerson->id)->exists(), 'and keeps read access as a follower');
 
-        // Technical picks the ticket up and takes it.
         $service->changeStatus($ticket->fresh(), TicketStatus::InProgress, $this->technicalManager($technical));
         app(TicketPeopleService::class)->syncAssignees($ticket->fresh(), [$technicalPerson->id], $this->technicalManager($technical));
 

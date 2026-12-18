@@ -14,7 +14,6 @@ use App\Listeners\SendWorkItemNotifications;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
-/** Explicit listener map (auto-discovery is off in bootstrap/app.php). */
 class NotificationEventServiceProvider extends ServiceProvider
 {
     public function boot(): void

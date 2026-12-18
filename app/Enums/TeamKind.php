@@ -4,12 +4,6 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-/**
- * The two teams of the target architecture: the technical team and the operations team.
- *
- * It is stored in teams.kind, and it is the one fact that a role and a team must agree on: a user's role decides which
- * kind of team they belong to, and a ticket's status decides which kind of team owns it (4.1).
- */
 enum TeamKind: string
 {
     use HasOptions;

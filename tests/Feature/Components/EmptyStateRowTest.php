@@ -6,7 +6,6 @@ namespace Tests\Feature\Components;
 
 use PHPUnit\Framework\Attributes\Group;
 
-/** <x-empty-state.row>: the table-row shape of the empty state. */
 #[Group('after-change')]
 class EmptyStateRowTest extends ComponentTestCase
 {

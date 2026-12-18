@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-/** Notifications of the automatic escalation of overdue tasks. */
 return [
     'level_1' => [
         'title' => 'Task overdue',

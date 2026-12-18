@@ -11,7 +11,6 @@ use App\Services\Tech\Tickets\TicketShareService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Rules of the client share link (TicketShareService): hashed at rest, expiring by default, revocable. */
 class TicketShareServiceTest extends TestCase
 {
     use RefreshDatabase;

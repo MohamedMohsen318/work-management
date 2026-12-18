@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-/** What a ticket is about. Stored in tickets.category; it used to be a row in the categories table. */
 enum TicketCategory: string
 {
     use HasOptions;

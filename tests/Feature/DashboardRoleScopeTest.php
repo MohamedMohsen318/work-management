@@ -16,11 +16,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use ReflectionMethod;
 use Tests\TestCase;
 
-/**
- * The dashboard per role, the draft rules of its numbers and the people the workload card may name.
- * Draft tasks are not work yet (the same rule as TaskInsightService and the employee work report); draft and
- * archived tickets are left out of the comparison with a week ago exactly as they are left out of the current number.
- */
 class DashboardRoleScopeTest extends TestCase
 {
     use RefreshDatabase;
@@ -106,8 +101,6 @@ class DashboardRoleScopeTest extends TestCase
         return $out;
     }
 
-    // ------------------------------------------------------------ draft tasks
-
     public function test_a_draft_task_is_not_counted_as_open_or_overdue_work_anywhere_on_the_dashboard(): void
     {
         $real = $this->task(['due_date' => now()->subDay()->toDateString()], null, $this->member);
@@ -158,8 +151,6 @@ class DashboardRoleScopeTest extends TestCase
         $this->assertSame(1, $this->privately('overdueAt', $moment, $this->manager));
     }
 
-    // ---------------------------------------------- draft and archived tickets
-
     public function test_the_ticket_baselines_use_the_same_conditions_as_the_current_numbers(): void
     {
         $moment = now()->subDays(7);
@@ -187,13 +178,10 @@ class DashboardRoleScopeTest extends TestCase
         }
     }
 
-    // --------------------------------------------------------- workload names
-
     public function test_a_member_sees_only_their_own_work_in_the_workload_card(): void
     {
         $this->task([], $this->b, $this->outsider);
 
-        // Phase 7: one dashboard per role. The owner sees every team, a manager their team, a member only themselves.
         $ids = $this->summary($this->member)['workload']->pluck('id')->all();
 
         $this->assertSame([$this->member->id], $ids);
@@ -207,7 +195,6 @@ class DashboardRoleScopeTest extends TestCase
         $this->task([], null, $this->member);
         $this->task([], $this->b, $this->outsider);
 
-        // Phase 2: the owner is the one viewer whose workload card holds every team's people.
         $ownerIds = $this->summary($this->admin)['workload']->pluck('id')->all();
         $this->assertContains($this->outsider->id, $ownerIds);
         $this->assertContains($this->member->id, $ownerIds);
@@ -237,8 +224,6 @@ class DashboardRoleScopeTest extends TestCase
             ->assertDontSee('Outsider Zanzibar');
     }
 
-    // ------------------------------------------------------------ per role page
-
     public function test_the_page_differs_by_role_and_a_client_never_gets_the_internal_cards(): void
     {
         $hidden = $this->ticket(['title' => 'Hidden zebra ticket']);
@@ -250,10 +235,6 @@ class DashboardRoleScopeTest extends TestCase
                 ->assertSee('data-dash="mine"', false);
         }
 
-        // Phase 2 removed the read-only client role, so there is no role that gets a reduced dashboard: an operations
-        // member sees the same cards as anybody else, filled with their own team's numbers.
-        // The cards are scope-based, so the ticket counts for them; the my-work list holds what concerns the viewer
-        // (assigned, followed or in their team's attention list), which is why the ticket itself is not printed there.
         $this->actingAs($this->client)->get(route('overview'))->assertOk()
             ->assertSee(__('ui.overview.team_workload'))
             ->assertSee(__('ui.overview.needs_attention'))

@@ -11,7 +11,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Tests\TestCase;
 
-/** 8.6, item 1 and 5: the inventory is the reissue worklist, and it reads metadata and never a secret. */
 class ShareInventoryCommandTest extends TestCase
 {
     use RefreshDatabase;

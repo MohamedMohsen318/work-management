@@ -29,12 +29,11 @@ class NotificationController extends Controller
             'filters' => $filters,
             'types' => NotificationType::cases(),
             'counts' => ['all' => $user->inAppNotifications()->count(), 'unread' => $this->notifications->unreadCount($user)],
-            // QA-01: a notification may point at an item the recipient has since lost access to.
+
             'visible' => $this->notifications->visibility($notifications->getCollection(), $user),
         ]);
     }
 
-    /** Details page: marks the notification as read and shows the related item with the latest activity around it. */
     public function show(UserNotification $notification): View
     {
         $this->authorize('view', $notification);
@@ -47,15 +46,13 @@ class NotificationController extends Controller
             default => null,
         };
 
-        // QA-01: the notification is the recipient's, but the item it points at is not automatically theirs.
-        // A reminder or a mention can name anyone, so the item is shown only while its own rule allows it.
         $visible = $subject === null || $subject->canBeSeenBy($notification->user);
 
         return view('notifications.show', [
             'notification' => $notification,
             'visible' => $visible,
             'subject' => $visible ? $subject : null,
-            // The timeline is the read-time merge of the item's activity rows and its comments.
+
             'timeline' => $visible && $subject !== null ? $subject->timeline(6) : collect(),
         ]);
     }

@@ -10,12 +10,6 @@ use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
-/**
- * The handoff report (phase 7): how long each ticket sat with each workflow owner and each team inside the period.
- *
- * The intervals come from ticket_activities in one pass (HandoffLedger): every move row names the party that holds the
- * ticket from then on and the team it moved to, so no ticket's history is replayed one query at a time.
- */
 final class HandoffReport
 {
     public function __construct(private readonly HandoffLedger $ledger) {}

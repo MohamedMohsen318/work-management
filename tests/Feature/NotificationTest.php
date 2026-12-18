@@ -118,7 +118,7 @@ class NotificationTest extends TestCase
         $this->put(route('tickets.update', $ticket), ['assignee_ids' => [$quiet->id, $loud->id]]);
 
         $this->assertDatabaseHas('user_notifications', ['user_id' => $quiet->id]);
-        // Notifications use the real (array) mailer: inspect what it actually delivered.
+
         $recipients = collect(app('mail.manager')->mailer()->getSymfonyTransport()->messages())
             ->map(fn ($m) => $m->getOriginalMessage()->getTo()[0]->getAddress())->all();
 

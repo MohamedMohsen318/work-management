@@ -10,7 +10,6 @@ use App\Services\SearchService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Rules of SearchService: grouping, caps, totals and who may find users. */
 class SearchServiceTest extends TestCase
 {
     use RefreshDatabase;

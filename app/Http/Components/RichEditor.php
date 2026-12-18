@@ -8,10 +8,8 @@ use App\Services\Content\RichText;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 
-/** A textarea that TipTap upgrades. The stored value is cleaned here; the toolbar buttons are declared here. */
 final class RichEditor extends Component
 {
-    /** Command, glyph, lang key; "|" is a separator. */
     private const BUTTONS = [
         ['bold', 'B', 'editor.bold'], ['italic', 'I', 'editor.italic'], ['underline', 'U', 'editor.underline'], ['strike', 'S', 'editor.strike'], '|',
         ['h2', 'H2', 'editor.heading2'], ['h3', 'H3', 'editor.heading3'], '|',

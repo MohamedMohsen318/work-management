@@ -13,16 +13,13 @@ use App\Http\Requests\StoreTicketRequest;
 use App\Http\Requests\TicketFilterRequest;
 use App\Http\Requests\UpdateTicketRequest;
 use App\Models\Ticket;
-use App\Policies\TicketPolicy;
 use App\Services\ReminderService;
 use App\Services\StatsService;
-use App\Services\Tech\Tickets\TicketClosureGuard;
 use App\Services\Tech\Tickets\TicketListService;
 use App\Services\Tech\Tickets\TicketLookupService;
-use App\Services\Tech\Tickets\TicketPermissions;
+use App\Services\Tech\Tickets\TicketPagePresenter;
 use App\Services\Tech\Tickets\TicketService;
 use App\Services\Tech\Tickets\TicketStatusCardsService;
-use App\Services\Tech\Tickets\TicketTimeService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,7 +38,6 @@ class TicketController extends Controller
 
         $filters = $request->filters();
 
-        // T-01: the scope is part of the query (filter applies it), and the counters, tabs and company list take the same viewer.
         $items = Ticket::query()
             ->filter($filters, $request->user())
             ->with(['team', 'assignees', 'company'])
@@ -56,7 +52,7 @@ class TicketController extends Controller
             'companies' => $request->user()->role->canWork() ? $this->list->companies($request->user()) : collect(),
             'statusCards' => app(TicketStatusCardsService::class)->forUser($request->user()),
             'filters' => $filters,
-            'teams' => $scoped->filterTeams($request->user()), // only the teams and people inside the viewer's scope
+            'teams' => $scoped->filterTeams($request->user()),
             'users' => $scoped->filterUsers($request->user()),
             'priorities' => Priority::cases(),
             'statuses' => TicketStatus::cases(),
@@ -88,23 +84,16 @@ class TicketController extends Controller
             : __('ui.flash.ticket_created', ['reference' => $ticket->reference]));
     }
 
-    public function show(
-        Request $request,
-        Ticket $ticket,
-        TicketPolicy $policy,
-        TicketLookupService $lookup,
-        TicketTimeService $time,
-        TicketClosureGuard $closure,
-    ): View {
+    public function show(Request $request, Ticket $ticket, TicketPagePresenter $presenter): View
+    {
         $this->authorize('view', $ticket);
 
-        // Both threads, the deleted lines included, with their author and files: the page reads them, it does not query.
         $ticket->load([
             'internalComments' => fn ($query) => $query->withTrashed()->with(['author', 'deletedBy', 'attachments']),
             'customerComments' => fn ($query) => $query->with(['author', 'attachments']),
         ]);
 
-        return view('tickets.show', TicketPermissions::present($ticket, $request->user(), $policy, $lookup, $time, $closure));
+        return view('tickets.show', $presenter->present($ticket, $request->user()));
     }
 
     public function update(UpdateTicketRequest $request, Ticket $ticket): RedirectResponse

@@ -17,7 +17,7 @@ class BacklogFilterRequest extends BaseFilterRequest
             'q' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::enum(TaskStatus::class)],
             'priority' => ['nullable', Rule::enum(Priority::class)],
-            'assignee' => ['nullable', 'string', 'max:20'], // user id or "none"
+            'assignee' => ['nullable', 'string', 'max:20'],
             'due' => ['nullable', Rule::in(['overdue', 'today', 'week'])],
             'page' => ['nullable', 'integer', 'min:1'],
         ];

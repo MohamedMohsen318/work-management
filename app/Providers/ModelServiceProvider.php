@@ -12,12 +12,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
-/** Eloquent strict mode and the morph map. */
 class ModelServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        // Stable, readable values in the polymorphic *_type columns instead of FQCNs.
+
         Relation::enforceMorphMap([
             'ticket' => Ticket::class,
             'task' => Task::class,
@@ -25,7 +24,6 @@ class ModelServiceProvider extends ServiceProvider
             'user' => User::class,
         ]);
 
-        // Developer safety nets (disabled in production): typos in attribute names fail loudly.
         Model::preventSilentlyDiscardingAttributes(! $this->app->isProduction());
         Model::preventAccessingMissingAttributes(! $this->app->isProduction());
     }

@@ -163,7 +163,7 @@ class TaskEscalationTest extends TestCase
 
     public function test_the_job_is_scheduled_hourly(): void
     {
-        // Found by its cron expression; the job class is proven by running the event and seeing what it queues.
+
         $events = collect(app(Schedule::class)->events())
             ->filter(fn ($e): bool => $e->expression === '0 * * * *');
 

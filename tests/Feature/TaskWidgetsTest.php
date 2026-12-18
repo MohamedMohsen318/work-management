@@ -49,8 +49,6 @@ class TaskWidgetsTest extends TestCase
     {
         $this->get(route('tasks.workload'))->assertRedirect(route('login'));
 
-        // The read-only client role is gone: an operations member is staff and opens the workload page, inside the
-        // scope rule (DashboardRoleScopeTest and TaskVisibilityTest assert what they see there).
         $this->signIn('outsider');
         $this->get(route('tasks.workload'))->assertOk();
     }

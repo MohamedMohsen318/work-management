@@ -10,12 +10,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\QaWorld;
 use Tests\TestCase;
 
-/**
- * Who sees which ticket (the role rules in docs/architecture.md, T-01 to T-04), beyond the one-request-per-role matrix:
- * the scope is a query rule (Ticket::visibleTo), the single-ticket check agrees with it, out of scope is 404
- * and visible but not allowed is 403. Counters, tabs, suggestions, files and comments live in other files
- * (see docs/architecture.md) and are not tested here.
- */
 class TicketVisibilityTest extends TestCase
 {
     use RefreshDatabase;
@@ -28,8 +22,6 @@ class TicketVisibilityTest extends TestCase
 
         $this->world = QaWorld::build();
     }
-
-    // ------------------------------------------------------------ the rule itself
 
     public function test_the_scope_and_the_single_ticket_check_always_agree(): void
     {
@@ -62,16 +54,16 @@ class TicketVisibilityTest extends TestCase
 
         $ids = Ticket::query()->visibleTo($w->teammate)->pluck('id')->all();
 
-        $this->assertContains($w->ticket->id, $ids);              // same team
-        $this->assertContains($createdElsewhere->id, $ids);       // creator
-        $this->assertContains($assignedElsewhere->id, $ids);      // assignee
-        $this->assertContains($followedElsewhere->id, $ids);      // follower
-        $this->assertNotContains($foreign->id, $ids);             // nothing else
+        $this->assertContains($w->ticket->id, $ids);
+        $this->assertContains($createdElsewhere->id, $ids);
+        $this->assertContains($assignedElsewhere->id, $ids);
+        $this->assertContains($followedElsewhere->id, $ids);
+        $this->assertNotContains($foreign->id, $ids);
     }
 
     public function test_a_follower_from_another_team_keeps_the_access(): void
     {
-        $w = $this->world; // $w->follower is a member of the other team and follows $w->ticket (decision Q-3)
+        $w = $this->world;
 
         $this->assertContains($w->ticket->id, Ticket::query()->visibleTo($w->follower)->pluck('id')->all());
         $this->actingAs($w->follower)->get(route('tickets.show', $w->ticket))->assertOk();
@@ -79,33 +71,24 @@ class TicketVisibilityTest extends TestCase
 
     public function test_the_owner_sees_every_ticket_and_a_manager_only_their_own_team(): void
     {
-        // Phase 2: the scope rule is one rule for everybody but the owner. A manager works inside their
-        // own team like everybody else; what a manager can DO there is what the policies widen.
+
         $foreign = Ticket::factory()->create(['team_id' => $this->world->otherTeam->id]);
 
         $this->assertContains($foreign->id, Ticket::query()->visibleTo($this->world->admin)->pluck('id')->all());
         $this->assertNotContains($foreign->id, Ticket::query()->visibleTo($this->world->pm)->pluck('id')->all());
     }
 
-    // The read-only client role is gone with phase 2, and so is the rule that a client sees only the tickets they
-    // follow. A member of the operations team sees their own team's tickets like any other staff member, which
-    // test_members_see_their_team_plus_what_they_created_are_assigned_to_or_follow_and_nothing_else and
-    // test_a_follower_from_another_team_keeps_the_access already assert. The customer's read-only view of one ticket
-    // is the public share link (TicketShareTest), not an account.
-
     public function test_a_draft_keeps_its_own_rule_inside_the_scope(): void
     {
         $w = $this->world;
         $draft = Ticket::factory()->status(TicketStatus::Draft)->create(['team_id' => $w->team->id, 'created_by' => $w->creator->id]);
 
-        $this->actingAs($w->teammate)->get(route('tickets.show', $draft))->assertForbidden(); // same team, not the creator
-        $this->actingAs($w->outsider)->get(route('tickets.show', $draft))->assertNotFound();   // another team
+        $this->actingAs($w->teammate)->get(route('tickets.show', $draft))->assertForbidden();
+        $this->actingAs($w->outsider)->get(route('tickets.show', $draft))->assertNotFound();
         $this->actingAs($w->creator)->get(route('tickets.show', $draft))->assertOk();
-        $this->actingAs($w->pm)->get(route('tickets.show', $draft))->assertForbidden(); // a draft is its creator's and the owner's
+        $this->actingAs($w->pm)->get(route('tickets.show', $draft))->assertForbidden();
         $this->actingAs($w->admin)->get(route('tickets.show', $draft))->assertOk();
     }
-
-    // ----------------------------------------------------------------- the list rows
 
     public function test_the_list_shows_only_visible_tickets_and_leaks_nothing_about_the_others(): void
     {
@@ -116,22 +99,15 @@ class TicketVisibilityTest extends TestCase
         $this->actingAs($w->teammate)->get(route('tickets.index'))->assertOk()
             ->assertSeeText('Visible team ticket')->assertDontSeeText('Secret foreign ticket');
 
-        // the operations member sees their own team's tickets and not the technical team's
         $this->actingAs($w->outsider)->get(route('tickets.index'))->assertOk()
             ->assertSeeText('Secret foreign ticket')->assertDontSeeText('Visible team ticket');
 
-        // and a manager is no different: their own team, not the other one
         $this->actingAs($w->pm)->get(route('tickets.index'))->assertOk()
             ->assertSeeText('Visible team ticket')->assertDontSeeText('Secret foreign ticket');
 
-        // the owner is the one person whose list holds both
         $this->actingAs($w->admin)->get(route('tickets.index'))->assertOk()
             ->assertSeeText('Visible team ticket')->assertSeeText('Secret foreign ticket');
     }
-
-    // test_a_client_lists_only_the_tickets_they_follow went with the client role: an operations member's list is
-    // their team's tickets (test_the_list_shows_only_visible_tickets_and_leaks_nothing_about_the_others), and the
-    // customer's own view of the tickets they follow is the public share link, not a list page.
 
     public function test_the_filters_cannot_be_used_to_reach_another_teams_tickets(): void
     {
@@ -142,8 +118,6 @@ class TicketVisibilityTest extends TestCase
             ->get(route('tickets.index', ['team_id' => $w->otherTeam->id, 'q' => 'Secret']))
             ->assertOk()->assertDontSeeText('Secret foreign ticket');
     }
-
-    // ---------------------------------------------------- 404 outside, 403 inside
 
     public function test_every_ticket_url_answers_404_outside_the_scope_without_changing_anything(): void
     {
@@ -183,7 +157,7 @@ class TicketVisibilityTest extends TestCase
 
     public function test_a_visible_ticket_answers_403_for_what_the_person_may_not_do(): void
     {
-        $w = $this->world; // the teammate sees the ticket (same team) but did not create it and is not assigned
+        $w = $this->world;
         $this->actingAs($w->teammate);
 
         $this->get(route('tickets.show', $w->ticket))->assertOk();
@@ -195,12 +169,9 @@ class TicketVisibilityTest extends TestCase
         $this->post(route('tickets.comments.store', $w->ticket), ['body' => 'I can comment'])->assertSessionHasNoErrors()->assertRedirect();
     }
 
-    // ------------------------------------------------- T-03: the project manager shares
-
     public function test_the_operations_manager_can_share_and_stop_sharing_the_client_link(): void
     {
-        // Phase 2 ties the customer link to the team that holds the ticket: the operations manager of that team, an
-        // operations member assigned to it, and the owner (TicketPolicy::manageShare). A technical manager cannot.
+
         $w = $this->world;
         $ticket = Ticket::factory()->create(['team_id' => $w->otherTeam->id, 'created_by' => $w->follower->id]);
 
@@ -231,19 +202,11 @@ class TicketVisibilityTest extends TestCase
         $this->assertNotNull($ticket->fresh()->share_token_hash);
     }
 
-    // ----------------------------------------------- T-04: clients do not follow alone
-
-    // test_a_client_cannot_follow_or_unfollow_a_ticket_by_themselves went with the client role: following is the
-    // same question as seeing the ticket now (TicketPolicy::follow = canSee), and the follow/unfollow pair is covered
-    // by TicketTest::test_follow_and_unfollow.
-
     public function test_the_staff_adds_a_client_as_a_follower_and_only_then_the_client_sees_the_ticket(): void
     {
         $w = $this->world;
         $this->actingAs($w->outsider)->get(route('tickets.show', $w->ticket))->assertNotFound();
 
-        // adding somebody from another team is the owner's move (TicketScope::mayFollow); the operations member of the
-        // other team then reaches a ticket their own team does not hold, which is decision Q-3.
         $this->actingAs($w->admin)->put(route('tickets.update', $w->ticket), ['follower_ids' => [$w->outsider->id]])->assertSessionHasNoErrors();
 
         $this->actingAs($w->outsider)->get(route('tickets.show', $w->ticket))->assertOk();

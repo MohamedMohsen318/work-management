@@ -7,14 +7,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * The categories lookup table becomes a PHP enum stored on the ticket itself (App\Enums\TicketCategory).
- * Every ticket keeps the category it had: the value is copied from categories.name through the old category_id.
- * A category name the enum does not know stops the migration before anything is changed.
- */
 return new class extends Migration
 {
-    /** The old categories.name => the new enum value, in the order the seeder created them. */
     private const MAP = [
         'Incident' => 'incident',
         'Integration' => 'integration',
@@ -32,7 +26,7 @@ return new class extends Migration
 
     public function up(): void
     {
-        // 1. Read-only check first, so an unknown category name aborts before a single table is touched.
+
         $unknown = [];
 
         foreach (DB::table('tickets')->leftJoin('categories', 'categories.id', '=', 'tickets.category_id')
@@ -50,7 +44,6 @@ return new class extends Migration
             );
         }
 
-        // 2. The column, nullable while it is being filled.
         Schema::table('tickets', function (Blueprint $table): void {
             $table->string('category', 40)->nullable()->index();
         });
@@ -67,12 +60,10 @@ return new class extends Migration
             throw new RuntimeException('The backfill left tickets without a category. category_id and the categories table were kept: fix the data and run the migration again.');
         }
 
-        // 3. A ticket always has a category, exactly as it did with category_id.
         Schema::table('tickets', function (Blueprint $table): void {
             $table->string('category', 40)->nullable(false)->change();
         });
 
-        // 4. The link and the table are no longer needed.
         Schema::table('tickets', function (Blueprint $table): void {
             $table->dropForeign(['category_id']);
         });

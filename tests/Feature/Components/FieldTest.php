@@ -6,7 +6,6 @@ namespace Tests\Feature\Components;
 
 use PHPUnit\Framework\Attributes\Group;
 
-/** <x-field>: label, required star, hint and validation message around the input in its slot. */
 class FieldTest extends ComponentTestCase
 {
     protected function setUp(): void

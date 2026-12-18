@@ -24,7 +24,6 @@ class SprintTest extends TestCase
     {
         parent::setUp();
 
-        // the same team the signed-in manager belongs to, or every sprint write is refused by the team rule
         $this->team = $this->defaultTeam();
     }
 
@@ -156,7 +155,7 @@ class SprintTest extends TestCase
     {
         $this->signIn('projectManager');
         [$current, , , $open] = $this->activeSprintWithWork();
-        $foreign = Sprint::factory()->create(); // other team => invalid destination
+        $foreign = Sprint::factory()->create();
 
         $this->post(route('sprints.complete', $current), ['mode' => 'next_sprint', 'destination_sprint_id' => $foreign->id])->assertSessionHas('error');
 
@@ -200,7 +199,6 @@ class SprintTest extends TestCase
     {
         $sprint = Sprint::factory()->active()->create(['team_id' => $this->team->id]);
 
-        // A member of the sprint's team sees it but may not manage it: 403.
         $this->actingAs($this->makeUser(null, $this->team));
         $this->get(route('sprints.index'))->assertOk();
         $this->get(route('sprints.create'))->assertForbidden();
@@ -208,8 +206,6 @@ class SprintTest extends TestCase
         $this->post(route('sprints.complete', $sprint), ['mode' => 'backlog'])->assertForbidden();
         $this->post(route('sprints.cancel', $sprint))->assertForbidden();
 
-        // Phase 2 removed the read-only client role: an operations member is staff, so the sprint list is theirs to
-        // read and nothing in it is theirs to change. Sprint planning is technical work (TaskTeamGuard::canPlanSprints).
         $this->actingAs($this->makeUser('outsider', $this->team));
         $this->get(route('sprints.index'))->assertOk();
         $this->get(route('sprints.create'))->assertForbidden();
@@ -217,7 +213,6 @@ class SprintTest extends TestCase
         $this->post(route('sprints.complete', $sprint), ['mode' => 'backlog'])->assertForbidden();
         $this->post(route('sprints.cancel', $sprint))->assertForbidden();
 
-        // A sprint of another team is not theirs to read: it reads as missing (404).
         $foreign = Sprint::factory()->active()->create(['team_id' => Team::factory()->create()->id]);
         $this->get(route('sprints.show', $foreign))->assertNotFound();
     }

@@ -8,7 +8,6 @@ use App\Services\Tech\Tickets\TicketInsightService;
 use Carbon\Carbon;
 use Tests\TestCase;
 
-/** The deadline rule of the tickets widgets: a moment is compared as a moment, a date-only deadline lasts all day. */
 class TicketInsightClassifyTest extends TestCase
 {
     private function now(): Carbon

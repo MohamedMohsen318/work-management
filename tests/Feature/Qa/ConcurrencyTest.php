@@ -28,17 +28,6 @@ use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
-/**
- * Two people acting at the same moment, on real MySQL row locks (run with: --group concurrency).
- *
- * PHP is single-threaded, so the race is staged: connection "first" opens a transaction and holds the lock,
- * connection "second" tries the same thing and must WAIT (we shorten the wait to one second and expect the
- * lock-wait error 1205), then succeeds once "first" has committed. That proves the code takes the lock.
- *
- * These tests commit for real, so they cannot use RefreshDatabase (it wraps a test in a transaction the second
- * connection could not see). They empty every table before and after instead. On any other database
- * driver (SQLite has no row locks) they are skipped: run them by hand against mohsen_test.
- */
 #[Group('concurrency')]
 class ConcurrencyTest extends TestCase
 {
@@ -98,7 +87,6 @@ class ConcurrencyTest extends TestCase
         Schema::enableForeignKeyConstraints();
     }
 
-    /** Runs the work as if it were a request handled on the other connection. */
     private function onSecondConnection(\Closure $work): mixed
     {
         $previous = DB::getDefaultConnection();
@@ -128,8 +116,6 @@ class ConcurrencyTest extends TestCase
 
         $this->fail('The second request went straight through: it did not wait for the first one.');
     }
-
-    // ---------------------------------------------------------------- the share link
 
     public function test_creating_a_share_link_waits_for_a_request_that_is_editing_the_ticket(): void
     {
@@ -161,15 +147,12 @@ class ConcurrencyTest extends TestCase
         $this->assertNotNull($service->findActive($second->token));
     }
 
-    // ---------------------------------------------------------------- ticket status
-
     public function test_a_status_change_waits_for_a_request_that_is_editing_the_ticket(): void
     {
-        // Intake belongs to operations: an operations team holds the ticket and its manager moves it.
+
         $team = Team::factory()->operations()->create();
         $actor = $this->makeUser('operationsManager', $team);
-        // Open no longer jumps to In Progress; a hold is the operations manager's legal move that keeps
-        // the ticket in the same team, and any legal target proves the same thing about the row lock.
+
         $ticket = Ticket::factory()->create(['status' => TicketStatus::Open, 'team_id' => $team->id]);
         $this->secondWaitsOneSecondAtMost();
 
@@ -190,7 +173,7 @@ class ConcurrencyTest extends TestCase
         $team = Team::factory()->operations()->create();
         $actor = $this->makeUser('operationsManager', $team);
         $ticket = Ticket::factory()->create(['status' => TicketStatus::Open, 'team_id' => $team->id]);
-        $staleCopy = Ticket::query()->findOrFail($ticket->id); // what the second request loaded before the first finished
+        $staleCopy = Ticket::query()->findOrFail($ticket->id);
         $historyBefore = $ticket->activities()->whereNotNull('to_status')->count();
 
         app(TicketService::class)->changeStatus($ticket, TicketStatus::OnHold, $actor);
@@ -200,8 +183,6 @@ class ConcurrencyTest extends TestCase
         $this->assertSame($historyBefore + 1, $ticket->activities()->whereNotNull('to_status')->count());
     }
 
-    // ---------------------------------------------------------------- sprints
-
     public function test_the_database_refuses_a_second_active_sprint_even_when_both_requests_passed_the_check(): void
     {
         $team = Team::factory()->create();
@@ -210,7 +191,6 @@ class ConcurrencyTest extends TestCase
         $activate = fn (int $id): array => ['status' => SprintStatus::Active->value, 'active_team_id' => $team->id];
         $this->secondWaitsOneSecondAtMost();
 
-        // Request A has written "active" but not committed; request B passed its own check a moment ago.
         DB::connection($this->first)->beginTransaction();
         DB::connection($this->first)->table('sprints')->where('id', $sprintA->id)->update($activate($sprintA->id));
 
@@ -262,9 +242,6 @@ class ConcurrencyTest extends TestCase
         }
     }
 
-    // ---------------------------------------------------------------- tasks entering a sprint that is closing
-
-    /** Unfinished work (drafts excluded: they stay where they are) that sits inside a completed or cancelled sprint. */
     private function strandedInClosedSprints(): int
     {
         $closed = Sprint::query()->whereIn('status', [SprintStatus::Completed->value, SprintStatus::Cancelled->value])->select('id');
@@ -278,14 +255,12 @@ class ConcurrencyTest extends TestCase
         $team = Team::factory()->create();
         $sprint = Sprint::factory()->active()->create(['team_id' => $team->id]);
         Task::factory()->status(TaskStatus::InProgress)->create(['team_id' => $team->id, 'sprint_id' => $sprint->id]);
-        $incoming = Task::factory()->create(['team_id' => $team->id]); // in the backlog
+        $incoming = Task::factory()->create(['team_id' => $team->id]);
         $this->secondWaitsOneSecondAtMost();
 
-        // Request A: complete() has done all its work but has not committed, so it still holds the sprint row.
         DB::connection($this->first)->beginTransaction();
         app(SprintService::class)->complete($sprint, CompleteSprintMode::Backlog, null, $manager);
 
-        // Request B arrives at the same moment and has to wait for that row, not slip a task into the closing sprint.
         $this->expectLockWait(fn () => $this->onSecondConnection(fn () => app(BacklogService::class)->moveToSprint([$incoming->id], $sprint->id, $manager)));
 
         DB::connection($this->first)->commit();
@@ -294,7 +269,7 @@ class ConcurrencyTest extends TestCase
             $this->onSecondConnection(fn () => app(BacklogService::class)->moveToSprint([$incoming->id], $sprint->id, $manager));
             $this->fail('Once the sprint is completed the move must be refused.');
         } catch (SprintStateException) {
-            // expected
+
         }
 
         $this->assertSame(SprintStatus::Completed, Sprint::query()->find($sprint->id)->status);
@@ -307,14 +282,12 @@ class ConcurrencyTest extends TestCase
         $manager = User::factory()->create(['role' => UserRole::TechnicalTeamManager]);
         $team = Team::factory()->create();
         $sprint = Sprint::factory()->active()->create(['team_id' => $team->id]);
-        $incoming = Task::factory()->create(['team_id' => $team->id]); // in the backlog
+        $incoming = Task::factory()->create(['team_id' => $team->id]);
         $this->secondWaitsOneSecondAtMost();
 
-        // Request A: the move is done but not committed, so it holds the sprint row (taken before the task row).
         DB::connection($this->first)->beginTransaction();
         app(BacklogService::class)->moveToSprint([$incoming->id], $sprint->id, $manager);
 
-        // Request B: completing must wait, otherwise it would close the sprint without seeing the task A is adding.
         $this->expectLockWait(fn () => $this->onSecondConnection(fn () => app(SprintService::class)->complete($sprint, CompleteSprintMode::Backlog, null, $manager)));
         $this->assertSame(SprintStatus::Active, Sprint::query()->find($sprint->id)->status);
 
@@ -346,7 +319,7 @@ class ConcurrencyTest extends TestCase
             $this->onSecondConnection(fn () => app(TaskService::class)->update($incoming, ['sprint_id' => $sprint->id], $manager));
             $this->fail('Once the sprint is cancelled the update must be refused.');
         } catch (SprintStateException) {
-            // expected
+
         }
 
         $this->assertSame(SprintStatus::Cancelled, Sprint::query()->find($sprint->id)->status);
@@ -362,8 +335,6 @@ class ConcurrencyTest extends TestCase
         $next = Sprint::factory()->create(['team_id' => $team->id]);
         $open = Task::factory()->status(TaskStatus::InProgress)->create(['team_id' => $team->id, 'sprint_id' => $current->id]);
 
-        // A backlog move or a task update locks its sprint and then its task. complete() may only line up behind them
-        // if it also reaches the destination sprint before it touches a task row, otherwise the two deadlock.
         $locks = [];
         DB::connection($this->second)->listen(function ($query) use (&$locks): void {
             if (str_contains($query->sql, ' for update')) {

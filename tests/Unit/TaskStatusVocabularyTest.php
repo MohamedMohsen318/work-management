@@ -8,7 +8,6 @@ use App\Enums\TaskStatus;
 use App\Models\Task;
 use Tests\TestCase;
 
-/** One vocabulary: every status is a draft, finished, or counts as open, and every place reads the same lists. */
 class TaskStatusVocabularyTest extends TestCase
 {
     public function test_finished_is_completed_and_cancelled(): void

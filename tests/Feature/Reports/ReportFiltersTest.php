@@ -9,7 +9,6 @@ use App\Services\Reports\ReportFilters;
 use Carbon\CarbonImmutable;
 use PHPUnit\Framework\TestCase;
 
-/** One test per derived filter set, with a fixed clock. */
 class ReportFiltersTest extends TestCase
 {
     private function filters(array $input = []): ReportFilters

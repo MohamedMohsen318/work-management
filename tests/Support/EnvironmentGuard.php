@@ -7,21 +7,6 @@ namespace Tests\Support;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 
-/**
- * Stops the test run before anything can migrate, wipe, queue, cache or mail on something that is not the test setup.
- * Every rule is mandatory:
- *
- *  - APP_ENV is "testing";
- *  - EVERY configured database connection (not only the default) points at "mohsen_test" and sets no URL (a URL
- *    would override the database name, so the configured name would prove nothing);
- *  - the default queue connection is sync or null (a database or redis queue would write jobs somewhere real);
- *  - the default cache store is array or null (a database or redis cache would write somewhere real);
- *  - the session driver is array or null;
- *  - the default mailer is array or log (smtp, ses... would send real mail).
- *
- * The message names the rule that failed (and, for a connection, its configuration name), never a host, a user, a
- * password or a database name.
- */
 final class EnvironmentGuard
 {
     public const REQUIRED_ENV = 'testing';

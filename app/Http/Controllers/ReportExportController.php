@@ -38,7 +38,7 @@ class ReportExportController extends Controller
         Gate::authorize('viewAchievement', $user);
 
         $format = ExportFormat::from($format);
-        // Anything other than 30 means 7.
+
         $days = $request->query('days') === '30' ? 30 : 7;
         $report = $builder->build($user, $days);
 

@@ -20,10 +20,6 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
-/**
- * The ticket facade controllers talk to. It owns create / edit / delete; status work lives in
- * TicketWorkflowService and people in TicketPeopleService. Every mutating method runs in one transaction.
- */
 class TicketService
 {
     public function __construct(
@@ -61,14 +57,13 @@ class TicketService
                     'reporter_name' => $data['reporter_name'] ?? null,
                     'due_date' => $data['due_date'] ?? null,
                 ]))->openedBy($actor, draft: ! empty($data['draft']));
-                $ticket->save(); // the observer assigns the reference, then writes the "created" row
+                $ticket->save();
 
                 $this->workflow->recordHistory($ticket, null, $ticket->status, $actor);
                 $this->people->syncAssignees($ticket, Arr::wrap($data['assignee_ids'] ?? []), $actor);
                 $this->people->syncFollowers($ticket, array_merge(Arr::wrap($data['follower_ids'] ?? []), [$actor->getKey()]), $actor, log: false);
                 $this->links->addMany($ticket, Arr::wrap($data['links'] ?? []), $actor);
 
-                // One file at a time, so a failure on a later file still knows which earlier ones to remove.
                 $this->attachmentGuard->assertWithin($ticket, $files);
 
                 foreach ($files as $file) {
@@ -78,7 +73,7 @@ class TicketService
                 return $ticket;
             });
         } catch (\Throwable $e) {
-            $this->attachments->purgePaths($storedPaths); // a rollback does not remove files already written
+            $this->attachments->purgePaths($storedPaths);
             Log::channel('domain')->error('Ticket creation failed', ['actor_id' => $actor->getKey(), 'error' => $e->getMessage()]);
 
             throw $e;
@@ -107,7 +102,6 @@ class TicketService
 
             $locked->fill(Arr::only($data, ['title', 'description', 'team_id', 'category', 'priority', 'due_date', 'needs_tech', 'context', 'company_id', 'reporter_name']))->save();
 
-            // Moving a ticket between companies is its own audit event, so the ticket page can say what changed (2.5).
             if (array_key_exists('company_id', $data) && (int) $oldCompanyId !== (int) $locked->company_id) {
                 $to = $this->companyName($locked->company_id);
 
@@ -118,13 +112,10 @@ class TicketService
                 ]);
             }
 
-            // A company change re-runs the cluster pairing rules: a company cluster that no longer matches the
-            // ticket's company lets the ticket go, and a system cluster keeps it.
             if (array_key_exists('company_id', $data) && (int) $oldCompanyId !== (int) $locked->company_id) {
                 $this->clusters->revalidateCompany($locked, $oldCompanyId, $locked->company_id, $actor);
             }
 
-            // the two columns that used to ride on the generic diff are their own events.
             if ((int) $oldTeamId !== (int) $locked->team_id) {
                 $this->activityRecorder->record($locked, TicketActivityAction::TeamChanged, $actor, [
                     'from' => (string) $oldTeamId,
@@ -157,7 +148,6 @@ class TicketService
         });
     }
 
-    /** The name a company id had, or null for the general ticket. */
     private function companyName(mixed $id): ?string
     {
         if ($id === null) {
@@ -189,10 +179,6 @@ class TicketService
         $this->people->unfollow($ticket, $user);
     }
 
-    /**
-     * Deleting a ticket kills its client link in the same transaction: a restored ticket comes back
-     * without one, because the hash is cleared before the row is soft-deleted.
-     */
     public function delete(Ticket $ticket): void
     {
         DB::transaction(function () use ($ticket): void {

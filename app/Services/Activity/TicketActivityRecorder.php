@@ -14,13 +14,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use InvalidArgumentException;
 
-/**
- * Phase 4: a ticket's audit row lands in ticket_activities.
- *
- * The payload is stored whole in meta, exactly as the old table held it, and the four facts a report or a counter
- * reads without opening the payload (both statuses, both workflow owners, both teams) are also columns. Nothing is
- * dropped between the two, so the backfill in M-6 can compare the old row and the new one key for key.
- */
 final class TicketActivityRecorder
 {
     /** @param array<string, mixed> $meta */
@@ -53,7 +46,6 @@ final class TicketActivityRecorder
         ]);
     }
 
-    /** A status value the enum still knows, or null: an unknown value must never make a row unreadable. */
     private function status(mixed $value): ?string
     {
         return is_string($value) && TicketStatus::tryFrom($value) !== null ? $value : null;

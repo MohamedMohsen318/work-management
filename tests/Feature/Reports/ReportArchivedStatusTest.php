@@ -9,7 +9,6 @@ use App\Models\Ticket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** An archived ticket must not break the ticket report, and it keeps its own slice in the status distribution. */
 class ReportArchivedStatusTest extends TestCase
 {
     use RefreshDatabase;

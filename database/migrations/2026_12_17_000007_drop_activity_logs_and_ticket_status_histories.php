@@ -7,18 +7,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * M-7: the two old tables are dropped, and only after M-6 can prove it copied them.
- *
- * The gate is a row count, not a promise: every representable activity_logs row must have a row in one of the four
- * tables (either its own, or the history row it was merged into), and every ticket_status_histories row must have
- * one too. A count that comes up short means M-6 did not finish, and the migration refuses rather than lose history.
- *
- * down() rebuilds both tables in their original shape and fills them back from the four new tables, so the phase
- * reverses without losing what the new tables hold. The one thing a rollback cannot reproduce is the merge: a history
- * row and its matching status_changed activity row are two rows again only if both existed, and the payload of the
- * activity row survives inside the history row's meta.
- */
 return new class extends Migration
 {
     public function up(): void
@@ -56,9 +44,6 @@ return new class extends Migration
         $this->rebuildStatusHistories();
     }
 
-    /**
-     * Every old row has a home in the new tables, or this migration refuses to drop anything.
-     */
     private function assertBackfilled(): void
     {
         $activities = DB::table('activity_logs')->whereIn('subject_type', ['ticket', 'task', 'sprint', 'user', 'App\Models\Ticket', 'App\Models\Task', 'App\Models\Sprint', 'App\Models\User'])
@@ -91,7 +76,6 @@ return new class extends Migration
                 });
         }
 
-        // A merged row carries one history row and one activity row at once, so it counts on both sides.
         $activitiesRepresented = $represented + $merged;
 
         if ($activitiesRepresented < $activities) {
@@ -171,7 +155,6 @@ return new class extends Migration
             });
     }
 
-    /** The name the old table used for a new action (the one rename). */
     private function oldEventName(string $type, string $action): string
     {
         return $type === 'task' && $action === 'completed' ? 'task_completed' : $action;

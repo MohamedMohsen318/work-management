@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-/** Strings of the stalled-tasks screen (item 6). */
 return [
     'nav' => [
         'stalled' => 'المهام المتوقفة',

@@ -8,22 +8,12 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * M-4: the client link stops being a plaintext key.
- *
- * IRREVERSIBLE. down() returns the schema to its previous shape and cannot return the data: SHA-256 is one way, so no
- * token this migration retires can be restored, and 8.6 forbids restoring one from a backup as well.
- *
- * The hash and hint columns are part of the initial tickets schema. What up() does, in this order:
- *   1. revokes every token that exists: one share_revoked activity row with no causer (a system actor) and the
- *      reason "deploy", then the expiry and the language are cleared, so no stale end date survives the revoke;
- *   2. drops share_token, so after this migration there is no column a restored plaintext could be written into.
- *
- * The register entry is 8.1 (M-4, irreversible) and the procedure that goes with it is 8.6. `share:inventory` runs
- * before this migration and produces the reissue worklist; `share:reissue` mints new links afterwards.
- */
 return new class extends Migration
 {
+    public const IRREVERSIBLE = true;
+
+    public const IRREVERSIBLE_REASON = 'cannot return the data';
+
     public function up(): void
     {
         $this->revokeEveryExistingToken();
@@ -34,10 +24,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * The schema comes back and the links do not: share_token is recreated empty for every ticket, and every link that
-     * worked before the rollback stays dead until it is reissued (8.6).
-     */
     public function down(): void
     {
         Schema::table('tickets', function (Blueprint $table): void {
@@ -45,7 +31,6 @@ return new class extends Migration
         });
     }
 
-    /** Every ticket holding a plaintext token is revoked here, and the record says so without naming the token. */
     private function revokeEveryExistingToken(): void
     {
         $now = now();

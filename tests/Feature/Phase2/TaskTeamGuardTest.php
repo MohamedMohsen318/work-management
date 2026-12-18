@@ -6,7 +6,6 @@ namespace Tests\Feature\Phase2;
 
 use App\Enums\TaskStatus;
 use App\Enums\TicketStatus;
-use App\Models\Task;
 use App\Services\Operations\Work\TaskService;
 use App\Services\Operations\Work\TaskTeamGuard;
 use App\Services\Rules\HandoffWithOpenTasksException;
@@ -18,10 +17,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\Phase2World;
 use Tests\TestCase;
 
-/**
- * The whole rule: a task is created with the ticket's team, its team never changes afterwards, a handoff
- * never cascades, and the team that left keeps a read-only window that closes with its last open task.
- */
 class TaskTeamGuardTest extends TestCase
 {
     use Phase2World, RefreshDatabase;
@@ -49,7 +44,6 @@ class TaskTeamGuardTest extends TestCase
         $technical = $this->technicalTeam();
         $ticket = $this->ticketIn($operations);
 
-        // The owner is the one actor who may use any team, so this isolates the 4.7 rule from the membership rule.
         $this->expectException(TaskTeamMismatchException::class);
 
         app(TaskService::class)->create([
@@ -147,7 +141,6 @@ class TaskTeamGuardTest extends TestCase
         $this->assertSame(TaskStatus::Blocked, $blocked->fresh()->status);
     }
 
-    /** The window of 4.7: the team that left reads the ticket while it holds an open task, and nothing else. */
     public function test_the_stranded_window_is_open_while_the_task_is_open_and_closes_with_it(): void
     {
         $operations = $this->operationsTeam();

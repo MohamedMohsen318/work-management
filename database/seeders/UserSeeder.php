@@ -11,12 +11,6 @@ use App\Services\Teams\TeamKindMap;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
-/**
- * Demo data accounts. No password is written in code:
- * - the accounts published in config/demo.php get DEMO_ACCOUNTS_PASSWORD while the demo accounts are on;
- * - every other account, the administrator included, gets SEED_PASSWORD (never the published one);
- * - without either, a random password (use "forgot password" to set one).
- */
 class UserSeeder extends Seeder
 {
     /**
@@ -63,10 +57,6 @@ class UserSeeder extends Seeder
         }
     }
 
-    /**
-     * One rule, checked before anything is written: a role belongs to a team kind, the owner belongs to no team, and a
-     * team has to be a team the seeder knows. A demo dataset that breaks it would fail the first permission test.
-     */
     private function assertRoleAgreesWithTheTeam(UserRole $role, ?string $team): void
     {
         if ($role === UserRole::Owner) {

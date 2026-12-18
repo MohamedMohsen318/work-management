@@ -8,10 +8,6 @@ use App\Models\TaskComment;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
-/**
- * Who may do what with a task comment. There is no visibility ability here: a task comment has no customer thread.
- * Editing is the author's; deleting is the author's, the owner's, or a manager of the task's team.
- */
 class TaskCommentPolicy
 {
     public function create(User $user, TaskComment $comment): Response|bool

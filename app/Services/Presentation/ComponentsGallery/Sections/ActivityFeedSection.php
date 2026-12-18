@@ -32,9 +32,9 @@ final class ActivityFeedSection extends AbstractSection
     public function data(GalleryContext $context): array
     {
         return [
-            $this->demo('activity-feed.mixed', '<x-activity-feed :activities="$logs" />', ['logs' => Samples::logs()]),
-            $this->demo('activity-feed.single', '<x-activity-feed :activities="$logs" />', ['logs' => Samples::oneLog()]),
-            $this->demo('activity-feed.texts', '<x-activity-feed :activities="$logs" />', ['logs' => Samples::textLogs()]),
+            $this->demo('activity-feed.mixed', '<x-activity-feed :activities="$logs" />', ['logs' => Samples::logs($context->timeline)]),
+            $this->demo('activity-feed.single', '<x-activity-feed :activities="$logs" />', ['logs' => Samples::oneLog($context->timeline)]),
+            $this->demo('activity-feed.texts', '<x-activity-feed :activities="$logs" />', ['logs' => Samples::textLogs($context->timeline)]),
         ];
     }
 }

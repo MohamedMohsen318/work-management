@@ -27,7 +27,6 @@ class DemoStatesTest extends TestCase
         ])]);
     }
 
-    /** The published accounts are the way into the demo; the administrator is never one of them. */
     public function test_accounts_use_the_password_from_the_environment(): void
     {
         $password = Str::random(20);

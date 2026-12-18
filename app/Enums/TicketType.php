@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-/** The two kinds of ticket the list is split into. A ticket is "technical" when it needs the tech team (needs_tech). */
 enum TicketType: string
 {
     case Technical = 'technical';

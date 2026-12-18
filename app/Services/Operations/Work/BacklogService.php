@@ -35,7 +35,7 @@ class BacklogService
             $tasks = Task::query()->backlog()->whereIn('id', $taskIds)->lockForUpdate()->get();
 
             if ($tasks->count() !== count(array_unique($taskIds))) {
-                throw SprintStateException::invalidDestination(); // some tasks are no longer in the backlog
+                throw SprintStateException::invalidDestination();
             }
 
             foreach ($tasks as $task) {

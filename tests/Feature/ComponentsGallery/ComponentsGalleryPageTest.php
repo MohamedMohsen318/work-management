@@ -9,7 +9,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
-/** The admin-only gallery page: access, both languages, all sections, nothing unescaped. */
 class ComponentsGalleryPageTest extends TestCase
 {
     use RefreshDatabase;
@@ -18,7 +17,6 @@ class ComponentsGalleryPageTest extends TestCase
     {
         parent::setUp();
 
-        // Until bootstrap/app.php loads routes/components.php, load it here with the same "web" group.
         if (! Route::has('components.index')) {
             Route::middleware('web')->group(base_path('routes/components.php'));
             app('router')->getRoutes()->refreshNameLookups();

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-/** Every audited thing that can happen to a ticket. Stored in ticket_activities.action. */
 enum TicketActivityAction: string
 {
     use HasOptions;
@@ -23,7 +22,7 @@ enum TicketActivityAction: string
     case AssigneesChanged = 'assignees_changed';
     case FollowerAdded = 'follower_added';
     case FollowerRemoved = 'follower_removed';
-    /** Historical rows only: a comment writes no activity row any more. */
+
     case CommentAdded = 'comment_added';
     case CommentVisibilityChanged = 'comment_visibility_changed';
     case AttachmentAdded = 'attachment_added';
@@ -48,7 +47,6 @@ enum TicketActivityAction: string
         return 'activity_action';
     }
 
-    /** The status pair an action records, when it records one. */
     public function carriesStatus(): bool
     {
         return in_array($this, [self::StatusChanged, self::Resolved, self::Reopened], true);

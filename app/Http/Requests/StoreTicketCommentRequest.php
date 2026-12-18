@@ -23,7 +23,7 @@ class StoreTicketCommentRequest extends FormRequest
     {
         return [
             'body' => ['required', 'string', 'max:5000'],
-            // A comment is an internal note unless the person says otherwise; the customer thread is the exception.
+
             'visibility' => ['nullable', Rule::enum(CommentVisibility::class)],
             'files' => ['nullable', 'array', 'max:10'],
             'files.*' => ['file', 'max:51200', 'mimes:'.StoreTicketRequest::ALLOWED_FILES],

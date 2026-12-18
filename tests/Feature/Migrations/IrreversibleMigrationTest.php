@@ -8,13 +8,6 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\ScratchDatabase;
 use Tests\TestCase;
 
-/**
- * The acceptance test 8.5 asks of M-4, in two parts.
- *
- * Part 1: up() revokes every existing link, records it with a system actor, and leaves no column a plaintext could be
- * written into. Part 2: down() returns the schema and leaves share_token empty for every row, so no link works
- * afterwards. The register entry in 8.1 is repeated in the migration itself.
- */
 final class IrreversibleMigrationTest extends TestCase
 {
     private const M4 = 'database/migrations/2026_12_17_000004_secure_ticket_share_tokens.php';
@@ -41,7 +34,6 @@ final class IrreversibleMigrationTest extends TestCase
         parent::tearDown();
     }
 
-    /** Back to the pre-M-4 schema, with one ticket holding a plaintext token, as a real database would look. */
     private function rewindAndSeedALink(): int
     {
         $down = ScratchDatabase::artisan('migrate:rollback', ['--database' => $this->connection, '--force' => true, '--step' => 7]);
@@ -84,8 +76,6 @@ final class IrreversibleMigrationTest extends TestCase
         $this->assertNull($row->share_locale);
         $this->assertNull($row->share_token_hash, 'nothing is carried over by hashing');
 
-        // M-4 writes its row into activity_logs, and M-6 carries it into ticket_activities before M-7 drops the old
-        // table, so the row a reader can still see is the one in ticket_activities.
         $activity = $db->table('ticket_activities')->where('ticket_id', $ticket)->where('action', 'share_revoked')->get();
         $this->assertCount(1, $activity);
         $this->assertNull($activity->first()->actor_id, 'a system actor');
@@ -116,9 +106,9 @@ final class IrreversibleMigrationTest extends TestCase
 
     public function test_the_migration_declares_itself_irreversible(): void
     {
-        $source = (string) file_get_contents(base_path(self::M4));
+        $migration = require base_path(self::M4);
 
-        $this->assertStringContainsString('IRREVERSIBLE', $source, 'the class comment repeats the register entry (8.5, item 1)');
-        $this->assertStringContainsString('cannot return the data', $source, 'down() says what it cannot do (8.5, item 4)');
+        $this->assertTrue($migration::IRREVERSIBLE);
+        $this->assertSame('cannot return the data', $migration::IRREVERSIBLE_REASON);
     }
 }

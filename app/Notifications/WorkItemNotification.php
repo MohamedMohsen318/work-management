@@ -11,12 +11,6 @@ use App\Notifications\Channels\InAppChannel;
 use BackedEnum;
 use Illuminate\Notifications\Notification;
 
-/**
- * One notification class for every work-item event (assigned, mentioned, status/priority changed, reminders...).
- *
- * It carries translation *keys* and parameters – never translated text – so the in-app row and the e-mail are
- * rendered in the recipient's own language (User implements HasLocalePreference).
- */
 class WorkItemNotification extends Notification
 {
     /**

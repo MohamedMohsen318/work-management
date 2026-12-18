@@ -29,7 +29,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
-/** Policies and gates. */
 class AuthorizationServiceProvider extends ServiceProvider
 {
     /** @var array<class-string<Model>, class-string> */
@@ -52,9 +51,6 @@ class AuthorizationServiceProvider extends ServiceProvider
             Gate::policy($model, $policy);
         }
 
-        // No Gate::before() super-admin bypass on purpose: policies grant the owner everything it should have
-        // (through its role) while private data (notifications) and "never edit yourself" rules still hold.
-        // the three existing gates are re-pointed, not removed.
         Gate::define('manage-backlog', fn (User $user): bool => in_array($user->role, [
             UserRole::Owner, UserRole::TechnicalTeamManager,
         ], true));

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Presentation\ComponentsGallery;
 
+use App\Services\Activity\Timeline;
 use Illuminate\Http\Request;
 
-/** Everything the demos need from the request, read once: the filter choices and the re-opened dialog. */
 final readonly class GalleryContext
 {
     public function __construct(
@@ -15,9 +15,10 @@ final readonly class GalleryContext
         public ?string $status,
         public bool $reopen,
         public string $reopenUrl,
+        public Timeline $timeline,
     ) {}
 
-    public static function fromRequest(Request $request): self
+    public static function fromRequest(Request $request, Timeline $timeline): self
     {
         return new self(
             action: url()->current().'#c-filter-select',
@@ -25,6 +26,7 @@ final readonly class GalleryContext
             status: self::queryString($request, 'demo_status'),
             reopen: $request->query('modal') === 'reopen',
             reopenUrl: url()->current().'?modal=reopen#c-modal',
+            timeline: $timeline,
         );
     }
 

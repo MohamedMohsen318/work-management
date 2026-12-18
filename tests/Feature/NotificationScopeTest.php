@@ -13,11 +13,6 @@ use App\Models\UserNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * QA-01: a notification belongs to its recipient, but the item it points at is not automatically theirs.
- * A reminder or a mention can name anyone, so both the details page and the list must show nothing about
- * an item the viewer cannot see, and neither a reminder nor a mention may deliver one to such a person.
- */
 class NotificationScopeTest extends TestCase
 {
     use RefreshDatabase;

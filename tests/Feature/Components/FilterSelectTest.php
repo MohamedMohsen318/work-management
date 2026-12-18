@@ -6,7 +6,6 @@ namespace Tests\Feature\Components;
 
 use PHPUnit\Framework\Attributes\Group;
 
-/** <x-filter-select>: a select that submits its form as soon as it changes. */
 class FilterSelectTest extends ComponentTestCase
 {
     private const OPTIONS = ['high' => 'High', 'low' => 'Low'];

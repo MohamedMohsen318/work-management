@@ -14,10 +14,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\Phase2World;
 use Tests\TestCase;
 
-/**
- * a role must agree with the kind of its team, the owner belongs to no team, and the last owner cannot be
- * demoted. The agreement is enforced in UserService because a CHECK constraint cannot read another table.
- */
 class RoleTeamAgreementTest extends TestCase
 {
     use Phase2World, RefreshDatabase;

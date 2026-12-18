@@ -12,11 +12,6 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/**
- * The company name is compared case-insensitively and accent-insensitively
- * (utf8mb4_unicode_ci), and the share token hash is compared exactly (ascii_bin). Both collations are checked
- * against the current schema; the hash columns are part of the initial tickets schema.
- */
 class CollationContractTest extends TestCase
 {
     use RefreshDatabase;

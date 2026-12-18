@@ -18,7 +18,7 @@ class ActivityLogFilterRequest extends BaseFilterRequest
     public function rules(): array
     {
         return [
-            // Every action name the four tables can hold; the value is the same in all of them.
+
             'event' => ['nullable', Rule::in($this->actions())],
             'causer_id' => ['nullable', 'integer', 'exists:users,id'],
             'subject_type' => ['nullable', Rule::in(self::SUBJECT_TYPES)],

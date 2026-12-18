@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace App\Models\Traits;
 
 use App\Enums\UserRole;
-use App\Models\Task;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
-/** Who may see a task, and how that rule is applied to a URL and to every list, counter and lookup. */
 trait TaskVisibility
 {
     public function getRouteKeyName(): string
@@ -17,13 +15,6 @@ trait TaskVisibility
         return 'reference';
     }
 
-    /**
-     * A task outside the signed-in person's scope does not exist for them: route binding answers 404 (not 403),
-     * before any policy or form request runs.
-     *
-     * Laravel's binding hook has no user parameter, so the person comes from the request being routed (the same
-     * resolver as $request->user()), not from the Auth facade; all the scoping lives in resolveBindingFor().
-     */
     public function resolveRouteBinding($value, $field = null): ?Model
     {
         return $this->resolveBindingFor(request()->user(), $value, $field);
@@ -44,10 +35,6 @@ trait TaskVisibility
         return $query->first();
     }
 
-    /**
-     * Created by $user or assigned to $user. Costs no query when the creator matches or when `assignees` is already
-     * loaded (eager-load it before checking many tasks); otherwise one EXISTS query per call.
-     */
     public function isOwnedBy(User $user): bool
     {
         if ((int) $this->created_by === (int) $user->getKey()) {
@@ -57,7 +44,6 @@ trait TaskVisibility
         return $this->relationLoaded('assignees') ? $this->assignees->contains($user) : $this->assignees()->whereKey($user->getKey())->exists();
     }
 
-    /** Same rule as scopeVisibleTo for one loaded task (TaskPolicy::view). */
     public function canBeSeenBy(User $user): bool
     {
         if ($user->role === UserRole::Owner) {

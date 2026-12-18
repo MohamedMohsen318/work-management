@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Components;
 
-/** <x-rich-text>: the one place a stored description is printed as HTML, after the allow-list ran. */
 class RichTextTest extends ComponentTestCase
 {
     public function test_allowed_formatting_survives(): void

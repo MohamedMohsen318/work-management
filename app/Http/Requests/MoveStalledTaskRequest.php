@@ -7,7 +7,6 @@ namespace App\Http\Requests;
 use App\Models\Sprint;
 use Illuminate\Foundation\Http\FormRequest;
 
-/** Destination of a stalled task: a sprint id, or an empty value for "back to the backlog". */
 class MoveStalledTaskRequest extends FormRequest
 {
     public function authorize(): bool
@@ -15,7 +14,6 @@ class MoveStalledTaskRequest extends FormRequest
         return $this->user()?->can('moveStalled', $this->route('task')) ?? false;
     }
 
-    /** The sprint the task goes to, or null for "back to the backlog". The id was validated with exists:sprints,id. */
     public function destination(): ?Sprint
     {
         $id = $this->validated('sprint_id');
@@ -25,7 +23,7 @@ class MoveStalledTaskRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        // Only normalise a field that was sent: a missing field must fail "present" instead of silently meaning "backlog".
+
         if ($this->has('sprint_id')) {
             $this->merge(['sprint_id' => $this->input('sprint_id') ?: null]);
         }

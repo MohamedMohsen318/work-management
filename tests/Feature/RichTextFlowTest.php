@@ -12,7 +12,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
-/** Descriptions are sanitised on every write path and printed only through <x-rich-text>. */
 class RichTextFlowTest extends TestCase
 {
     use RefreshDatabase;
@@ -31,12 +30,11 @@ class RichTextFlowTest extends TestCase
             'category' => TicketCategory::Bug->value,
             'priority' => 'high',
             'due_date' => now()->addDays(2)->toDateString(),
-            // the assignee has to be of the ticket's team AND of its kind, so an operations team gets an operations member
+
             'assignee_ids' => [$this->makeUser('operationsMember', team: auth()->user()->team)->id],
         ];
     }
 
-    /** The team that may create a ticket: intake is an operations function in the five-role model. */
     private function operationsTeam(): Team
     {
         return Team::factory()->operations()->create();
@@ -48,8 +46,6 @@ class RichTextFlowTest extends TestCase
             $this->assertStringNotContainsString($bad, (string) $html);
         }
     }
-
-    // ------------------------------------------------------------------ tickets
 
     public function test_creating_a_ticket_sanitises_the_description_and_the_page_shows_the_clean_version(): void
     {
@@ -138,8 +134,6 @@ class RichTextFlowTest extends TestCase
         $this->assertSame("Plain\nlegacy", $ticket->refresh()->description);
     }
 
-    // -------------------------------------------------------------------- tasks
-
     public function test_creating_a_task_sanitises_the_description(): void
     {
         $team = Team::factory()->create();
@@ -175,8 +169,6 @@ class RichTextFlowTest extends TestCase
         $this->put(route('tasks.update', $task), ['description' => '<p></p>'])->assertSessionHasNoErrors();
         $this->assertNull($task->refresh()->description);
     }
-
-    // ------------------------------------------------------------------ display
 
     public function test_pages_sanitise_again_when_rendering_so_bad_rows_cannot_reach_the_browser(): void
     {
@@ -231,8 +223,6 @@ class RichTextFlowTest extends TestCase
         $this->assertStringContainsString('RichText::render(', (string) file_get_contents(app_path('Http/Components/RichEditor.php')));
     }
 
-    // ------------------------------------------------------------------- editor
-
     public function test_the_forms_mount_the_editor_on_the_description_field(): void
     {
         $this->signIn('admin');
@@ -243,7 +233,6 @@ class RichTextFlowTest extends TestCase
                 ->assertSee('data-rich-editor', false)->assertSee('name="description"', false)->assertSee('data-cmd="bold"', false);
         }
 
-        // The edit modal is prefilled with the stored HTML (escaped inside the textarea).
         $this->get(route('tickets.show', $ticket))->assertSee('&lt;p&gt;Hi &lt;strong&gt;x&lt;/strong&gt;&lt;/p&gt;', false);
     }
 

@@ -15,10 +15,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-/**
- * The teams and people the ticket screens may LIST for one viewer. The shared LookupService returns everybody; the
- * ticket forms and filters use this instead, with the same rule TicketScope enforces when the form is submitted.
- */
 class TicketLookupService
 {
     /**

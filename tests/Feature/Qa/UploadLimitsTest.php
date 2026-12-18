@@ -14,11 +14,6 @@ use Illuminate\Support\Facades\Storage;
 use Tests\Support\QaWorld;
 use Tests\TestCase;
 
-/**
- * Upload LIMITS: at most 10 files per request, at most 50 MB (51 200 KB) per file, and the per-ticket totals
- * (count, cumulative size, whole-request ceiling). A refused request stores nothing. File types and field rules are in
- * UploadLimitRulesTest, what ends up on disk is in UploadCleanupTest. Files are fakes (Storage::fake).
- */
 class UploadLimitsTest extends TestCase
 {
     use RefreshDatabase;
@@ -34,8 +29,7 @@ class UploadLimitsTest extends TestCase
         parent::setUp();
 
         Storage::fake(AttachmentService::DISK);
-        // Attaching files is an edit of the ticket or task it hangs on, and in the five-role model intake belongs to
-        // the operations side while a task belongs to its technical team: the owner is the one actor both allow.
+
         $this->uploader = $this->signIn('owner');
     }
 
@@ -133,7 +127,7 @@ class UploadLimitsTest extends TestCase
         $this->assertSame(self::MAX_FILES, $ticket->attachments()->count());
         $this->assertSame(0, QaWorld::storedFiles());
 
-        $ticket->attachments()->first()->delete(); // room for one again
+        $ticket->attachments()->first()->delete();
 
         $this->post(route('tickets.attachments.store', $ticket), ['files' => QaWorld::uploads(1)])->assertSessionHasNoErrors()->assertSessionMissing('error');
 
@@ -156,7 +150,7 @@ class UploadLimitsTest extends TestCase
         $ticket = Ticket::factory()->create();
         QaWorld::seedAttachments($ticket, $this->uploader, 1, 45 * 1024 * 1024);
 
-        $this->post(route('tickets.attachments.store', $ticket), ['files' => QaWorld::uploads(1, 6 * 1024)])->assertSessionHas('error'); // 45 MB + 6 MB
+        $this->post(route('tickets.attachments.store', $ticket), ['files' => QaWorld::uploads(1, 6 * 1024)])->assertSessionHas('error');
 
         $this->assertSame(1, $ticket->attachments()->count());
         $this->assertSame(0, QaWorld::storedFiles());
@@ -168,7 +162,7 @@ class UploadLimitsTest extends TestCase
         QaWorld::seedAttachments($ticket, $this->uploader, 1, 40 * 1024 * 1024);
 
         $this->post(route('tickets.attachments.store', $ticket), ['files' => QaWorld::uploads(1, 10 * 1024)])
-            ->assertSessionHasNoErrors()->assertSessionMissing('error'); // 40 MB + 10 MB
+            ->assertSessionHasNoErrors()->assertSessionMissing('error');
 
         $this->assertSame(2, $ticket->attachments()->count());
         $this->assertSame(1, QaWorld::storedFiles());
@@ -178,7 +172,7 @@ class UploadLimitsTest extends TestCase
     {
         $ticket = Ticket::factory()->create();
 
-        $this->post(route('tickets.attachments.store', $ticket), ['files' => QaWorld::uploads(2, 30 * 1024)])->assertSessionHas('error'); // 60 MB in one request
+        $this->post(route('tickets.attachments.store', $ticket), ['files' => QaWorld::uploads(2, 30 * 1024)])->assertSessionHas('error');
 
         $this->assertSame(0, $ticket->attachments()->count());
         $this->assertSame(0, QaWorld::storedFiles());

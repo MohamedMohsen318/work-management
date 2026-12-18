@@ -14,18 +14,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\Phase2World;
 use Tests\TestCase;
 
-/**
- * Row by row: the twenty-seven transitions, each accepted for the actor it names on a ticket of the right
- * team kind, and refused for every other role and for the wrong team kind.
- *
- * The table is written out here rather than read from the enum on purpose: a test that asks the enum what the enum
- * says cannot fail when the enum is wrong.
- */
 class TransitionMatrixTest extends TestCase
 {
     use Phase2World, RefreshDatabase;
 
-    /** The actor of one row: OM = operations manager, TM = technical manager, OM/TM = manager of the holding team. */
     private const OM = 'operations_manager';
 
     private const TM = 'technical_manager';
@@ -85,7 +77,6 @@ class TransitionMatrixTest extends TestCase
             );
         }
 
-        // The owner passes every legal row.
         $this->assertTrue(TicketStatus::canTransition(UserRole::Owner, $from, $to, $holding), 'the owner passes every legal row');
     }
 
@@ -124,7 +115,6 @@ class TransitionMatrixTest extends TestCase
         );
     }
 
-    /** The four consequences of 4.2 that remove a path somebody might expect. */
     public function test_the_machine_has_no_shortcuts(): void
     {
         $this->assertFalse(TicketStatus::Open->canTransitionTo(TicketStatus::InProgress), 'open never jumps to in_progress');
@@ -144,7 +134,6 @@ class TransitionMatrixTest extends TestCase
         }
     }
 
-    /** The service, not only the table: the wrong manager is refused, the right one gets through. */
     public function test_the_service_refuses_the_manager_of_the_other_kind(): void
     {
         $team = $this->operationsTeam();

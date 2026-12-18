@@ -14,10 +14,6 @@ use App\Services\Activity\Timeline;
 use App\Services\Reports\ActivityFeedQuery;
 use Illuminate\View\View;
 
-/**
- * The activity page over the four tables. It is one stream, and each row is rendered by the
- * same Timeline that renders a ticket's timeline, so the page and the item never disagree about a sentence.
- */
 class ActivityLogController extends Controller
 {
     public function index(ActivityLogFilterRequest $request, ActivityFeedQuery $query, Timeline $timeline): View

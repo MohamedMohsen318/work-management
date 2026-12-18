@@ -18,8 +18,7 @@ return new class extends Migration
             $table->string('status', 20)->default('planned');
             $table->date('start_date');
             $table->date('end_date');
-            // Equals team_id while the sprint is active, NULL otherwise. The unique index
-            // guarantees "only one active sprint per team" at the database level.
+
             $table->unsignedBigInteger('active_team_id')->nullable()->unique();
             $table->foreignId('created_by')->constrained('users')->restrictOnDelete();
             $table->timestamp('completed_at')->nullable();

@@ -16,7 +16,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use InvalidArgumentException;
 use Tests\TestCase;
 
-/** The ticket recorder writes the row the paper describes: the payload in meta, the four facts in columns. */
 class TicketActivityRecorderTest extends TestCase
 {
     use RefreshDatabase;

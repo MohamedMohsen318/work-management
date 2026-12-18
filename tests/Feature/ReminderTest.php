@@ -55,7 +55,7 @@ class ReminderTest extends TestCase
 
         Carbon::setTestNow('2030-01-01 10:05:00');
         (new SendDueReminders)->handle(app(ReminderService::class));
-        (new SendDueReminders)->handle(app(ReminderService::class)); // a second worker must not duplicate it
+        (new SendDueReminders)->handle(app(ReminderService::class));
 
         $this->assertSame(1, $mate->inAppNotifications()->where('type', 'reminder_due')->count());
         $this->assertNotNull(Reminder::query()->firstOrFail()->sent_at);

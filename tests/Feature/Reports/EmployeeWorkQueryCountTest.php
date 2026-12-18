@@ -14,7 +14,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** The counters are one query, and they are the numbers EmployeeWorkTest has always expected. */
 class EmployeeWorkQueryCountTest extends TestCase
 {
     use RefreshDatabase;
@@ -34,7 +33,7 @@ class EmployeeWorkQueryCountTest extends TestCase
             Task::factory()->create(['status' => $status, 'due_date' => now()->addDays($days)->toDateString(), 'completed_at' => $status === TaskStatus::Completed ? now() : null])->assignees()->attach($user);
         }
 
-        Ticket::factory()->create()->assignees()->attach($this->makeUser()); // somebody else's
+        Ticket::factory()->create()->assignees()->attach($this->makeUser());
     }
 
     public function test_the_counters_are_the_same_numbers(): void
@@ -66,7 +65,7 @@ class EmployeeWorkQueryCountTest extends TestCase
         DB::disableQueryLog();
 
         $this->assertSame(1, $counting);
-        // the counters (1) + for each list: its page count, its page and the teams of its rows (3)
+
         $this->assertSame(7, $whole);
     }
 }

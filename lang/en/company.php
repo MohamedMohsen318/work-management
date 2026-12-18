@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-// The companies screen and the company field of the ticket form (phase 1 of the target architecture).
-
 return [
     'title' => 'Companies',
     'nav' => 'Companies',

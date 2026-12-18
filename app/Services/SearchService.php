@@ -10,11 +10,6 @@ use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
-/**
- * One search over tickets, tasks, sprints and (only for who may list users) users.
- * Results stay grouped: every group has its own items (capped) and its real total.
- * Tickets, tasks and sprints are limited to what the person may see (visibleTo).
- */
 class SearchService
 {
     public const MIN_LENGTH = 2;
@@ -35,7 +30,6 @@ class SearchService
     {
         $term = trim($term);
 
-        // Same matching rules as the list filters (including company and reporter for staff).
         $tickets = Ticket::query()->filter(['q' => $term], $actor);
         $tasks = Task::query()->visibleTo($actor)->filter(['q' => $term]);
 
@@ -53,7 +47,6 @@ class SearchService
             'users' => null,
         ];
 
-        // Same rule as the Sprints screen (SprintPolicy::viewAny) and the same matching as its list filter.
         if ($actor->can('viewAny', Sprint::class)) {
             $sprints = Sprint::query()->visibleTo($actor)->filter(['q' => $term]);
 
@@ -63,7 +56,6 @@ class SearchService
             ];
         }
 
-        // Same rule as the Users screen (UserPolicy::viewAny): only who may list users may find them.
         if ($actor->can('viewAny', User::class)) {
             $users = User::query()->where(fn ($q) => $q
                 ->where('name', 'like', "%{$term}%")

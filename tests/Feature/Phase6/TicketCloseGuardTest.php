@@ -16,12 +16,6 @@ use App\Services\Tech\Tickets\TicketService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * The closure guard, first half: a ticket with an open task cannot be resolved or archived by anyone
- * except its owner, and the refusal names the tasks.
- *
- * Closing means both closed statuses, so each rule is asserted on the resolve route and on the archive route.
- */
 class TicketCloseGuardTest extends TestCase
 {
     use RefreshDatabase;
@@ -41,7 +35,6 @@ class TicketCloseGuardTest extends TestCase
         $this->owner = $this->makeUser('owner', $this->operations);
     }
 
-    /** A ticket of the operations team, opened by the given person. */
     private function ticket(User $creator, TicketStatus $status = TicketStatus::Open): Ticket
     {
         return Ticket::factory()->status($status)->create([
@@ -99,7 +92,6 @@ class TicketCloseGuardTest extends TestCase
     {
         $ticket = $this->ticket($this->owner);
 
-        // A finished task is not an open task: the guard looks at TaskStatus::countsAsOpen().
         $this->openTask($ticket, TaskStatus::Completed);
         $this->openTask($ticket, TaskStatus::Cancelled);
         $this->openTask($ticket, TaskStatus::Draft);

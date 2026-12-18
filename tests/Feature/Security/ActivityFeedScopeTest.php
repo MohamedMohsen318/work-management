@@ -10,10 +10,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Tests\TestCase;
 
-/**
- * The activity page is one stream over four tables, and every row in it has to be a record the reader may see.
- * The scope is the model's own visibleTo rule, so the page cannot drift from the lists (security review S1).
- */
 class ActivityFeedScopeTest extends TestCase
 {
     use RefreshDatabase;
@@ -31,13 +27,11 @@ class ActivityFeedScopeTest extends TestCase
     public function test_a_ticket_of_another_team_has_no_row_in_the_stream(): void
     {
         $world = $this->qaWorld();
-        $world->ticket; // created by a technical member of $world->team
+        $world->ticket;
 
-        // An operations member of the other team is out of scope for that ticket.
         $this->actingAs($world->outsider);
         $this->assertSame(0, $this->feed(['subject_type' => 'ticket'])->total());
 
-        // The same rows are still there for somebody who may read the ticket.
         $this->actingAs($world->creator);
         $this->assertGreaterThan(0, $this->feed(['subject_type' => 'ticket'])->total());
     }
@@ -45,7 +39,7 @@ class ActivityFeedScopeTest extends TestCase
     public function test_a_task_of_another_team_has_no_row_in_the_stream(): void
     {
         $world = $this->qaWorld();
-        $world->task; // a task of $world->team
+        $world->task;
 
         $this->actingAs($world->outsider);
         $this->assertSame(0, $this->feed(['subject_type' => 'task'])->total());
@@ -66,7 +60,6 @@ class ActivityFeedScopeTest extends TestCase
             'meta' => ['from' => 'technical_team_member', 'to' => 'technical_team_member'],
         ]);
 
-        // A member does not have the users screen, so account events are not theirs to read either.
         $this->actingAs($world->teammate);
         $this->assertSame(0, $this->feed(['subject_type' => 'user'])->total());
 

@@ -24,14 +24,6 @@ use Tests\Support\QaWorld;
 use Tests\Support\Routes;
 use Tests\TestCase;
 
-/**
- * Every route that reads or changes data, tried by every kind of person (see PermissionActions for the table).
- *
- * Three possible answers: allow (2xx, 3xx or 422: the request got past authorisation), 403 (the item is visible but
- * the action is not allowed) and 404 (the item is out of the person's scope). A cell passes when the route answers
- * what the table says. Anything else is a FAILURE that names the role, the action and both answers: there is no
- * "incomplete" any more. 405, 419 and 429 are not answers and fail with a message saying what they mean.
- */
 class PermissionMatrixTest extends TestCase
 {
     use RefreshDatabase;
@@ -84,8 +76,6 @@ class PermissionMatrixTest extends TestCase
         return $cases;
     }
 
-    // ------------------------------------------------------------------ the matrix
-
     #[Group('matrix')]
     #[DataProvider('matrix')]
     public function test_the_route_answers_each_role_as_the_table_says(string $action, string $role): void
@@ -111,11 +101,6 @@ class PermissionMatrixTest extends TestCase
         $this->assertAnswer($response, $action, $role, PermissionActions::expected($spec['kind'], $role), $spec['method'] === 'GET');
     }
 
-    /**
-     * Exports (D-3): managers and admin only; the achievement report is personal (owner and admin). Names come from
-     * the route table, so a new export route is covered the moment it exists. Every route is tried before the test
-     * fails, so one bad route cannot hide the others.
-     */
     #[Group('matrix')]
     #[DataProvider('exportMatrix')]
     public function test_report_exports_answer_each_role_as_the_table_says(string $role): void
@@ -146,7 +131,6 @@ class PermissionMatrixTest extends TestCase
         $this->assertSame([], $problems, implode("\n", $problems));
     }
 
-    /** Every GET route behind "auth" is in one of the tables, so a new page cannot slip in unclassified. */
     public function test_every_get_route_behind_auth_is_in_a_permission_table(): void
     {
         $known = [...array_keys(PermissionActions::all()), ...array_keys(PermissionActions::restrictedGets()), ...Routes::exportNames()];
@@ -160,8 +144,6 @@ class PermissionMatrixTest extends TestCase
 
         $this->assertSame([], $missing, "These GET routes are in no permission table. Add them to PermissionActions:\n".implode("\n", $missing));
     }
-
-    // ------------------------------------------------------------------ the judge
 
     private function assertAnswer(TestResponse $response, string $action, string $role, string $expected, bool $mustRender): void
     {
@@ -201,8 +183,6 @@ class PermissionMatrixTest extends TestCase
 
         return null;
     }
-
-    // ------------------------------------------------- the table itself, and the judge
 
     /** @return array<string, array{0: int, 1: ?string}> */
     public static function statuses(): array
@@ -250,7 +230,7 @@ class PermissionMatrixTest extends TestCase
         $world = $this->qaWorld();
         $this->actingAs($world->actor('outsider'));
 
-        $response = $this->put(route('tickets.update', $world->ticket), []); // a client is out of scope: 404
+        $response = $this->put(route('tickets.update', $world->ticket), []);
 
         $failure = $this->failureOf(fn () => $this->assertAnswer($response, 'tickets.update', 'outsider', PermissionActions::ALLOW, false));
 
@@ -261,7 +241,6 @@ class PermissionMatrixTest extends TestCase
         $this->assertStringContainsString('allow', $failure->getMessage());
         $this->assertStringContainsString('404', $failure->getMessage());
 
-        // The right expectation passes.
         $this->assertAnswer($response, 'tickets.update', 'outsider', PermissionActions::HIDDEN, false);
     }
 
@@ -276,13 +255,6 @@ class PermissionMatrixTest extends TestCase
         return null;
     }
 
-    // -------------------------------------------------- the agreement between policy and table
-
-    /**
-     * a hand-written table can only fail where it has a row, so the rows are checked against the policies
-     * themselves. Every public ability of every policy must name a kind that exists, and every kind must be claimed by
-     * at least one ability or route. An ability added without a cell fails here, which is what an orphan check is for.
-     */
     public function test_every_policy_ability_has_a_matrix_row(): void
     {
         $abilities = PermissionActions::abilities();
@@ -314,15 +286,12 @@ class PermissionMatrixTest extends TestCase
         $this->assertSame([], $missing, "These policy abilities have no matrix row. Add them to PermissionActions::ABILITIES:\n".implode("\n", $missing));
         $this->assertSame([], $badKind, implode("\n", $badKind));
 
-        // The other direction: a kind nobody claims is a row that can never fail.
         $claimed = array_values(array_unique([...array_values($abilities), ...array_map(static fn (array $spec): string => $spec['kind'], [...PermissionActions::all(), ...PermissionActions::restrictedGets()])]));
 
         foreach (PermissionActions::kinds() as $kind) {
             $this->assertContains($kind, $claimed, "The row [{$kind}] is claimed by no ability and no route");
         }
     }
-
-    // ------------------------------------------------------------ role coverage
 
     public function test_every_user_role_has_a_persona_in_the_matrix(): void
     {
@@ -366,8 +335,6 @@ class PermissionMatrixTest extends TestCase
         }
     }
 
-    // ------------------------------------------------------------------ data stays put
-
     public function test_a_denied_change_leaves_the_data_untouched(): void
     {
         $world = $this->qaWorld();
@@ -376,7 +343,6 @@ class PermissionMatrixTest extends TestCase
         $comment = $world->comment;
         $attachment = $world->attachment;
 
-        // Each change as the table sends it, with a payload that WOULD change data if it got through.
         $changes = [
             'tickets.update' => fn (string $role): array => ['title' => 'Taken over by '.$role],
             'tickets.status' => fn (string $role): array => ['status' => 'in_progress'],
@@ -387,7 +353,6 @@ class PermissionMatrixTest extends TestCase
 
         $tried = [];
 
-        // Every role the table denies, not a hand-picked few: the follower of the other team included.
         foreach (QaWorld::ROLES as $role) {
             $this->actingAs($world->actor($role));
 
@@ -396,7 +361,7 @@ class PermissionMatrixTest extends TestCase
                 $expected = PermissionActions::expected($spec['kind'], $role);
 
                 if ($expected === PermissionActions::ALLOW) {
-                    continue; // this role may do it; the matrix proves that
+                    continue;
                 }
 
                 $response = $this->call($spec['method'], ($spec['url'])($world), $payload($role));
@@ -421,7 +386,6 @@ class PermissionMatrixTest extends TestCase
     {
         $world = $this->qaWorld();
 
-        // The team decides what a member SEES (T-01), never what they may CHANGE: only role and involvement do.
         foreach (['teammate', 'outsider'] as $role) {
             $this->actingAs($world->actor($role));
             $this->assertContains($this->put(route('tickets.update', $world->ticket), ['title' => 'x'])->getStatusCode(), [403, 404]);

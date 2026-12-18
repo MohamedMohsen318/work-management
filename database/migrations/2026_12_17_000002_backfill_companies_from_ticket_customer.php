@@ -10,23 +10,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
-/**
- * M-2 of the target architecture: the backfill. Every ticket gets a ledger row that keeps the
- * exact text tickets.customer held, a company or nothing, and then tickets.customer is dropped.
- *
- * Keep exact old bytes. Classify through the same rule as read-only preflight. The first spelling of a company
- * by ticket ID wins. The other spellings remain in the ledger and are restored independently on rollback.
- *
- * up() is idempotent: a ledger row that already exists is never rewritten, and a ticket that has one is re-synced
- * from it, so a run that stopped half way can simply be run again.
- */
 return new class extends Migration
 {
     public function up(): void
     {
         if (! Schema::hasColumn('tickets', 'customer')) {
-            // A previous run already dropped the column: the ledger is now the only copy, so verify it covers
-            // every ticket and stop. Nothing is derived from a column that is no longer there.
+
             $this->assertLedgerCoversEveryTicket();
 
             return;
@@ -80,7 +69,6 @@ return new class extends Migration
             DB::statement('ALTER TABLE tickets ADD COLUMN customer VARCHAR(150) NULL AFTER share_locale, ADD INDEX tickets_customer_index (customer)');
         }
 
-        // Restore from the ledger in one statement. Never read companies.name, which can change.
         DB::statement('UPDATE tickets INNER JOIN ticket_customer_legacy ON ticket_customer_legacy.ticket_id = tickets.id SET tickets.customer = ticket_customer_legacy.raw_customer');
     }
 
@@ -146,7 +134,7 @@ return new class extends Migration
 
             return [(int) $id, false];
         } catch (QueryException $e) {
-            // The name or the slug is already taken under the collation, which PHP cannot see. The existing row wins.
+
             $existing = DB::table('companies')->whereNull('deleted_at')->where('name', $normalized)->value('id');
 
             if ($existing === null) {

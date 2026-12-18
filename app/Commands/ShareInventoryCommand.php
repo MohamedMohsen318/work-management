@@ -9,7 +9,6 @@ use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Schema;
 
-/** The reissue worklist: correct on both sides of M-4, because it reads whichever link column exists. */
 final class ShareInventoryCommand extends Command
 {
     protected $signature = 'share:inventory {--json : print the worklist as JSON}';
@@ -57,7 +56,6 @@ final class ShareInventoryCommand extends Command
             return null;
         }
 
-        // Only the columns that exist are selected: before M-4 there is no hint column, after it there is no token column.
         $hasHint = Schema::hasColumn('tickets', 'share_token_hint');
         $columns = ['id', 'reference', 'company_id', 'share_expires_at', 'updated_at'];
 

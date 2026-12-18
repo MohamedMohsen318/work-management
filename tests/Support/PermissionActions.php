@@ -4,23 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
-/**
- * The permission matrix, written down once (the role rules in docs/architecture.md).
- *
- * Two tables live here:
- *   - MATRIX: for every KIND of action, the answer of each role. A row is role => answer, so a row never depends
- *     on the order of the roles, and a role that is added to QaWorld::PERSONAS without an answer in a row makes
- *     expected() throw and the role-coverage test fail (it does not default to anything).
- *   - all() and restrictedGets(): every action the matrix sends (method, URL, payload) and the kind it belongs to.
- *
- * There is no "legacy" answer any more: the code is at the target, so a cell either answers what the table says or
- * it fails, naming the role, the action and both answers.
- *
- * Three answers exist. ALLOW is a 2xx, a 3xx or a 422 (the request got past authorisation; validation is not our
- * business here). 403 = the item is visible but the action is not allowed. 404 = the item is out of the person's
- * scope. Any other status (405, 419, 429, 401, 5xx...) is not a permission answer at all and fails with a message
- * that says what it means (see answerOf() and whyNotAnAnswer()).
- */
 final class PermissionActions
 {
     public const ALLOW = 'allow';
@@ -41,7 +24,7 @@ final class PermissionActions
      * @var array<string, array<string, 'allow'|'403'|'404'>>
      */
     private const MATRIX = [
-        //                admin     pm        creator   assignee  teammate  follower  outsider
+
         'ticket_view' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::H, 'ops_pm' => self::H],
         'ticket_create' => ['admin' => self::A, 'pm' => self::F, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::A, 'outsider' => self::A, 'ops_pm' => self::A],
         'ticket_status' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::H, 'ops_pm' => self::H],
@@ -54,7 +37,7 @@ final class PermissionActions
         'ticket_work' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::H, 'ops_pm' => self::H],
         'ticket_owner' => ['admin' => self::A, 'pm' => self::F, 'creator' => self::A, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::H, 'ops_pm' => self::H],
         'attachment_delete' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::H, 'ops_pm' => self::H],
-        // The words of a comment are the author's: an admin who did not write it may delete it, not rewrite it.
+
         'comment_author' => ['admin' => self::F, 'pm' => self::F, 'creator' => self::A, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::H, 'ops_pm' => self::H],
         'task_complete' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::F, 'assignee' => self::A, 'teammate' => self::F, 'follower' => self::H, 'outsider' => self::H, 'ops_pm' => self::H],
         'ticket_file' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::H, 'ops_pm' => self::H],
@@ -67,14 +50,14 @@ final class PermissionActions
         'sprint_page' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::A, 'ops_pm' => self::A],
         'members_page' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::A, 'ops_pm' => self::A],
         'managers_only' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::F, 'ops_pm' => self::F],
-        // The cluster screens group tickets across companies, so they are a management view (IssueClusterPolicy).
+
         'cluster_page' => ['admin' => self::A, 'pm' => self::A, 'ops_pm' => self::A, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::F],
         'reports_page' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::A, 'ops_pm' => self::A],
         'admin_only' => ['admin' => self::A, 'pm' => self::F, 'creator' => self::F, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::F, 'ops_pm' => self::F],
         'open' => ['admin' => self::A, 'pm' => self::A, 'creator' => self::A, 'assignee' => self::A, 'teammate' => self::A, 'follower' => self::A, 'outsider' => self::A, 'ops_pm' => self::A],
-        // The URL points at the assignee's own data (employee work page, achievement report): the owner and admins only.
+
         'owner_or_admin' => ['admin' => self::A, 'pm' => self::F, 'creator' => self::F, 'assignee' => self::A, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::F, 'ops_pm' => self::F],
-        // The notification belongs to the creator and to nobody else, not even an administrator.
+
         'notification_owner' => ['admin' => self::F, 'pm' => self::F, 'creator' => self::A, 'assignee' => self::F, 'teammate' => self::F, 'follower' => self::F, 'outsider' => self::F, 'ops_pm' => self::F],
     ];
 
@@ -203,7 +186,6 @@ final class PermissionActions
         };
     }
 
-    /** What a status that is not a permission answer means, in words, so the failure says what to fix. */
     public static function whyNotAnAnswer(int $status): string
     {
         return match (true) {
@@ -227,13 +209,9 @@ final class PermissionActions
         };
     }
 
-    /**
-     * Target for the report export routes (any route named reports.*export*): managers and admin only (D-3).
-     * The achievement report is personal and uses the kind 'owner_or_admin' instead.
-     */
     public static function exportKind(): string
     {
-        // Export is not its own privilege: it mirrors the report's own scope, so every role exports its own rows.
+
         return 'reports_page';
     }
 
@@ -256,7 +234,7 @@ final class PermissionActions
         $none = fn (QaWorld $w): array => [];
 
         return [
-            // ------------------------------------------------------------ tickets
+
             'companies.store' => self::action('POST', fn (QaWorld $w) => route('companies.store'), null, 'company_write'),
             'companies.update' => self::action('PATCH', fn (QaWorld $w) => route('companies.update', $w->company), null, 'company_write'),
             'companies.status' => self::action('PATCH', fn (QaWorld $w) => route('companies.status', $w->company), null, 'company_write'),
@@ -279,14 +257,13 @@ final class PermissionActions
             'tickets.attachments.store' => self::action('POST', fn (QaWorld $w) => route('tickets.attachments.store', $w->ticket), $none, 'ticket_edit'),
             'tickets.links.store' => self::action('POST', fn (QaWorld $w) => route('tickets.links.store', $w->ticket), $none, 'ticket_edit'),
 
-            // -------------------------------------------------------------- tasks
             'tasks.index' => self::action('GET', fn (QaWorld $w) => route('tasks.index'), null, 'members_page'),
             'tasks.show' => self::action('GET', fn (QaWorld $w) => route('tasks.show', $w->task), null, 'task_view'),
             'tasks.create' => self::action('GET', fn (QaWorld $w) => route('tasks.create'), null, 'task_create'),
             'tasks.store' => self::action('POST', fn (QaWorld $w) => route('tasks.store'), $none, 'task_create'),
             'tasks.update' => self::action('PUT', fn (QaWorld $w) => route('tasks.update', $w->task), $none, 'task_edit'),
             'tasks.destroy' => self::action('DELETE', fn (QaWorld $w) => route('tasks.destroy', $w->task), null, 'task_manage'),
-            // T-06: moving a task between sprints is for managers only, like the backlog.
+
             'tasks.update.sprint' => self::action('PUT', fn (QaWorld $w) => route('tasks.update', $w->task), fn (QaWorld $w) => ['title' => $w->task->title, 'sprint_id' => $w->sprint->id], 'task_manage'),
             'tasks.complete' => self::action('POST', fn (QaWorld $w) => route('tasks.complete', $w->task), null, 'task_complete'),
             'tasks.comments.store' => self::action('POST', fn (QaWorld $w) => route('tasks.comments.store', $w->task), fn (QaWorld $w) => ['body' => 'On it.'], 'task_work'),
@@ -297,7 +274,6 @@ final class PermissionActions
             'checklist.update' => self::action('PATCH', fn (QaWorld $w) => route('checklist.update', $w->item), fn (QaWorld $w) => ['is_done' => '1'], 'task_edit'),
             'checklist.destroy' => self::action('DELETE', fn (QaWorld $w) => route('checklist.destroy', $w->item), null, 'task_edit'),
 
-            // ------------------------------------------- shared sub-resources
             'comments.update' => self::action('PATCH', fn (QaWorld $w) => route('comments.update', $w->comment), fn (QaWorld $w) => ['body' => 'Edited words.'], 'comment_author'),
             'comments.visibility' => self::action('PATCH', fn (QaWorld $w) => route('comments.visibility', $w->comment), fn (QaWorld $w) => ['visibility' => 'customer'], 'ticket_manage'),
             'comments.destroy' => self::action('DELETE', fn (QaWorld $w) => route('comments.destroy', $w->comment), null, 'ticket_owner'),
@@ -305,11 +281,9 @@ final class PermissionActions
             'attachments.destroy' => self::action('DELETE', fn (QaWorld $w) => route('attachments.destroy', $w->attachment), null, 'attachment_delete'),
             'links.destroy' => self::action('DELETE', fn (QaWorld $w) => route('links.destroy', $w->link), null, 'ticket_edit'),
 
-            // ------------------------------------------------------------ backlog
             'backlog.index' => self::action('GET', fn (QaWorld $w) => route('backlog.index'), null, 'members_page'),
             'backlog.move' => self::action('POST', fn (QaWorld $w) => route('backlog.move'), $none, 'managers_only'),
 
-            // ----------------------------------------------------------- sprints
             'sprints.index' => self::action('GET', fn (QaWorld $w) => route('sprints.index'), null, 'sprint_page'),
             'sprints.show' => self::action('GET', fn (QaWorld $w) => route('sprints.show', $w->sprint), null, 'sprint_view'),
             'sprints.create' => self::action('GET', fn (QaWorld $w) => route('sprints.create'), null, 'managers_only'),
@@ -320,8 +294,6 @@ final class PermissionActions
             'sprints.complete' => self::action('POST', fn (QaWorld $w) => route('sprints.complete', $w->sprint), fn (QaWorld $w) => ['mode' => 'backlog'], 'sprint_manage'),
             'sprints.cancel' => self::action('POST', fn (QaWorld $w) => route('sprints.cancel', $w->sprint), null, 'sprint_manage'),
 
-            // ------------------------------------------------ reports and users
-            // Members open the report pages (scoped to their team, T-05); clients get 403. Export routes: see exportKind().
             'reports.tickets' => self::action('GET', fn (QaWorld $w) => route('reports.tickets'), null, 'reports_page'),
             'reports.tasks' => self::action('GET', fn (QaWorld $w) => route('reports.tasks'), null, 'reports_page'),
             'reports.sprints' => self::action('GET', fn (QaWorld $w) => route('reports.sprints'), null, 'reports_page'),
@@ -344,12 +316,10 @@ final class PermissionActions
     public static function restrictedGets(): array
     {
         return [
-            // Pages for the people who work: a client has none (T-02).
+
             'tasks.workload' => self::action('GET', fn (QaWorld $w) => route('tasks.workload'), null, 'members_page'),
             'tasks.stalled.index' => self::action('GET', fn (QaWorld $w) => route('tasks.stalled.index'), null, 'members_page'),
 
-            // Admin only.
-            // Every role reads the change log; the page narrows the rows.
             'activity.index' => self::action('GET', fn (QaWorld $w) => route('activity.index'), null, 'open'),
             'components.index' => self::action('GET', fn (QaWorld $w) => route('components.index'), null, 'admin_only'),
             'companies.index' => self::action('GET', fn (QaWorld $w) => route('companies.index'), null, 'reports_page'),
@@ -360,11 +330,9 @@ final class PermissionActions
             'clusters.show' => self::action('GET', fn (QaWorld $w) => route('clusters.show', $w->cluster), null, 'cluster_page'),
             'clusters.edit' => self::action('GET', fn (QaWorld $w) => route('clusters.edit', $w->cluster), null, 'cluster_page'),
 
-            // One person's data: the assignee and admins (UserPolicy::viewAchievement), or the notification's own recipient.
             'employees.work' => self::action('GET', fn (QaWorld $w) => route('employees.work', $w->assignee), null, 'owner_or_admin'),
             'notifications.show' => self::action('GET', fn (QaWorld $w) => route('notifications.show', $w->notification), null, 'notification_owner'),
 
-            // Open to every signed-in role, clients included (their own page, or a page scoped by what they may see).
             'tickets.workload' => self::action('GET', fn (QaWorld $w) => route('tickets.workload'), null, 'open'),
             'overview' => self::action('GET', fn (QaWorld $w) => route('overview'), null, 'open'),
             'profile.edit' => self::action('GET', fn (QaWorld $w) => route('profile.edit'), null, 'open'),

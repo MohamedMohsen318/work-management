@@ -9,15 +9,6 @@ use App\Models\Ticket;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
-/**
- * The one definition of "achievement", used by AchievementReportBuilder (one employee, with the items) and
- * AchievementCounts (many employees, counts only):
- *  - a ticket whose resolved_at, or a task whose completed_at, falls inside the period (both are cleared on
- *    reopening, so a reopened item stops counting; a deleted one never matches);
- *  - credited to every CURRENT assignee: the audit trail does not store who was assigned at that moment.
- *
- * Every column is qualified, because the counting queries join the assignee tables.
- */
 final class AchievementQuery
 {
     public function __construct(private readonly AchievementScope $scope) {}

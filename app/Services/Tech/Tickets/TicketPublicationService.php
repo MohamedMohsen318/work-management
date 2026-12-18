@@ -10,12 +10,10 @@ use App\Models\User;
 use App\Services\Rules\InvalidStatusTransitionException;
 use Carbon\CarbonInterface;
 
-/** What may leave the building: whether a draft is ready to go live, and the client share link. */
 class TicketPublicationService
 {
     public function __construct(private readonly TicketShareService $shares) {}
 
-    /** A draft goes live only when complete: description, a due date that has not passed, at least one assignee. */
     public function assertReadyToPublish(Ticket $ticket, TicketStatus $to): void
     {
         $missing = [];

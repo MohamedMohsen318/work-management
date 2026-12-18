@@ -24,7 +24,7 @@ class ReportFilterRequest extends BaseFilterRequest
             'status' => ['nullable', 'string', 'max:40'],
             'sprint_id' => ['nullable', 'integer', 'exists:sprints,id'],
             'compare_sprint_id' => ['nullable', 'integer', 'exists:sprints,id'],
-            // Phase 7: the kind dimension and the cluster dimension, each independent of the other.
+
             'kind' => ['nullable', 'string', Rule::in(ReportFilters::KINDS)],
             'cluster' => ['nullable', 'string', 'max:20'],
         ];

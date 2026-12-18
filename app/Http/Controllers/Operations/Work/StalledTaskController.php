@@ -13,7 +13,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** "Stalled" = a blocked task that sits inside a sprint (TaskStatus::isStalled()). */
 class StalledTaskController extends Controller
 {
     public function __construct(

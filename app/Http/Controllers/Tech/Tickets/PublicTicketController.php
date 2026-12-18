@@ -10,14 +10,12 @@ use Carbon\Carbon;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\App;
 
-/** The page a client opens from a shared link. No login: the token is the key. */
 class PublicTicketController extends Controller
 {
     public function __invoke(string $token, TicketShareService $shares): Response
     {
         $ticket = $shares->findActive($token);
 
-        // Unknown, malformed, revoked, expired and deleted all look the same on purpose.
         abort_if($ticket === null, 404);
 
         $locale = $shares->localeFor($ticket);

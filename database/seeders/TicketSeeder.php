@@ -34,28 +34,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 
-/**
- * The demo tickets: every status the vocabulary has, both comment threads, an attachment on a ticket and on an
- * internal comment, a company cluster with a second occurrence, a system cluster holding two companies, one ticket the
- * owner closed while a task of it was still open (with the reason written down), and ~90 historic tickets that the
- * report pages read.
- *
- * Everything goes through the services, so the demo rows are the rows the application would write: the status
- * machine, the handoff note, the return reason, the reassignment after a handoff, the closure guard and the cluster
- * counters all apply here. A ticket starts in an operations team with an operations assignee, is handed to the
- * technical team that does the work, and comes back the same way.
- *
- * Two rules the seeder keeps:
- *  - no notification leaves it (the six notification events and the queue are faked) and no client link is minted:
- *    a seeded link could never be handed out again, because the database keeps only sha256(token);
- *  - running it twice writes nothing the second time: the first ticket it creates is its own marker.
- */
 class TicketSeeder extends Seeder
 {
-    /** The first ticket this seeder writes. Its presence means the demo dataset is already there. */
     private const MARKER_TITLE = 'Orders not received from Jahez';
 
-    /** The events whose listeners fan out in-app notifications and mail. Everything else (model events) still runs. */
     private const NOTIFICATION_EVENTS = [
         UserAssigned::class,
         UserMentioned::class,
@@ -94,7 +76,6 @@ class TicketSeeder extends Seeder
             Carbon::setTestNow();
         }
 
-        // One reference per ticket, derived from the key the way the observer does it, in one pass at the end.
         Ticket::query()->orderBy('id')->get()
             ->each(fn (Ticket $ticket) => $ticket->forceFill(['reference' => 'TKT-'.(1000 + $ticket->id)])->saveQuietly());
     }
@@ -225,7 +206,6 @@ class TicketSeeder extends Seeder
             'status' => ClusterStatus::Monitoring,
         ], $noura);
 
-        // The second occurrence is the ticket above; the first one is the resolved ticket of jahezTicket().
         $clusters->attach($second, $cluster, $noura);
 
         $first = Ticket::query()->where('title', self::MARKER_TITLE)->first();
@@ -234,7 +214,6 @@ class TicketSeeder extends Seeder
             $clusters->attach($first, $cluster, $noura);
         }
 
-        // A system cluster: one defect, several companies, so no company may be named on it.
         $system = $clusters->create([
             'title' => 'Checkout fails after the 14:00 deployment',
             'scope' => ClusterScope::System,
@@ -284,7 +263,6 @@ class TicketSeeder extends Seeder
         $noura = $user('noura.ali');
         $priya = $user('priya.sharma');
 
-        // in progress: handed over, reassigned and picked up
         Carbon::setTestNow(now()->subDays(3)->setTime(11, 0));
         $inProgress = $tickets->create([
             'title' => 'API rate limit spikes in the reporting service',
@@ -307,7 +285,6 @@ class TicketSeeder extends Seeder
         Carbon::setTestNow(now()->subDays(3)->setTime(13, 40));
         $tickets->changeStatus($inProgress, TicketStatus::InProgress, $priya);
 
-        // waiting for technical: handed over and not picked up yet
         Carbon::setTestNow(now()->subDays(1)->setTime(8, 45));
         $waiting = $tickets->create([
             'title' => 'Integration sync delay with the CRM',
@@ -327,7 +304,6 @@ class TicketSeeder extends Seeder
         Carbon::setTestNow(now()->subDays(1)->setTime(9, 40));
         $tickets->update($waiting, ['assignee_ids' => [$users['ahmed.alharbi']]], $priya);
 
-        // waiting for operations: worked on and handed back
         Carbon::setTestNow(now()->subDays(6)->setTime(10, 0));
         $returned = $tickets->create([
             'title' => 'Report export times out on the dashboard',
@@ -352,7 +328,6 @@ class TicketSeeder extends Seeder
         Carbon::setTestNow(now()->subDays(5)->setTime(9, 30));
         $this->returnToOperations($tickets, $returned, $priya, $support, 'Returning to operations: the export is batched now and answers in 8 seconds. Please ask the company to retry.');
 
-        // waiting for the customer: the answer is with them
         Carbon::setTestNow(now()->subDays(4)->setTime(12, 0));
         $waitingCustomer = $tickets->create([
             'title' => 'Login errors for EU users after the identity provider change',
@@ -372,7 +347,6 @@ class TicketSeeder extends Seeder
         Carbon::setTestNow(now()->subDays(4)->setTime(13, 5));
         $comments->add($waitingCustomer, 'We need the exact time of the last successful sign-in for two affected users before we can tell whether the lockout comes from the identity provider or from our side.', $noura, CommentVisibility::Customer);
 
-        // on hold: waiting for a decision
         Carbon::setTestNow(now()->subDays(7)->setTime(15, 0));
         $onHold = $tickets->create([
             'title' => 'Intermittent delays in notification delivery',
@@ -388,7 +362,6 @@ class TicketSeeder extends Seeder
         Carbon::setTestNow(now()->subDays(7)->setTime(16, 0));
         $tickets->changeStatus($onHold, TicketStatus::OnHold, $noura, null, 'On hold until the mail provider answers our ticket; there is nothing to fix here before that.');
 
-        // reopened: closed, then the company came back with a second case
         Carbon::setTestNow(now()->subDays(9)->setTime(9, 0));
         $reopened = $tickets->create([
             'title' => 'Permissions not applied to the new store account',
@@ -405,10 +378,9 @@ class TicketSeeder extends Seeder
         $tickets->resolve($reopened, ResolutionResult::Fixed, 'Granted the missing role on the store account and confirmed that the orders are visible.', $noura);
 
         Carbon::setTestNow(now()->subDays(8)->setTime(10, 0));
-        // It stays reopened: the ticket is back with the technical team and nobody picked it up again yet.
+
         $tickets->changeStatus($reopened, TicketStatus::Reopened, $noura, $integrations, 'The company reports the same problem on a second store account.');
 
-        // archived: resolved and put away
         Carbon::setTestNow(now()->subDays(20)->setTime(11, 0));
         $archived = $tickets->create([
             'title' => 'Dashboard shows stale totals for the previous week',
@@ -427,7 +399,6 @@ class TicketSeeder extends Seeder
         Carbon::setTestNow(now()->subDays(18)->setTime(9, 0));
         $tickets->changeStatus($archived, TicketStatus::Archived, $noura);
 
-        // a general ticket: no company at all, which is a real case
         Carbon::setTestNow(now()->subHours(6));
         $tickets->create([
             'title' => 'Weekly digest e-mail arrives with the wrong sprint numbers',
@@ -440,7 +411,6 @@ class TicketSeeder extends Seeder
             'follower_ids' => [$users['priya.sharma'], $users['sophia.reed']],
         ], $noura);
 
-        // a draft: private to its creator, in no list and no counter
         Carbon::setTestNow(now()->subHours(2));
         $tickets->create([
             'title' => 'Consider a two-factor challenge for the owner account',
@@ -507,12 +477,11 @@ class TicketSeeder extends Seeder
         );
     }
 
-    /** ~90 historic tickets (last 45 days) with synthetic timelines: the fodder of the performance and recurrence reports. */
     /** @param  Collection<string, int|string>  $users */
     /** @param  list<int>  $companyIds */
     private function bulkTickets($users, array $companyIds): void
     {
-        mt_srand(42); // deterministic demo data
+        mt_srand(42);
         $teams = Team::query()->pluck('id');
         $categories = TicketCategory::cases();
         $ids = $users->values();
@@ -543,7 +512,7 @@ class TicketSeeder extends Seeder
                 'needs_tech' => mt_rand(0, 1) === 1,
                 'due_date' => $created->copy()->addDays(mt_rand(2, 9)),
                 'created_by' => $creator,
-                // Seven in ten tickets belong to a company; the rest are general tickets, which is a real case.
+
                 'company_id' => $companyIds !== [] && mt_rand(0, 9) < 7 ? $companyIds[mt_rand(0, count($companyIds) - 1)] : null,
                 'resolution_result' => $resolved ? ResolutionResult::Fixed : null,
                 'resolution_summary' => $resolved ? 'Resolved after investigation.' : null,
@@ -557,7 +526,6 @@ class TicketSeeder extends Seeder
             $ticket->assignees()->sync($ids->random(mt_rand(1, 3))->all());
             $ticket->followers()->sync($ids->random(mt_rand(1, 4))->all());
 
-            // Synthetic timeline: open (operations) -> in progress (technical) -> [waiting for the customer] -> resolved
             $cursor = $created->copy();
             $steps = [[TicketStatus::InProgress, mt_rand(1, 6)]];
 
@@ -593,13 +561,11 @@ class TicketSeeder extends Seeder
         }
     }
 
-    /** Hand a ticket to the technical team: the note is required by the workflow, so the seeder writes one. */
     private function handoff(TicketService $tickets, Ticket $ticket, User $actor, int $teamId, string $note): void
     {
         $tickets->changeStatus($ticket, TicketStatus::WaitingForTechnical, $actor, $teamId, $note);
     }
 
-    /** Give a ticket back to operations: the reason is required by the workflow, so the seeder writes one. */
     private function returnToOperations(TicketService $tickets, Ticket $ticket, User $actor, int $teamId, string $note): void
     {
         $tickets->changeStatus($ticket, TicketStatus::WaitingForOperations, $actor, $teamId, $note);

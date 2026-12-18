@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Rules;
 
-/** Technical may return a ticket with blocked tasks (they become stranded), never with work still running. */
 final class ReturnWithActiveTasksException extends BusinessRuleException
 {
     /** @param list<string> $tasks */

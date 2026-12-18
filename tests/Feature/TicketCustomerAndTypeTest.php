@@ -13,10 +13,6 @@ use App\Services\Tech\Tickets\TicketShareService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * The company of a ticket (column + filter + search + forms) and the Technical / Operations tabs. The general ticket
- * - no company at all - has its own end-to-end test in tests/Feature/Companies/TicketWithoutCompanyTest.php.
- */
 class TicketCustomerAndTypeTest extends TestCase
 {
     use RefreshDatabase;
@@ -27,7 +23,7 @@ class TicketCustomerAndTypeTest extends TestCase
         return $overrides + [
             'title' => 'Orders not syncing',
             'description' => '<p>Orders are missing.</p>',
-            'team_id' => auth()->user()?->team_id ?? Team::factory()->create()->id, // a member works in their own team
+            'team_id' => auth()->user()?->team_id ?? Team::factory()->create()->id,
             'category' => TicketCategory::Bug->value,
             'priority' => 'high',
             'due_date' => now()->addDays(2)->toDateString(),
@@ -39,8 +35,6 @@ class TicketCustomerAndTypeTest extends TestCase
     {
         return Ticket::factory()->create($attributes + ['title' => $title, 'needs_tech' => false]);
     }
-
-    // ----------------------------------------------------------------- company
 
     public function test_the_company_is_optional_and_saved_when_it_is_chosen(): void
     {
@@ -172,8 +166,6 @@ class TicketCustomerAndTypeTest extends TestCase
         $this->get($link->url())->assertOk()->assertDontSee('Acme Hidden Co');
     }
 
-    // --------------------------------------------------------------------- tabs
-
     public function test_the_tabs_show_how_many_tickets_each_type_has(): void
     {
         $this->signInIntake();
@@ -202,7 +194,6 @@ class TicketCustomerAndTypeTest extends TestCase
         $this->get(route('tickets.index'))->assertOk()->assertSee('Technical thing')->assertSee('Operations thing');
     }
 
-    /** The opening <a ...> tag of one tab link. */
     private function tabLink(string $html, string $tab): string
     {
         $start = strpos($html, 'data-type-tab="'.$tab.'"');

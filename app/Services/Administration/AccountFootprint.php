@@ -7,13 +7,6 @@ namespace App\Services\Administration;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * What one account holds in the database, counted from the schema instead of from a list someone maintains.
- *
- * The account-disposition step and M-3 both need the same numbers before anything is removed, and a hand-written list
- * of tables would go stale the first time a table gained a foreign key to users. So the foreign keys are read from
- * information_schema and every one of them is counted for the account.
- */
 final class AccountFootprint
 {
     /**
@@ -41,7 +34,6 @@ final class AccountFootprint
             $table = (string) $key->table_name;
             $column = (string) $key->column_name;
 
-            // Names come from the schema, but a name that is not a plain identifier never reaches a query string.
             if (preg_match('/^[A-Za-z0-9_]+$/', $table) !== 1 || preg_match('/^[A-Za-z0-9_]+$/', $column) !== 1) {
                 continue;
             }

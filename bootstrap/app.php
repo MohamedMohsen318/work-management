@@ -21,7 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
-        // The one place that registers route files next to web.php; the order is the registration order.
+
         then: function (): void {
             Route::middleware('web')->group(function (): void {
                 require base_path('routes/reports-export.php');
@@ -32,7 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withCommands([__DIR__.'/../app/Commands'])
-    // Listeners are registered explicitly in App\Providers\NotificationEventServiceProvider; auto-discovery would register them twice.
+
     ->withEvents(discover: false)
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias(['role' => EnsureRole::class]);
@@ -43,12 +43,8 @@ return Application::configure(basePath: dirname(__DIR__))
             LogRequestContext::class,
         ]);
 
-        // global, so error pages and unmatched URLs carry the headers too
         $middleware->append(SecurityHeaders::class);
 
-        // Behind a reverse proxy every visitor looks like the proxy, so the public page's 30-per-minute limit would
-        // block everybody at once (6.2). TRUSTED_PROXIES names the proxy; with nothing set a forwarded address is
-        // ignored rather than believed. The container does not exist yet, so the config file is read directly.
         $proxies = TrustedProxies::normalise((require __DIR__.'/../config/trustedproxy.php')['proxies'] ?? null);
 
         if ($proxies !== null) {
@@ -59,7 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn () => route('overview'));
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        // Expected rule violations are logged as warnings on the "domain" channel, never as application errors.
+
         $exceptions->report(function (BusinessRuleException $e) {
             Log::channel('domain')->warning($e->getMessage(), ['exception' => class_basename($e)] + $e->context());
         })->stop();

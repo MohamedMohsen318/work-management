@@ -6,7 +6,6 @@ namespace Tests\Feature\Components;
 
 use PHPUnit\Framework\Attributes\Group;
 
-/** <x-flash>: prints the success, status and error messages of the session, each dismissible. */
 class FlashTest extends ComponentTestCase
 {
     public function test_without_messages_it_prints_nothing(): void

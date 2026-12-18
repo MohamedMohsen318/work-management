@@ -16,7 +16,6 @@ class SprintObserver
 
     public function __construct(private readonly ActivityRecorder $activity) {}
 
-    /** Maintains the column behind the "one active sprint per team" unique index. */
     public function saving(Sprint $sprint): void
     {
         $sprint->active_team_id = $sprint->status === SprintStatus::Active ? $sprint->team_id : null;

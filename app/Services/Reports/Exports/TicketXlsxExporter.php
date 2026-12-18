@@ -11,7 +11,6 @@ use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\XLSX\Entity\SheetView;
 use OpenSpout\Writer\XLSX\Writer;
 
-/** The tickets as an Excel sheet: the declared columns of TicketRows, as text cells only (a "=" value is never a formula). */
 final class TicketXlsxExporter implements ReportExporter
 {
     private const CELL_LIMIT = 32767;

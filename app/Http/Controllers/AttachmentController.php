@@ -31,11 +31,6 @@ class AttachmentController extends Controller
         return back()->with('success', __('ui.flash.attachment_added'));
     }
 
-    /**
-     * Files live on a private disk: this route is the only way bytes leave it. The row is resolved by
-     * route model binding, its subject by AttachmentPolicy::download, and a file outside the person's scope answers 404
-     * exactly as a ticket outside it does.
-     */
     public function show(Attachment $attachment): StreamedResponse
     {
         $this->authorize('download', $attachment);

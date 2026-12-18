@@ -10,16 +10,10 @@ use App\Models\Team;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * The task report follows the same rule as the ticket report: a manager counts their own team's work and the owner
- * counts every team's (security review S2). The controller pins a member's filters to their team; a manager gets no
- * pin, so the report itself has to apply Task::visibleTo or the manager reads every team.
- */
 class TaskReportScopeTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** A blocked, overdue task of another team: exactly what the "needs attention" table would name. */
     private function blockedTaskIn(Team $team): Task
     {
         return Task::factory()->create([
@@ -42,7 +36,6 @@ class TaskReportScopeTest extends TestCase
         $page->assertDontSee('Blocked work of the platform team');
         $this->assertSame(0, $page->viewData('report')['kpis']['blocked']['value']);
 
-        // The same report still holds the work when the reader is the owner.
         $this->actingAs($this->makeUser('owner', null, ['team_id' => null]));
 
         $page = $this->get(route('reports.tasks'))->assertOk();

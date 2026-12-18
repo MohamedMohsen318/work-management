@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-/** Every audited thing that can happen to a task. Stored in task_activities.action. */
 enum TaskActivityAction: string
 {
     use HasOptions;
@@ -22,7 +21,7 @@ enum TaskActivityAction: string
     case Blocked = 'blocked';
     case Unblocked = 'unblocked';
     case ChecklistUpdated = 'checklist_updated';
-    /** Historical rows only: a comment writes no activity row any more. */
+
     case CommentAdded = 'comment_added';
     case AttachmentAdded = 'attachment_added';
     case AttachmentRemoved = 'attachment_removed';

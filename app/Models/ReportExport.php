@@ -7,7 +7,6 @@ namespace App\Models;
 use App\Models\Traits\ReportExportBehavior;
 use Illuminate\Database\Eloquent\Model;
 
-/** Who exported which report. */
 class ReportExport extends Model
 {
     use ReportExportBehavior;

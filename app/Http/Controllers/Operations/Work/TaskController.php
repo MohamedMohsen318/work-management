@@ -77,13 +77,12 @@ class TaskController extends Controller
     {
         $user = $request->user();
 
-        // Assignees are read once; the policy checks and the lookups below reuse the loaded relation.
         $task->loadMissing('assignees');
         $this->authorize('view', $task);
 
         $task->load([
             'team', 'sprint', 'checklistItems', 'attachments.uploader', 'links', 'creator',
-            // Deleted comments stay on the page as a "comment deleted" line, with their author and files.
+
             'comments' => fn ($query) => $query->withTrashed()->with(['author', 'deletedBy', 'attachments']),
         ]);
 

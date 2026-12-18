@@ -11,10 +11,6 @@ use App\Services\Tech\Tickets\TicketShareService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * sharing narrows to the owner and to operations. The same ability creates, replaces and revokes a link
- * (`share` and `unshare`), and "no expiry" is one ability more, for the owner only (Q-14b).
- */
 class SharePolicyTest extends TestCase
 {
     use RefreshDatabase;
@@ -74,7 +70,6 @@ class SharePolicyTest extends TestCase
     {
         $link = app(TicketShareService::class)->share(Ticket::factory()->create(), null, 'en');
 
-        // a ticket outside the person's scope answers 404 before the ability is even asked (A-2)
         $this->actingAs($this->makeUser('outsider'));
         $this->delete(route('tickets.unshare', $link->ticket))->assertNotFound();
         $this->get($link->url())->assertOk();

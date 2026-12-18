@@ -10,10 +10,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/**
- * The active_key design, read from the database and proved with five real inserts. The test does not
- * trust the model and does not trust a comment: it reads SHOW CREATE TABLE and then asks MySQL itself.
- */
 class CompanyNameUniquenessTest extends TestCase
 {
     use RefreshDatabase;
@@ -41,7 +37,6 @@ class CompanyNameUniquenessTest extends TestCase
         ]);
     }
 
-    /** Runs $write and asserts that MySQL refused it as a duplicate key. */
     private function assertDuplicate(callable $write, string $because): void
     {
         try {

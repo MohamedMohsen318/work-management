@@ -19,7 +19,7 @@ return new class extends Migration
             $table->string('priority', 20)->index();
             $table->unsignedSmallInteger('points')->default(1);
             $table->foreignId('team_id')->constrained('teams')->restrictOnDelete();
-            // NULL sprint_id means the task lives in the team backlog.
+
             $table->foreignId('sprint_id')->nullable()->constrained('sprints')->nullOnDelete();
             $table->foreignId('ticket_id')->nullable()->constrained('tickets')->nullOnDelete();
             $table->date('due_date')->nullable()->index();

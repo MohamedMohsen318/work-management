@@ -11,7 +11,6 @@ use App\Services\Tech\Tickets\TicketListService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** The numbers on the Technical / Operations tabs. */
 class TicketListServiceTest extends TestCase
 {
     use RefreshDatabase;

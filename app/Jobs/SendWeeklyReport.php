@@ -16,12 +16,10 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
-/** Weekly summary for the active admins who accept email, each in their own language. */
 class SendWeeklyReport implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    /** One attempt only: a retry would email again the people who already got it. */
     public int $tries = 1;
 
     public function handle(WeeklySummary $weekly): void

@@ -29,16 +29,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
-/**
- * Status moves, resolving and archiving: each in one transaction, on a locked row, with history and audit trail.
- *
- * The whole machine is the transition table. This service owns the order of the six refusals and nothing else:
- * which target a status allows is TicketStatus::allowedTransitions(), which role may make the move is
- * TicketStatus::transitionsFor(), and who may attempt a status change at all is TicketPolicy::updateStatus().
- *
- * Every move also carries the team: a status with a holding team kind is held by a team of that kind (4.1), so the
- * transition and the team write are one write, and a ticket can never sit in a status whose team kind disagrees.
- */
 class TicketWorkflowService
 {
     public function __construct(
@@ -81,8 +71,6 @@ class TicketWorkflowService
                 'team_id' => (int) $locked->team_id,
             ];
 
-            // Reopening takes the closure record with it: the reason and the override are written into the reopened
-            // row's meta and the columns are emptied in the same transaction.
             $closure = $this->reopens($from, $to) ? [
                 'closure_reason' => $locked->closure_reason,
                 'closed_with_open_tasks_by' => $locked->closed_with_open_tasks_by,
@@ -97,20 +85,14 @@ class TicketWorkflowService
         });
     }
 
-    /**
-     * Resolving, then the customer's mail. The mail is dispatched after the transaction has
-     * committed, never inside it: the job is queued and the ticket it reads must be the final row.
-     */
     public function resolve(Ticket $ticket, ResolutionResult $result, string $summary, User $actor, ?string $closureReason = null): Ticket
     {
         $resolved = DB::transaction(function () use ($ticket, $result, $summary, $actor, $closureReason): Ticket {
             $locked = Ticket::query()->lockForUpdate()->findOrFail($ticket->getKey());
             $from = $locked->status;
 
-            // The same closure guard as a status move: resolving is a move into a closed status.
             $this->closure->assertCanClose($locked, TicketStatus::Resolved, $actor, $closureReason);
 
-            // Resolving is a row of the same table, so the role rule is the same one.
             if (! TicketStatus::canTransition($actor->role, $from, TicketStatus::Resolved, $this->holdingKind($locked))) {
                 throw new InvalidStatusTransitionException($from, TicketStatus::Resolved, __('workflow.transition_forbidden_for_role', [
                     'from' => $from->label(), 'to' => TicketStatus::Resolved->label(),
@@ -133,7 +115,6 @@ class TicketWorkflowService
             return $locked;
         });
 
-        // After the commit. One mail per resolution, and a recorded skip when the company has no address.
         $this->customers->ticketResolved($resolved, $actor);
 
         return $resolved;
@@ -163,9 +144,6 @@ class TicketWorkflowService
         ]);
     }
 
-    /**
-     * The six refusals, in order, each with its own message so no two read alike.
-     */
     private function guard(
         Ticket $ticket,
         TicketStatus $from,
@@ -176,13 +154,11 @@ class TicketWorkflowService
         ?string $note,
         ?string $closureReason,
     ): void {
-        // 1. The machine refuses it for everyone, the owner included.
+
         if (! $from->canTransitionTo($to)) {
             throw new InvalidStatusTransitionException($from, $to);
         }
 
-        // A draft belongs to its creator, and that is the whole rule for row 1 of 4.2: the role map cannot express
-        // authorship, so the authorship check replaces it here (4.3, step 6).
         if ($from->isDraft()) {
             if ((int) $ticket->created_by !== (int) $actor->getKey()) {
                 throw new InvalidStatusTransitionException($from, $to, __('workflow.draft_not_creator'));
@@ -193,14 +169,12 @@ class TicketWorkflowService
             return;
         }
 
-        // 2. The move is legal but this role may not make it.
         if (! TicketStatus::canTransition($actor->role, $from, $to, $holding)) {
             throw new InvalidStatusTransitionException($from, $to, __('workflow.transition_forbidden_for_role', [
                 'from' => $from->label(), 'to' => $to->label(),
             ]));
         }
 
-        // 3. The target status has a holding kind, and the team that would hold it must have that kind.
         $required = $to->holdingKind();
 
         if ($required !== null) {
@@ -215,32 +189,24 @@ class TicketWorkflowService
             }
 
             if ($named === null && $holding !== $required) {
-                // No team named and the ticket's own team is of the other kind: the form must name the receiving team.
+
                 throw new TeamKindMismatchException($required->value);
             }
         }
 
-        // 3b. Resolving is its own action: it carries the result and the summary, so a plain status change never
-        // lands there (the legacy rule this suite has always asserted, kept after the workflow rewrite).
         if ($to === TicketStatus::Resolved) {
             throw new InvalidStatusTransitionException($from, $to, __('workflow.resolve_needs_the_action'));
         }
 
-        // 4. A handoff needs its comment, a return needs its reason.
         $direction = $this->noteDirection($from, $to);
 
         if ($direction !== null && trim((string) $note) === '') {
             throw new HandoffNoteRequiredException($direction);
         }
 
-        // 5. The closure guard: open tasks stop everyone but the owner, and the owner needs a reason.
         $this->closure->assertCanClose($ticket, $to, $actor, $closureReason);
     }
 
-    /**
-     * The team the ticket is held by after the move: unchanged for a status with no holding kind and for a move that
-     * stays inside the same kind; the team named on the form when the kind changes.
-     */
     private function receivingTeam(TicketStatus $to, ?int $receivingTeamId, ?TeamKind $holding, Ticket $ticket): ?int
     {
         $required = $to->holdingKind();
@@ -256,9 +222,6 @@ class TicketWorkflowService
         return $holding === $required ? (int) $ticket->team_id : null;
     }
 
-    /**
-     * operations may not hand over with open tasks; technical may return only with blocked tasks.
-     */
     private function assertTaskRules(Ticket $ticket, TicketStatus $from, TicketStatus $to): void
     {
         $fromKind = $from->holdingKind();
@@ -301,7 +264,6 @@ class TicketWorkflowService
             ->all();
     }
 
-    /** The write itself. Re-opening (and restoring from the archive) wipes the resolution; archiving keeps it. */
     private function move(Ticket $ticket, TicketStatus $from, TicketStatus $to, ?int $teamId): void
     {
         match (true) {
@@ -342,7 +304,7 @@ class TicketWorkflowService
             ...($closure === null ? [] : ['closure' => $closure]),
         ], $this->reopens($from, $to) ? TicketActivityAction::Reopened : TicketActivityAction::StatusChanged);
 
-        if ($from->isDraft()) { // publishing is not a status change: the people on the ticket hear they were assigned
+        if ($from->isDraft()) {
             $ticket->assignees()->get()->each(fn (User $assignee) => UserAssigned::dispatch($ticket, $assignee, $actor));
         } else {
             WorkItemStatusChanged::dispatch($ticket, $from->value, $to->value, $actor);
@@ -420,10 +382,6 @@ class TicketWorkflowService
         return [];
     }
 
-    /**
-     * A closure that needed the owner override stores the reason and who overrode the open-task rule; an ordinary
-     * closure stores neither, so the columns never claim a reason that was not given.
-     */
     private function recordClosure(Ticket $ticket, TicketStatus $to, User $actor, ?string $reason): void
     {
         if (! $to->isClosed()) {
@@ -472,7 +430,6 @@ class TicketWorkflowService
         return $from === TicketStatus::Resolved && $to !== TicketStatus::Archived;
     }
 
-    /** Which note a move needs, or null when it needs none. */
     private function noteDirection(TicketStatus $from, TicketStatus $to): ?string
     {
         $fromKind = $from->holdingKind();

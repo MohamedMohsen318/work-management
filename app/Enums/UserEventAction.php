@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-/** The few audited things that happen to an account. Stored in user_events.action. */
 enum UserEventAction: string
 {
     use HasOptions;

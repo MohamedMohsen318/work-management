@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Services\Presentation\ComponentsGallery\Samples;
 use PHPUnit\Framework\Attributes\Group;
 
-/** <x-avatars>: overlapping initials circles with a "+N" overflow chip. */
 class AvatarsTest extends ComponentTestCase
 {
     public function test_it_prints_initials_and_the_full_name_as_title(): void

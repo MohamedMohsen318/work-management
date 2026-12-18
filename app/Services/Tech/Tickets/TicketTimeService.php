@@ -8,10 +8,6 @@ use App\Enums\WorkflowOwner;
 use App\Models\Ticket;
 use App\Services\Reports\DurationFormatter;
 
-/**
- * Computes how long a ticket spent with each party (Tech / Operations / Customer) by replaying its activity rows.
- * The owner of the *last* open interval keeps accumulating until the ticket is resolved (or "now").
- */
 class TicketTimeService
 {
     /** @return array{tech: int, operations: int, customer: int} seconds per workflow owner */

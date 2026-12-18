@@ -21,7 +21,6 @@ enum NotificationType: string
         return 'notification_type';
     }
 
-    /** Lucide icon name used by the UI. */
     public function icon(): string
     {
         return match ($this) {
