@@ -1,4 +1,4 @@
-@php($exampleGroups = \App\Support\SprintFieldExamples::forForm())
+@php($exampleGroups = \App\Services\Operations\Work\SprintFieldExamples::forForm())
 <div class="card">
     <h3 class="card-title flex items-center gap-2"><i data-lucide="list-checks" class="w-5 h-5"></i>{{ __('sprint_examples.title') }}</h3>
     <p class="mb-3 text-xs text-gray-500">{{ __('sprint_examples.intro') }}</p>

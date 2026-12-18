@@ -9,7 +9,7 @@ use App\Enums\TicketStatus;
 use App\Enums\UserRole;
 use App\Enums\WorkflowOwner;
 use App\Models\TicketActivity;
-use App\Services\TicketService;
+use App\Services\Tech\Tickets\TicketService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\Phase2World;
 use Tests\TestCase;

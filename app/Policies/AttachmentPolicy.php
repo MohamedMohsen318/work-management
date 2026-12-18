@@ -9,7 +9,7 @@ use App\Models\Attachment;
 use App\Models\Task;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Support\TeamKinds;
+use App\Services\Teams\TeamKinds;
 use Illuminate\Auth\Access\Response;
 
 /**

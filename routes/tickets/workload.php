@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\TicketWorkloadController;
+use App\Http\Controllers\Tech\Tickets\TicketWorkloadController;
 use Illuminate\Support\Facades\Route;
 
 // Item 3: ticket workload table (with the open-tickets and health cards).

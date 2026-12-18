@@ -6,7 +6,7 @@ namespace App\Http\Requests;
 
 use App\Enums\Priority;
 use App\Enums\TicketCategory;
-use App\Support\ReportFilters;
+use App\Services\Reports\ReportFilters;
 use Illuminate\Validation\Rule;
 
 class ReportFilterRequest extends BaseFilterRequest

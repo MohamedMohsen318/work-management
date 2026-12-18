@@ -12,7 +12,7 @@ use App\Models\Team;
 use App\Models\Ticket;
 use App\Services\ReportService;
 use App\Services\SearchService;
-use App\Support\ReportFilters;
+use App\Services\Reports\ReportFilters;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

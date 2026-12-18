@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Migrations;
 
 use App\Models\Ticket;
-use App\Services\TicketShareService;
+use App\Services\Tech\Tickets\TicketShareService;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;

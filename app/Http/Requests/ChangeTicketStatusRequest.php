@@ -6,7 +6,7 @@ namespace App\Http\Requests;
 
 use App\Enums\TicketStatus;
 use App\Models\Ticket;
-use App\Services\TicketClosureGuard;
+use App\Services\Tech\Tickets\TicketClosureGuard;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 

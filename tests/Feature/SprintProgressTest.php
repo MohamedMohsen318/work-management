@@ -13,7 +13,7 @@ use App\Models\TaskActivity;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\OverviewService;
-use App\Services\SprintService;
+use App\Services\Operations\Work\SprintService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Components;
 
 use App\Models\User;
-use App\Support\ComponentsGallery\Samples;
+use App\Services\Presentation\ComponentsGallery\Samples;
 use PHPUnit\Framework\Attributes\Group;
 
 /** <x-avatars>: overlapping initials circles with a "+N" overflow chip. */

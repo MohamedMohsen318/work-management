@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Components;
 
 use App\Models\Ticket;
-use App\Services\TicketInsightService;
+use App\Services\Tech\Tickets\TicketInsightService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Group;
 

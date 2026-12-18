@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Reports;
 
 use App\Enums\TicketCategory;
-use App\Support\ReportFilters;
+use App\Services\Reports\ReportFilters;
 use Carbon\CarbonImmutable;
 use PHPUnit\Framework\TestCase;
 

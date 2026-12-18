@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\Phase5;
 
 use App\Enums\CommentVisibility;
-use App\Exceptions\CommentAttachmentRefusedException;
+use App\Services\Rules\CommentAttachmentRefusedException;
 use App\Models\Attachment;
 use App\Models\Ticket;
 use App\Models\TicketComment;
 use App\Services\AttachmentService;
-use App\Services\TicketCommentService;
+use App\Services\Tech\Tickets\TicketCommentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;

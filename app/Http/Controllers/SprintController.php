@@ -13,7 +13,7 @@ use App\Http\Requests\StoreSprintRequest;
 use App\Http\Requests\UpdateSprintRequest;
 use App\Models\Sprint;
 use App\Services\LookupService;
-use App\Services\SprintService;
+use App\Services\Operations\Work\SprintService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;

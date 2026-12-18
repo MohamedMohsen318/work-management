@@ -9,7 +9,7 @@ use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\TicketComment;
 use App\Models\User;
-use App\Services\TicketShareService;
+use App\Services\Tech\Tickets\TicketShareService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

@@ -7,8 +7,8 @@ namespace Tests\Feature\Share;
 use App\Enums\TicketActivityAction;
 use App\Models\Ticket;
 use App\Models\TicketActivity;
-use App\Services\TicketService;
-use App\Services\TicketShareService;
+use App\Services\Tech\Tickets\TicketService;
+use App\Services\Tech\Tickets\TicketShareService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

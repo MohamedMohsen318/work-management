@@ -12,7 +12,7 @@ use App\Models\Task;
 use App\Models\Ticket;
 use App\Models\TicketActivity;
 use App\Models\User;
-use App\Support\Percent;
+use App\Services\Reports\Percent;
 use Carbon\CarbonInterface;
 
 /**

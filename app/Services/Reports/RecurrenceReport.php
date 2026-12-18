@@ -8,7 +8,7 @@ use App\Enums\ClusterScope;
 use App\Models\IssueCluster;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Support\ReportFilters;
+use App\Services\Reports\ReportFilters;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 

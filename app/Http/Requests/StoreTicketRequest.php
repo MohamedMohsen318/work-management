@@ -7,7 +7,7 @@ namespace App\Http\Requests;
 use App\Enums\Priority;
 use App\Enums\TicketCategory;
 use App\Models\Ticket;
-use App\Support\RichText;
+use App\Services\Content\RichText;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 

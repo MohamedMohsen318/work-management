@@ -7,7 +7,7 @@ namespace Tests\Feature\Phase4;
 use App\Models\Task;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Support\TimelineEntry;
+use App\Services\Activity\TimelineEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

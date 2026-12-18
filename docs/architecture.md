@@ -38,7 +38,9 @@ flowchart LR
   `lockForUpdate()`.
 - **Recorders.** Nothing writes an activity row directly. Services call `ActivityRecorder::record($subject, $action,
   $actor, $meta)`; `ActivityRecorderResolver` picks the table from the subject type (section 5).
-- **Errors.** A `BusinessRuleException` (its subclasses are in `app/Exceptions`) is logged on the `domain` channel and
+- **Models.** Each model keeps its `$fillable` and `$casts` declarations. Relationships live in traits under
+  `app/Models/Relations`, query scopes live in `app/Models/Traits/*Scopes`, and other model behavior lives in traits.
+- **Errors.** A `BusinessRuleException` (its subclasses are in `app/Services/Rules`) is logged on the `domain` channel and
   rendered as a flash error (`back()->withInput()`) or a 422 for JSON.
 
 ## 2. Roles and team kinds
@@ -175,7 +177,7 @@ All four carry `id`, the actor, `action` (a string from the matching enum: `Tick
 `ActivityRecorderResolver` is the only thing that knows which table a subject goes to; every caller asks for
 `ActivityRecorder` and passes a subject. Adding a fifth subject means one branch in the resolver and one recorder.
 
-**The timeline is a read-time merge.** `App\Support\Timeline` reads the activity rows *and* the comments of a subject and
+**The timeline is a read-time merge.** `App\Services\Activity\Timeline` reads the activity rows *and* the comments of a subject and
 returns one stream of `TimelineEntry` objects, sorted by time. Nothing is duplicated into a second table, and the audit
 keeps both. The one dedupe rule: a `comment_added` activity row is suppressed when the comment it names still exists,
 because the comment itself is already in the stream. A customer update appears as the same line with the customer
@@ -244,7 +246,7 @@ Resolving a ticket tells the customer, once:
 ## 10. Reports and the dashboard
 
 - **Reports** are read models in `app/Services/Reports`: `TicketReport`, `TaskReport`, `SprintReport`, `CompanyReport`,
-  `RecurrenceReport`, `SystemReport` and `HandoffReport`, all fed by `ReportFilters` (`app/Support/ReportFilters.php`)
+  `RecurrenceReport`, `SystemReport` and `HandoffReport`, all fed by `ReportFilters` (`app/Services/Reports/ReportFilters.php`)
   and built by `ReportService`. Each report page authorises the request and then builds its own scoped query:
   `ReportController::scopedFilters` narrows the filters to what the signed-in person may see, and the queries read
   through the same visibility rules as the lists.
@@ -291,7 +293,7 @@ flowchart TD
 - `NavigationComposer` feeds the notification bell and blanks out an item the recipient may no longer see.
 - Pagination uses the project's own view (`Paginator::defaultView('vendor.pagination.mmg')`).
 - `/components` (owner only) is a gallery of every Blade component with a live sample: `ComponentsGalleryController`,
-  `App\Support\ComponentsGallery\{Gallery, Catalog, Sections, Samples}`.
+  `App\Services\Presentation\ComponentsGallery\{Gallery, Catalog, Sections, Samples}`.
 
 ## 13. Known issues
 

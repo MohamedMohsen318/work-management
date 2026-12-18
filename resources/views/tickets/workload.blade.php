@@ -38,5 +38,5 @@
     </tr>
     </tbody>
 </table></div></section>
-<p class="text-xs text-gray-500">{{ __('ticket_insights.workload.legend', ['days' => \App\Services\TicketInsightService::SOON_DAYS]) }}</p>
+<p class="text-xs text-gray-500">{{ __('ticket_insights.workload.legend', ['days' => \App\Services\Tech\Tickets\TicketInsightService::SOON_DAYS]) }}</p>
 @endsection

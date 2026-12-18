@@ -14,8 +14,8 @@ use App\Models\TaskComment;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Support\Timeline;
-use App\Support\TimelineEntry;
+use App\Services\Activity\Timeline;
+use App\Services\Activity\TimelineEntry;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -78,21 +78,6 @@ trait TaskRelations
         return $this->hasMany(Attachment::class);
     }
 
-    /** @return array{count: int, bytes: int} the files on the task and on its comments: one budget */
-    public function attachmentUsage(): array
-    {
-        $rows = Attachment::query()
-            ->where(function ($query): void {
-                $query->where('task_id', $this->getKey())
-                    ->orWhereIn('task_comment_id', TaskComment::query()->where('task_id', $this->getKey())->select('id'));
-            })
-            ->toBase()
-            ->selectRaw('count(*) as files, coalesce(sum(size), 0) as bytes')
-            ->first();
-
-        return ['count' => (int) ($rows->files ?? 0), 'bytes' => (int) ($rows->bytes ?? 0)];
-    }
-
     /** @return MorphMany<Link, $this> */
     public function links(): MorphMany
     {
@@ -109,15 +94,5 @@ trait TaskRelations
     public function activities(): HasMany
     {
         return $this->hasMany(TaskActivity::class)->latest('created_at')->latest('id');
-    }
-
-    /**
-     * The timeline: activity rows and comments merged at read time, newest first.
-     *
-     * @return Collection<int, TimelineEntry>
-     */
-    public function timeline(int $limit = 15): Collection
-    {
-        return app(Timeline::class)->forTask($this, $limit);
     }
 }

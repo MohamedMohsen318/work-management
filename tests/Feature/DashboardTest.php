@@ -12,7 +12,7 @@ use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\OverviewService;
-use App\Support\TimelineEntry;
+use App\Services\Activity\TimelineEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;

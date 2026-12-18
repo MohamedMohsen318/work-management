@@ -10,7 +10,7 @@ use App\Models\TaskComment;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\TicketComment;
-use App\Services\TicketCommentService;
+use App\Services\Tech\Tickets\TicketCommentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

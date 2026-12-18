@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Components;
 
-use App\Support\Percent;
+use App\Services\Reports\Percent;
 use PHPUnit\Framework\Attributes\Group;
 
 /** <x-stat-card>: a number with a label, an optional change chip, a hint and a slot. */

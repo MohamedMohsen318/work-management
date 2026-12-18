@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
-use App\Services\TicketInsightService;
+use App\Services\Tech\Tickets\TicketInsightService;
 use Carbon\Carbon;
 use Tests\TestCase;
 

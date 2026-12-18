@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Support\LegacyCustomerClassification;
+use App\Services\Administration\LegacyCustomerClassification;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;

@@ -15,7 +15,7 @@ use App\Services\Reports\Exports\ExportRunner;
 use App\Services\Reports\Exports\TicketCsvExporter;
 use App\Services\Reports\TicketExporter;
 use App\Services\ReportService;
-use App\Support\ReportFilters;
+use App\Services\Reports\ReportFilters;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;

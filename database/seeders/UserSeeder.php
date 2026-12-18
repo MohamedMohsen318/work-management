@@ -7,7 +7,7 @@ namespace Database\Seeders;
 use App\Enums\UserRole;
 use App\Models\Team;
 use App\Models\User;
-use App\Support\TeamKindMap;
+use App\Services\Teams\TeamKindMap;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 

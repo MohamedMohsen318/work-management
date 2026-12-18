@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Qa;
 
-use App\Http\Controllers\TicketController;
+use App\Http\Controllers\Tech\Tickets\TicketController;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;

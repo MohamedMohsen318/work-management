@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports;
 
 use App\Models\Ticket;
-use App\Support\RichText;
+use App\Services\Content\RichText;
 
 /**
  * The one description of an exported ticket row: its columns, its labels and its cells. The CSV, the PDF and the

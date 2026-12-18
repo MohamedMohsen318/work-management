@@ -7,8 +7,8 @@ namespace App\Policies;
 use App\Enums\UserRole;
 use App\Models\Task;
 use App\Models\User;
-use App\Services\TaskTeamGuard;
-use App\Support\TeamKinds;
+use App\Services\Operations\Work\TaskTeamGuard;
+use App\Services\Teams\TeamKinds;
 
 /**
  * Who may do what with a task. A manager plans and assigns inside their own team; a member completes the

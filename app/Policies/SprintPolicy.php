@@ -7,7 +7,7 @@ namespace App\Policies;
 use App\Enums\UserRole;
 use App\Models\Sprint;
 use App\Models\User;
-use App\Support\TeamKinds;
+use App\Services\Teams\TeamKinds;
 
 /**
  * Who may do what with a sprint: the owner, and the technical manager inside their own team. Operations

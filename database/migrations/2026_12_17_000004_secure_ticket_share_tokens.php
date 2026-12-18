@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Ticket;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * M-4: the client link stops being a plaintext key.
+ *
+ * IRREVERSIBLE. down() returns the schema to its previous shape and cannot return the data: SHA-256 is one way, so no
+ * token this migration retires can be restored, and 8.6 forbids restoring one from a backup as well.
+ *
+ * The hash and hint columns are part of the initial tickets schema. What up() does, in this order:
+ *   1. revokes every token that exists: one share_revoked activity row with no causer (a system actor) and the
+ *      reason "deploy", then the expiry and the language are cleared, so no stale end date survives the revoke;
+ *   2. drops share_token, so after this migration there is no column a restored plaintext could be written into.
+ *
+ * The register entry is 8.1 (M-4, irreversible) and the procedure that goes with it is 8.6. `share:inventory` runs
+ * before this migration and produces the reissue worklist; `share:reissue` mints new links afterwards.
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        $this->revokeEveryExistingToken();
+
+        Schema::table('tickets', function (Blueprint $table): void {
+            $table->dropUnique(['share_token']);
+            $table->dropColumn('share_token');
+        });
+    }
+
+    /**
+     * The schema comes back and the links do not: share_token is recreated empty for every ticket, and every link that
+     * worked before the rollback stays dead until it is reissued (8.6).
+     */
+    public function down(): void
+    {
+        Schema::table('tickets', function (Blueprint $table): void {
+            $table->string('share_token', 64)->nullable()->unique()->after('share_locale');
+        });
+    }
+
+    /** Every ticket holding a plaintext token is revoked here, and the record says so without naming the token. */
+    private function revokeEveryExistingToken(): void
+    {
+        $now = now();
+
+        DB::table('tickets')
+            ->whereNotNull('share_token')
+            ->orderBy('id')
+            ->select(['id', 'share_expires_at'])
+            ->chunk(500, function ($tickets) use ($now): void {
+                $rows = [];
+
+                foreach ($tickets as $ticket) {
+                    $rows[] = [
+                        'subject_type' => Ticket::class,
+                        'subject_id' => $ticket->id,
+                        'causer_id' => null,
+                        'event' => 'share_revoked',
+                        'description' => null,
+                        'properties' => json_encode(['reason' => 'deploy', 'previous_expiry' => $ticket->share_expires_at], JSON_THROW_ON_ERROR),
+                        'created_at' => $now,
+                    ];
+                }
+
+                if ($rows !== []) {
+                    DB::table('activity_logs')->insert($rows);
+                }
+            });
+
+        DB::table('tickets')->whereNotNull('share_token')->update([
+            'share_expires_at' => null,
+            'share_locale' => null,
+        ]);
+    }
+};

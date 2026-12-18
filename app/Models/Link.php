@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Relations\LinkRelations;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class Link extends Model
 {
-    /** @var list<string> */
-    protected $fillable = ['linkable_type', 'linkable_id', 'user_id', 'title', 'url'];
+    use LinkRelations;
 
-    /** @return MorphTo<Model, $this> */
-    public function linkable(): MorphTo
-    {
-        return $this->morphTo();
-    }
+    protected $fillable = [
+        'linkable_type',
+        'linkable_id',
+        'user_id',
+        'title',
+        'url',
+    ];
+
+    protected $casts = [];
 }

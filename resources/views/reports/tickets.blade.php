@@ -4,7 +4,7 @@
 @section('content')
 @php($k = $report['kpis'])
 @php($tk = $report['time_kpis'])
-@php($mins = fn (int $m) => \App\Support\DurationFormatter::humanize($m * 60))
+@php($mins = fn (int $m) => \App\Services\Reports\DurationFormatter::humanize($m * 60))
 @php($colors = ['resolved' => '#0a4d2c', 'in_progress' => '#b6f03c', 'on_hold' => '#facc15', 'open' => '#d1d5db', 'reopened' => '#60a5fa', 'waiting_for_operations' => '#9ca3af', 'waiting_for_customer_response' => '#a78bfa', 'archived' => '#6b7280', 'draft' => '#e5e7eb'])
 @php($cvr = $report['created_vs_resolved'])
 @php($line = ['type' => 'line', 'data' => ['labels' => $cvr['labels'], 'datasets' => [['label' => __('ui.reports.created'), 'data' => $cvr['created'], 'borderColor' => '#0a4d2c', 'backgroundColor' => 'rgba(182,240,60,.12)', 'fill' => true, 'tension' => .35, 'pointRadius' => 2], ['label' => __('ui.reports.resolved'), 'data' => $cvr['resolved'], 'borderColor' => '#9be32a', 'tension' => .35, 'pointRadius' => 2]]], 'options' => ['plugins' => ['legend' => ['position' => 'top', 'align' => 'end']], 'scales' => ['y' => ['beginAtZero' => true, 'ticks' => ['precision' => 0]]]]])

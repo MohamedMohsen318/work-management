@@ -8,15 +8,15 @@ use App\Enums\ResolutionResult;
 use App\Enums\TaskStatus;
 use App\Enums\TicketActivityAction;
 use App\Enums\TicketStatus;
-use App\Exceptions\ClosureReasonRequiredException;
+use App\Services\Rules\ClosureReasonRequiredException;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\TicketActivity;
 use App\Models\User;
 use App\Services\Reports\TicketRows;
-use App\Services\TicketClosureGuard;
-use App\Services\TicketService;
+use App\Services\Tech\Tickets\TicketClosureGuard;
+use App\Services\Tech\Tickets\TicketService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

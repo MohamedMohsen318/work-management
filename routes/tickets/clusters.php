@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\IssueClusterController;
+use App\Http\Controllers\Tech\Tickets\IssueClusterController;
 use Illuminate\Support\Facades\Route;
 
 // Loaded by routes/tickets.php behind auth. Recurrence clusters.

@@ -8,8 +8,8 @@ use App\Enums\TicketStatus;
 use App\Enums\UserRole;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Services\TaskTeamGuard;
-use App\Support\TeamKinds;
+use App\Services\Operations\Work\TaskTeamGuard;
+use App\Services\Teams\TeamKinds;
 use Illuminate\Auth\Access\Response;
 
 /**

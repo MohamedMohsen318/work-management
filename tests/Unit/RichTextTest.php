@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
-use App\Support\RichText;
+use App\Services\Content\RichText;
 use DOMDocument;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** The allow-list behind every description (App\Support\RichText). Pure functions: no database needed. */
+/** The allow-list behind every description (App\Services\Content\RichText). Pure functions: no database needed. */
 class RichTextTest extends TestCase
 {
     /** Every element, attribute and URL in $html must be one the helper is allowed to produce. */

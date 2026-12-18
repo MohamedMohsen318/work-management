@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\TaskStatus;
-use App\Exceptions\InvalidStatusTransitionException;
+use App\Services\Rules\InvalidStatusTransitionException;
 use App\Models\Task;
 use App\Models\Team;
-use App\Services\TaskService;
+use App\Services\Operations\Work\TaskService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

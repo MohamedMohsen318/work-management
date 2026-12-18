@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Phase2;
 
 use App\Enums\TicketStatus;
-use App\Exceptions\AssigneeTeamMismatchException;
-use App\Services\TicketPeopleService;
-use App\Services\TicketService;
+use App\Services\Rules\AssigneeTeamMismatchException;
+use App\Services\Tech\Tickets\TicketPeopleService;
+use App\Services\Tech\Tickets\TicketService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\Phase2World;
 use Tests\TestCase;

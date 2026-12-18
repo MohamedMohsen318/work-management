@@ -11,7 +11,7 @@ use App\Services\Reports\Exports\TicketPdfExporter;
 use App\Services\Reports\Exports\TicketXlsxExporter;
 use App\Services\Reports\TicketExporter;
 use App\Services\Reports\TicketRows;
-use App\Support\ReportFilters;
+use App\Services\Reports\ReportFilters;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use OpenSpout\Reader\XLSX\Reader;
 use Tests\TestCase;

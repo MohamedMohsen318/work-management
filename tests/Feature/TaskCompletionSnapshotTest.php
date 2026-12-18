@@ -9,7 +9,7 @@ use App\Models\Task;
 use App\Models\TaskActivity;
 use App\Models\Team;
 use App\Models\User;
-use App\Services\TaskService;
+use App\Services\Operations\Work\TaskService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

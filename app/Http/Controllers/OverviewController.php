@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Services\OverviewService;
-use App\Services\TicketStatusCardsService;
+use App\Services\Tech\Tickets\TicketStatusCardsService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 

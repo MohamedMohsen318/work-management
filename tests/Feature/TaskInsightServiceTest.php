@@ -8,7 +8,7 @@ use App\Enums\TaskStatus;
 use App\Models\Sprint;
 use App\Models\Task;
 use App\Models\Team;
-use App\Services\TaskInsightService;
+use App\Services\Operations\Work\TaskInsightService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

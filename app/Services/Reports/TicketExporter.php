@@ -6,7 +6,7 @@ namespace App\Services\Reports;
 
 use App\Models\Ticket;
 use App\Models\User;
-use App\Support\ReportFilters;
+use App\Services\Reports\ReportFilters;
 use Illuminate\Database\Eloquent\Builder;
 
 /** The only source of ticket export rows (CSV, PDF and Excel). */

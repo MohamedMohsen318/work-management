@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Migrations;
 
-use App\Exceptions\LedgerNotEmptyException;
+use App\Services\Rules\LedgerNotEmptyException;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\ScratchDatabase;
 use Tests\TestCase;

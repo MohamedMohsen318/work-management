@@ -228,7 +228,7 @@ class RichTextFlowTest extends TestCase
 
         $this->assertSame([], $offenders);
         $this->assertSame(['components/rich-text.blade.php'], $renderers);
-        $this->assertStringContainsString('RichText::render(', (string) file_get_contents(app_path('View/Components/RichEditor.php')));
+        $this->assertStringContainsString('RichText::render(', (string) file_get_contents(app_path('Http/Components/RichEditor.php')));
     }
 
     // ------------------------------------------------------------------- editor

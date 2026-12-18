@@ -11,7 +11,7 @@ use App\Enums\UserEventAction;
 use App\Http\Requests\ActivityLogFilterRequest;
 use App\Models\User;
 use App\Services\Reports\ActivityFeedQuery;
-use App\Support\Timeline;
+use App\Services\Activity\Timeline;
 use Illuminate\View\View;
 
 /**

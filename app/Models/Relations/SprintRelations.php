@@ -8,8 +8,8 @@ use App\Models\SprintActivity;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\User;
-use App\Support\Timeline;
-use App\Support\TimelineEntry;
+use App\Services\Activity\Timeline;
+use App\Services\Activity\TimelineEntry;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
@@ -38,15 +38,5 @@ trait SprintRelations
     public function activities(): HasMany
     {
         return $this->hasMany(SprintActivity::class)->latest('created_at')->latest('id');
-    }
-
-    /**
-     * The sprint's activity feed, newest first.
-     *
-     * @return Collection<int, TimelineEntry>
-     */
-    public function timeline(int $limit = 8): Collection
-    {
-        return app(Timeline::class)->forSprint($this, $limit);
     }
 }

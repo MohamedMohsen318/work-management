@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Models\Traits;
 
 use App\Models\Task;
-
 /** Derived state of one task, so no view or service has to repeat the rule. */
 trait TaskState
 {
@@ -26,16 +25,13 @@ trait TaskState
      */
     public function isOverdue(): bool
     {
-        return $this->status->isOpen()
-            && $this->due_date !== null
-            && strcmp($this->due_date->toDateString(), Task::dueDay()) < 0;
+        return $this->status->isOpen() && $this->due_date !== null && strcmp($this->due_date->toDateString(), Task::dueDay()) < 0;
     }
 
     /** Percentage of completed checklist items (0 when the task has no checklist). Uses loaded relation when available. */
     public function checklistPercent(): int
     {
         $items = $this->relationLoaded('checklistItems') ? $this->checklistItems : $this->checklistItems()->get();
-
         return $items->isEmpty() ? 0 : (int) round($items->where('is_done', true)->count() / $items->count() * 100);
     }
 }

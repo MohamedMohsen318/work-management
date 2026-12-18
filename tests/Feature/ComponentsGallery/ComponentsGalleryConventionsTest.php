@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature\ComponentsGallery;
 
-use App\Services\TaskInsightService;
-use App\Services\TicketInsightService;
-use App\Support\ComponentsGallery\Demo;
-use App\Support\ComponentsGallery\Gallery;
-use App\Support\ComponentsGallery\GalleryContext;
-use App\Support\ComponentsGallery\Samples;
-use App\Support\ComponentsGallery\Section;
-use App\Support\ComponentsGallery\SectionDefinition;
-use App\Support\ComponentsGallery\SectionRegistry;
+use App\Services\Operations\Work\TaskInsightService;
+use App\Services\Tech\Tickets\TicketInsightService;
+use App\Services\Presentation\ComponentsGallery\Demo;
+use App\Services\Presentation\ComponentsGallery\Gallery;
+use App\Services\Presentation\ComponentsGallery\GalleryContext;
+use App\Services\Presentation\ComponentsGallery\Samples;
+use App\Services\Presentation\ComponentsGallery\Section;
+use App\Services\Presentation\ComponentsGallery\SectionDefinition;
+use App\Services\Presentation\ComponentsGallery\SectionRegistry;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -97,7 +97,7 @@ class ComponentsGalleryConventionsTest extends TestCase
         $keys = SectionRegistry::keys();
         sort($keys);
 
-        $this->assertSame($this->componentKeysOnDisk(), $keys, 'A component was added or removed: update App\Support\ComponentsGallery\SectionRegistry.');
+        $this->assertSame($this->componentKeysOnDisk(), $keys, 'A component was added or removed: update App\Services\Presentation\ComponentsGallery\SectionRegistry.');
         $this->assertCount(24, $keys);
         $this->assertContains('tasks.backlog-card', $keys);
         $this->assertContains('tasks.health-card', $keys);
@@ -133,8 +133,8 @@ class ComponentsGalleryConventionsTest extends TestCase
     public function test_every_class_in_the_sections_folder_is_registered(): void
     {
         $onDisk = array_map(
-            fn (string $file): string => 'App\\Support\\ComponentsGallery\\Sections\\'.basename($file, '.php'),
-            glob(app_path('Support/ComponentsGallery/Sections/*.php')) ?: [],
+            fn (string $file): string => 'App\\Services\\Presentation\\ComponentsGallery\\Sections\\'.basename($file, '.php'),
+            glob(app_path('Services/Presentation/ComponentsGallery/Sections/*.php')) ?: [],
         );
         $registered = array_values(SectionRegistry::classes());
         sort($onDisk);

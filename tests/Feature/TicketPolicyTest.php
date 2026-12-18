@@ -7,7 +7,7 @@ namespace Tests\Feature;
 use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Support\TicketPermissions;
+use App\Services\Tech\Tickets\TicketPermissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;

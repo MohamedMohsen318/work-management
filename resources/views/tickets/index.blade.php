@@ -76,7 +76,7 @@
             </td>
             <td><x-avatars :users="$ticket->assignees" /></td>
             <td><span class="inline-flex items-center gap-1.5"><i data-lucide="users" class="w-4 h-4 text-gray-500"></i>{{ $ticket->followers_count }}</span></td>
-            @php($deadline = $ticket->status->isOpen() ? \App\Services\TicketInsightService::classify($ticket->due_date) : null)
+            @php($deadline = $ticket->status->isOpen() ? \App\Services\Tech\Tickets\TicketInsightService::classify($ticket->due_date) : null)
             <td class="{{ $deadline === 'overdue' ? 'text-red-600' : '' }}"><x-tickets.countdown :ticket="$ticket" class="block text-xs font-medium" />{{ $ticket->due_date?->translatedFormat('M d, Y') ?? '—' }}</td>
             <td class="text-xs">{{ $ticket->updated_at->translatedFormat('M j, Y, H:i') }}</td>
         </tr>

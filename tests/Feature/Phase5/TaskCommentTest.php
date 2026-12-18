@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Phase5;
 
-use App\Exceptions\TaskAttachmentLimitException;
+use App\Services\Rules\TaskAttachmentLimitException;
 use App\Models\Task;
 use App\Models\TaskComment;
 use App\Models\Team;
 use App\Services\AttachmentService;
-use App\Services\TaskCommentService;
+use App\Services\Operations\Work\TaskCommentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Schema;

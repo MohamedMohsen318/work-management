@@ -7,7 +7,7 @@ namespace Tests\Unit;
 use App\Enums\ResolutionResult;
 use App\Enums\TicketStatus;
 use App\Models\Ticket;
-use App\Services\TicketShareService;
+use App\Services\Tech\Tickets\TicketShareService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

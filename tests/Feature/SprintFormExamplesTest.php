@@ -8,7 +8,7 @@ use App\Enums\SprintStatus;
 use App\Http\Requests\StoreSprintRequest;
 use App\Models\Sprint;
 use App\Models\Team;
-use App\Support\SprintFieldExamples as Examples;
+use App\Services\Operations\Work\SprintFieldExamples as Examples;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;

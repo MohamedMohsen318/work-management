@@ -17,11 +17,14 @@ return new class extends Migration
             $table->text('description')->nullable();
             $table->string('status', 30)->default('to_do')->index();
             $table->string('priority', 20)->index();
+            $table->unsignedSmallInteger('points')->default(1);
             $table->foreignId('team_id')->constrained('teams')->restrictOnDelete();
             // NULL sprint_id means the task lives in the team backlog.
             $table->foreignId('sprint_id')->nullable()->constrained('sprints')->nullOnDelete();
             $table->foreignId('ticket_id')->nullable()->constrained('tickets')->nullOnDelete();
             $table->date('due_date')->nullable()->index();
+            $table->unsignedTinyInteger('escalation_level')->default(0);
+            $table->timestamp('escalated_at')->nullable();
             $table->text('blocked_reason')->nullable();
             $table->timestamp('blocked_at')->nullable();
             $table->foreignId('carried_over_from_sprint_id')->nullable()->constrained('sprints')->nullOnDelete();

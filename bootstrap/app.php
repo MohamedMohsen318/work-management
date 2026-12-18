@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Exceptions\BusinessRuleException;
+use App\Services\Rules\BusinessRuleException;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\LogRequestContext;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
-use App\Support\TrustedProxies;
+use App\Providers\TrustedProxies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -31,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
             });
         },
     )
+    ->withCommands([__DIR__.'/../app/Commands'])
     // Listeners are registered explicitly in App\Providers\NotificationEventServiceProvider; auto-discovery would register them twice.
     ->withEvents(discover: false)
     ->withMiddleware(function (Middleware $middleware) {

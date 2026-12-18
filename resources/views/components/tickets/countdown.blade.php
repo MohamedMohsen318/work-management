@@ -4,7 +4,7 @@
     $counting = $dueAt !== null && ! $ticket->status->isClosed() && ! $ticket->status->isDraft();
     $dateOnly = $counting && $dueAt->format('H:i:s') === '00:00:00';
     $target = $counting ? ($dateOnly ? $dueAt->copy()->addDay() : $dueAt) : null;
-    $state = $counting ? \App\Services\TicketInsightService::classify($dueAt) : null;
+    $state = $counting ? \App\Services\Tech\Tickets\TicketInsightService::classify($dueAt) : null;
     $palette = ['on_time' => 'text-green-700', 'soon' => 'text-amber-600', 'overdue' => 'text-red-600'];
 @endphp
 @if ($counting)
@@ -14,7 +14,7 @@
             <script>
                 (function () {
                     var DAY = 86400000;
-                    var soonDays = {{ \App\Services\TicketInsightService::SOON_DAYS }};
+                    var soonDays = {{ \App\Services\Tech\Tickets\TicketInsightService::SOON_DAYS }};
                     var labels = {{ \Illuminate\Support\Js::from([
                         'left' => __('ticket_countdown.left'),
                         'overdue' => __('ticket_countdown.overdue'),

@@ -7,7 +7,7 @@ namespace App\Policies;
 use App\Enums\UserRole;
 use App\Models\TicketComment;
 use App\Models\User;
-use App\Support\TeamKinds;
+use App\Services\Teams\TeamKinds;
 use Illuminate\Auth\Access\Response;
 
 /**

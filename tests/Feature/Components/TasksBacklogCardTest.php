@@ -6,7 +6,7 @@ namespace Tests\Feature\Components;
 
 use App\Enums\TaskStatus;
 use App\Models\Task;
-use App\Services\TaskInsightService;
+use App\Services\Operations\Work\TaskInsightService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\LoadsTaskAreaRoutes;

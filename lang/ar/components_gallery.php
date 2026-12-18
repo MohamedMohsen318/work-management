@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Texts of the admin components gallery (resources/views/components-gallery and App\Support\ComponentsGallery).
+// Texts of the admin components gallery (resources/views/components-gallery and App\Services\Presentation\ComponentsGallery).
 // Keys under "sample." are placed inside code snippets, so they must not contain < > " ' & @ { }.
 
 return [

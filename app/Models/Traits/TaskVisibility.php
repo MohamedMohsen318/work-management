@@ -9,7 +9,6 @@ use App\Models\Task;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-
 /** Who may see a task, and how that rule is applied to a URL and to every list, counter and lookup. */
 trait TaskVisibility
 {
@@ -38,27 +37,10 @@ trait TaskVisibility
     public function resolveBindingFor(?User $viewer, $value, ?string $field = null): ?Model
     {
         $query = $this->resolveRouteBindingQuery($this, $value, $field);
-
         if ($viewer instanceof User) {
             $query->visibleTo($viewer);
         }
-
         return $query->first();
-    }
-
-    /**
-     * The tasks a person owns: the ones they created or are assigned to. SQL form of isOwnedBy(); the two are the
-     * same rule and are tested against each other.
-     *
-     * @param  Builder<Task>  $query
-     * @return Builder<Task>
-     */
-    public function scopeOwnedBy(Builder $query, User $user): Builder
-    {
-        return $query->where(function (Builder $q) use ($user): void {
-            $q->where('tasks.created_by', $user->id)
-                ->orWhereHas('assignees', fn (Builder $a) => $a->where('users.id', $user->id));
-        });
     }
 
     /**
@@ -70,34 +52,7 @@ trait TaskVisibility
         if ((int) $this->created_by === (int) $user->getKey()) {
             return true;
         }
-
-        return $this->relationLoaded('assignees')
-            ? $this->assignees->contains($user)
-            : $this->assignees()->whereKey($user->getKey())->exists();
-    }
-
-    /**
-     * The scope rule, used by EVERY list, counter and lookup: the owner sees everything; every other
-     * role sees the tasks of their own team, the ones they created or are assigned to, and the tasks of a ticket their
-     * team still holds open work on (the stranded read-only window of 4.7).
-     *
-     * @param  Builder<Task>  $query
-     * @return Builder<Task>
-     */
-    public function scopeVisibleTo(Builder $query, User $user): Builder
-    {
-        if ($user->role === UserRole::Owner) {
-            return $query;
-        }
-
-        return $query->where(function (Builder $q) use ($user): void {
-            $q->ownedBy($user);
-
-            if ($user->team_id !== null) {
-                $q->orWhere('tasks.team_id', $user->team_id)
-                    ->orWhereHas('ticket', fn (Builder $t) => $t->where('tickets.team_id', $user->team_id));
-            }
-        });
+        return $this->relationLoaded('assignees') ? $this->assignees->contains($user) : $this->assignees()->whereKey($user->getKey())->exists();
     }
 
     /** Same rule as scopeVisibleTo for one loaded task (TaskPolicy::view). */
@@ -106,19 +61,15 @@ trait TaskVisibility
         if ($user->role === UserRole::Owner) {
             return true;
         }
-
         if ($this->isOwnedBy($user)) {
             return true;
         }
-
         if ($user->team_id === null) {
             return false;
         }
-
         if ((int) $this->team_id === (int) $user->team_id) {
             return true;
         }
-
         return $this->ticket !== null && (int) $this->ticket->team_id === (int) $user->team_id;
     }
 }

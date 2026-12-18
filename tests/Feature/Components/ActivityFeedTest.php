@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Components;
 
 use App\Enums\TicketActivityAction;
-use App\Support\ComponentsGallery\Samples;
+use App\Services\Presentation\ComponentsGallery\Samples;
 use PHPUnit\Framework\Attributes\Group;
 
 /** <x-activity-feed>: an ordered list of audit-trail rows. */

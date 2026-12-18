@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Traits\TicketCustomerLegacyBehavior;
+use App\Models\Relations\TicketCustomerLegacyRelations;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * The permanent per-ticket ledger: the exact text tickets.customer held before phase 1, and what the
@@ -17,35 +18,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class TicketCustomerLegacy extends Model
 {
-    public const MAPPED = 'mapped';
+    use TicketCustomerLegacyRelations, TicketCustomerLegacyBehavior;
 
-    public const MERGED = 'merged';
+    protected $fillable = [
+        'ticket_id',
+        'raw_customer',
+        'normalized_customer',
+        'company_id',
+        'outcome',
+        'backfilled_at',
+    ];
 
-    public const RECLASSIFIED = 'reclassified';
-
-    public const EMPTY = 'empty';
-
-    public $timestamps = false;
-
-    protected $table = 'ticket_customer_legacy';
-
-    protected $fillable = ['ticket_id', 'raw_customer', 'normalized_customer', 'company_id', 'outcome', 'backfilled_at'];
-
-    /** @return array<string, mixed> */
-    protected function casts(): array
-    {
-        return ['backfilled_at' => 'datetime'];
-    }
-
-    /** @return BelongsTo<Ticket, $this> */
-    public function ticket(): BelongsTo
-    {
-        return $this->belongsTo(Ticket::class);
-    }
-
-    /** @return BelongsTo<Company, $this> */
-    public function company(): BelongsTo
-    {
-        return $this->belongsTo(Company::class)->withTrashed();
-    }
+    protected $casts = [
+        'backfilled_at' => 'datetime',
+    ];
 }

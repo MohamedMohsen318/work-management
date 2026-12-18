@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Support\AccountFootprint;
-use App\Support\TeamKindMap;
+use App\Services\Administration\AccountFootprint;
+use App\Services\Teams\TeamKindMap;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -106,7 +106,7 @@ return new class extends Migration
         if ($unknown !== []) {
             throw new RuntimeException(
                 'M-3 stops before it changes anything: '.count($unknown).' team(s) have no kind in '
-                .'App\Support\TeamKindMap::KIND_BY_NAME, and the new role of every account in them depends on it: '
+                .'App\Services\Teams\TeamKindMap::KIND_BY_NAME, and the new role of every account in them depends on it: '
                 .implode(', ', $unknown).'. '
                 .'Add each name to that map as technical or operations, then run the migration again. Nothing was changed.',
             );

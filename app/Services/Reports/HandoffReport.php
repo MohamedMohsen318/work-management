@@ -8,7 +8,7 @@ use App\Enums\WorkflowOwner;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Support\ReportFilters;
+use App\Services\Reports\ReportFilters;
 use Illuminate\Database\Eloquent\Builder;
 
 /**

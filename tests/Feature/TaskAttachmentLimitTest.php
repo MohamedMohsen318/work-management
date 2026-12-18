@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Exceptions\TicketAttachmentLimitException;
+use App\Services\Rules\TicketAttachmentLimitException;
 use App\Models\Task;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Services\AttachmentService;
-use App\Services\TaskAttachmentGuard;
+use App\Services\Operations\Work\TaskAttachmentGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;

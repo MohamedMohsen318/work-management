@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Phase6;
 
 use App\Enums\ClusterScope;
-use App\Exceptions\CrossCompanyClusterException;
-use App\Exceptions\GeneralTicketClusterException;
+use App\Services\Rules\CrossCompanyClusterException;
+use App\Services\Rules\GeneralTicketClusterException;
 use App\Models\Company;
 use App\Models\IssueCluster;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Services\IssueClusterService;
+use App\Services\Tech\Tickets\IssueClusterService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;

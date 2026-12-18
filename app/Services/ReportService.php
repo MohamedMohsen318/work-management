@@ -13,7 +13,7 @@ use App\Services\Reports\SprintReport;
 use App\Services\Reports\SystemReport;
 use App\Services\Reports\TaskReport;
 use App\Services\Reports\TicketReport;
-use App\Support\ReportFilters;
+use App\Services\Reports\ReportFilters;
 use Illuminate\Database\Eloquent\Builder;
 
 /**

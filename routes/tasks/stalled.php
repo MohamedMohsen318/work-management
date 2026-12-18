@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\StalledTaskController;
+use App\Http\Controllers\Operations\Work\StalledTaskController;
 use Illuminate\Support\Facades\Route;
 
 // Item 6: stalled tasks (blocked inside a sprint) - list + move to another sprint / back to the backlog.

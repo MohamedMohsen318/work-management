@@ -17,20 +17,16 @@ The rules that use these tables are in [architecture.md](architecture.md).
 | `2025_01_01_000002_create_cache_and_jobs_tables` | `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs` |
 | `2025_01_01_000003_create_categories_table` | `categories` (dropped again by `2026_12_15_000001`) |
 | `2025_01_01_000004_create_sprints_table` | `sprints` |
-| `2025_01_01_000005_create_tickets_tables` | `tickets`, `ticket_assignee`, `ticket_follower`, `ticket_status_histories` (dropped by `2026_12_17_000007`) |
-| `2025_01_01_000006_create_tasks_tables` | `tasks`, `task_assignee`, `checklist_items` |
+| `2025_01_01_000005_create_tickets_tables` | `tickets` (including customer and share-link fields), `ticket_assignee`, `ticket_follower`, `ticket_status_histories` (dropped by `2026_12_17_000007`) |
+| `2025_01_01_000006_create_tasks_tables` | `tasks` (including points and escalation fields), `task_assignee`, `checklist_items` |
 | `2025_01_01_000007_create_polymorphic_tables` | `comments` (dropped by `2026_12_17_000008`), `attachments`, `links`, `reminders` |
 | `2025_01_01_000008_create_activity_logs_and_notifications_tables` | `activity_logs` (dropped by `2026_12_17_000007`), `user_notifications` |
-| `2026_12_10_000001_add_share_link_to_tickets_table` | the share columns on `tickets` |
-| `2026_12_11_000001_add_customer_to_tickets_table` | `tickets.customer` (dropped again by `2026_12_17_000002`, kept in `ticket_customer_legacy`) |
-| `2026_12_11_200001_add_points_to_tasks_table` | `tasks.points` |
-| `2026_12_11_200002_add_escalation_to_tasks_table` | `tasks.escalation_level`, `tasks.escalated_at` |
 | `2026_12_11_350000_create_report_exports_table` | `report_exports` |
 | `2026_12_15_000001_replace_categories_with_ticket_category_enum` | `tickets.category` (a string column); drops `categories` |
 | `2026_12_17_000001_create_companies_and_ticket_company_columns` | `companies` (raw DDL, for the generated `active_key` and the CHECK), `company_merges`, `ticket_customer_legacy`, `tickets.company_id`, `tickets.reporter_name`, the generated `tickets.kind` and its two indexes |
 | `2026_12_17_000002_backfill_companies_from_ticket_customer` | fills the ledger from `tickets.customer`, then drops that column |
 | `2026_12_17_000003_five_roles_and_team_kinds` | `teams.kind`, `teams.description`; the five roles in `users.role`; the owner loses its team |
-| `2026_12_17_000004_add_share_token_hash_to_tickets` | `tickets.share_token_hash`, `tickets.share_token_hint`; the old plaintext `share_token` goes |
+| `2026_12_17_000004_secure_ticket_share_tokens` | revokes old links and drops the plaintext `share_token`; hash and hint columns are in the initial tickets schema |
 | `2026_12_17_000005_create_activity_tables` | `ticket_activities`, `task_activities`, `sprint_activities`, `user_events` |
 | `2026_12_17_000006_backfill_activity_tables` | copies the old activity and status-history rows into the four tables |
 | `2026_12_17_000007_drop_activity_logs_and_ticket_status_histories` | drops the two old tables |

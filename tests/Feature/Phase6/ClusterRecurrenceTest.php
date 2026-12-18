@@ -12,7 +12,7 @@ use App\Models\IssueCluster;
 use App\Models\Team;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Services\IssueClusterService;
+use App\Services\Tech\Tickets\IssueClusterService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;

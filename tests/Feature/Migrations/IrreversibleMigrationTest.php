@@ -17,7 +17,7 @@ use Tests\TestCase;
  */
 final class IrreversibleMigrationTest extends TestCase
 {
-    private const M4 = 'database/migrations/2026_12_17_000004_add_share_token_hash_to_tickets.php';
+    private const M4 = 'database/migrations/2026_12_17_000004_secure_ticket_share_tokens.php';
 
     private const DATABASE = ScratchDatabase::PREFIX.'share_token';
 
@@ -106,8 +106,8 @@ final class IrreversibleMigrationTest extends TestCase
         $schema = $db->getSchemaBuilder();
 
         $this->assertTrue($schema->hasColumn('tickets', 'share_token'), 'the schema is back');
-        $this->assertFalse($schema->hasColumn('tickets', 'share_token_hash'));
-        $this->assertFalse($schema->hasColumn('tickets', 'share_token_hint'));
+        $this->assertTrue($schema->hasColumn('tickets', 'share_token_hash'));
+        $this->assertTrue($schema->hasColumn('tickets', 'share_token_hint'));
 
         $this->assertSame(0, $db->table('tickets')->whereNotNull('share_token')->count(), 'every row is empty: no token comes back');
         $this->assertSame(1, $db->table('tickets')->count(), 'and the ticket itself is still there');

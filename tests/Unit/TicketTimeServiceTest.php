@@ -6,7 +6,7 @@ namespace Tests\Unit;
 
 use App\Enums\TicketStatus;
 use App\Models\Ticket;
-use App\Services\TicketTimeService;
+use App\Services\Tech\Tickets\TicketTimeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;

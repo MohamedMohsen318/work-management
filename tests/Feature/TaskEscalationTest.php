@@ -11,7 +11,7 @@ use App\Models\Task;
 use App\Models\Team;
 use App\Models\User;
 use App\Notifications\WorkItemNotification;
-use App\Services\TaskEscalationService;
+use App\Services\Operations\Work\TaskEscalationService;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;

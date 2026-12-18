@@ -23,6 +23,12 @@ return new class extends Migration
             $table->boolean('needs_tech')->default(false);
             $table->dateTime('due_date')->nullable()->index();
             $table->foreignId('created_by')->constrained('users')->restrictOnDelete();
+            $table->string('customer', 150)->nullable()->index();
+            $table->string('share_token', 64)->nullable()->unique();
+            $table->char('share_token_hash', 64)->nullable()->charset('ascii')->collation('ascii_bin')->unique();
+            $table->string('share_token_hint', 6)->nullable();
+            $table->timestamp('share_expires_at')->nullable();
+            $table->string('share_locale', 5)->nullable();
             $table->string('resolution_result', 20)->nullable();
             $table->text('resolution_summary')->nullable();
             $table->timestamp('resolved_at')->nullable()->index();

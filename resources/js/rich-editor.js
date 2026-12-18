@@ -7,7 +7,7 @@ import Underline from '@tiptap/extension-underline';
  * Mounts TipTap into every <div data-rich-editor> rendered by <x-rich-editor>.
  *
  * The editor only produces the markup the server accepts (p, br, strong, em, u, s, ul, ol, li, h2, h3, blockquote,
- * code, pre, a[href]) but it is NOT trusted: App\Support\RichText sanitises again on every write.
+ * code, pre, a[href]) but it is NOT trusted: the server sanitises again on every write.
  * The <textarea> keeps the HTML and is what gets submitted; without JavaScript it simply stays a textarea.
  */
 const SAFE_URL = /^(https?:\/\/|mailto:)/i;

@@ -12,7 +12,7 @@ use App\Models\Ticket;
 use App\Models\TicketActivity;
 use App\Models\User;
 use App\Services\ReportService;
-use App\Support\ReportFilters;
+use App\Services\Reports\ReportFilters;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;

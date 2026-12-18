@@ -6,7 +6,7 @@ namespace Tests\Feature\Components;
 
 use App\Enums\Priority;
 use App\Models\Ticket;
-use App\Services\TicketInsightService;
+use App\Services\Tech\Tickets\TicketInsightService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Group;
 

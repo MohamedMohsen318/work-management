@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Observers;
 
-use App\Contracts\ActivityRecorder;
+use App\Services\Activity\ActivityRecorder;
 use App\Enums\SprintActivityAction;
 use App\Enums\SprintStatus;
 use App\Models\Sprint;
-use App\Support\ActivityDiff;
+use App\Services\Activity\ActivityDiff;
 
 class SprintObserver
 {

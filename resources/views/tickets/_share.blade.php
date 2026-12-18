@@ -1,5 +1,5 @@
 @php
-    $shares = app(\App\Services\TicketShareService::class);
+    $shares = app(\App\Services\Tech\Tickets\TicketShareService::class);
     $hasLink = $ticket->share_token_hash !== null;
     $active = $hasLink && $shares->isActive($ticket);
     $shown = session('share_link');

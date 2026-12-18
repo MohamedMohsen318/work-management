@@ -6,10 +6,10 @@ namespace App\Models;
 
 use App\Enums\ClusterScope;
 use App\Enums\ClusterStatus;
-use Illuminate\Database\Eloquent\Builder;
+use App\Models\Traits\IssueClusterBehavior;
+use App\Models\Relations\IssueClusterRelations;
+use App\Models\Traits\IssueClusterScopes;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -38,79 +38,26 @@ use Illuminate\Support\Carbon;
  */
 class IssueCluster extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, IssueClusterRelations, IssueClusterScopes, IssueClusterBehavior;
 
-    /** @var list<string> */
-    protected $fillable = ['title', 'scope', 'company_id', 'root_cause', 'status', 'first_seen_at', 'last_seen_at', 'created_by', 'merged_into_cluster_id'];
+    protected $fillable = [
+        'title',
+        'scope',
+        'company_id',
+        'root_cause',
+        'status',
+        'first_seen_at',
+        'last_seen_at',
+        'created_by',
+        'merged_into_cluster_id',
+    ];
 
-    /** @return array<string, mixed> */
-    protected function casts(): array
-    {
-        return [
-            'scope' => ClusterScope::class,
-            'status' => ClusterStatus::class,
-            'first_seen_at' => 'datetime',
-            'last_seen_at' => 'datetime',
-            'occurrences_count' => 'integer',
-            'merged_into_cluster_id' => 'integer',
-        ];
-    }
-
-    /** @return BelongsTo<Company, $this> */
-    public function company(): BelongsTo
-    {
-        return $this->belongsTo(Company::class)->withTrashed();
-    }
-
-    /** @return BelongsTo<User, $this> */
-    public function creator(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'created_by')->withTrashed();
-    }
-
-    /** The cluster this one was folded into, if a company merge folded it. @return BelongsTo<self, $this> */
-    public function mergedInto(): BelongsTo
-    {
-        return $this->belongsTo(self::class, 'merged_into_cluster_id')->withTrashed();
-    }
-
-    /** @return HasMany<self, $this> */
-    public function mergedClusters(): HasMany
-    {
-        return $this->hasMany(self::class, 'merged_into_cluster_id');
-    }
-
-    /** @return HasMany<Ticket, $this> */
-    public function tickets(): HasMany
-    {
-        return $this->hasMany(Ticket::class, 'cluster_id')->orderBy('occurrence_number')->orderBy('id');
-    }
-
-    /** Every ticket, the deleted ones included: the counter counts them, so the page and the counter agree. */
-    public function allTickets(): HasMany
-    {
-        return $this->hasMany(Ticket::class, 'cluster_id')->withTrashed()->orderBy('occurrence_number')->orderBy('id');
-    }
-
-    /** @param Builder<self> $query */
-    public function scopeSystemWide(Builder $query): Builder
-    {
-        return $query->where('scope', ClusterScope::System->value);
-    }
-
-    /** @param Builder<self> $query */
-    public function scopeForCompany(Builder $query, ?int $companyId): Builder
-    {
-        return $query->where('scope', ClusterScope::Company->value)->where('company_id', $companyId);
-    }
-
-    public function isResolved(): bool
-    {
-        return $this->status === ClusterStatus::Resolved;
-    }
-
-    public function isMerged(): bool
-    {
-        return $this->merged_into_cluster_id !== null;
-    }
+    protected $casts = [
+        'scope' => ClusterScope::class,
+        'status' => ClusterStatus::class,
+        'first_seen_at' => 'datetime',
+        'last_seen_at' => 'datetime',
+        'occurrences_count' => 'integer',
+        'merged_into_cluster_id' => 'integer',
+    ];
 }

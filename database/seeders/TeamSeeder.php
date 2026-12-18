@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Models\Team;
-use App\Support\TeamKindMap;
+use App\Services\Teams\TeamKindMap;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -46,7 +46,7 @@ class TeamSeeder extends Seeder
             $kind = TeamKindMap::kindFor($name);
 
             if ($kind === null) {
-                throw new \RuntimeException('TeamSeeder: '.$name.' has no kind in App\Support\TeamKindMap. The two lists have to name the same teams.');
+                throw new \RuntimeException('TeamSeeder: '.$name.' has no kind in App\Services\Teams\TeamKindMap. The two lists have to name the same teams.');
             }
 
             Team::query()->updateOrCreate(['slug' => Str::slug($name)], [

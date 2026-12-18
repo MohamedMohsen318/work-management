@@ -7,8 +7,8 @@ namespace App\Http\Controllers;
 use App\Enums\CommentVisibility;
 use App\Models\TaskComment;
 use App\Models\TicketComment;
-use App\Services\TaskCommentService;
-use App\Services\TicketCommentService;
+use App\Services\Operations\Work\TaskCommentService;
+use App\Services\Tech\Tickets\TicketCommentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 

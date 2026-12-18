@@ -9,7 +9,7 @@ use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use App\Models\TicketActivity;
 use App\Models\User;
-use App\Services\TicketInsightService;
+use App\Services\Tech\Tickets\TicketInsightService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;

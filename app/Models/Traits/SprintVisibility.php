@@ -10,7 +10,6 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
-
 /** Who may see a sprint, and how that rule is applied to a URL and to every list, counter and lookup. */
 trait SprintVisibility
 {
@@ -22,34 +21,10 @@ trait SprintVisibility
     {
         $query = $this->resolveRouteBindingQuery($this, $value, $field);
         $user = Auth::user();
-
         if ($user instanceof User) {
             $query->visibleTo($user);
         }
-
         return $query->first();
-    }
-
-    /**
-     * The scope rule: the owner sees everything; every other role sees the sprints of their own team
-     * and the ones they created (sprints have no assignees or followers).
-     *
-     * @param  Builder<Sprint>  $query
-     * @return Builder<Sprint>
-     */
-    public function scopeVisibleTo(Builder $query, User $user): Builder
-    {
-        if ($user->role === UserRole::Owner) {
-            return $query;
-        }
-
-        return $query->where(function (Builder $q) use ($user): void {
-            $q->where('sprints.created_by', $user->id);
-
-            if ($user->team_id !== null) {
-                $q->orWhere('sprints.team_id', $user->team_id);
-            }
-        });
     }
 
     /** Same rule as scopeVisibleTo for one loaded sprint (SprintPolicy::view). */
@@ -58,8 +33,6 @@ trait SprintVisibility
         if ($user->role === UserRole::Owner) {
             return true;
         }
-
-        return ($user->team_id !== null && (int) $this->team_id === (int) $user->team_id)
-            || (int) $this->created_by === (int) $user->id;
+        return $user->team_id !== null && (int) $this->team_id === (int) $user->team_id || (int) $this->created_by === (int) $user->id;
     }
 }

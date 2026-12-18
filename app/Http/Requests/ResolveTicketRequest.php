@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Enums\ResolutionResult;
-use App\Services\TicketClosureGuard;
+use App\Services\Tech\Tickets\TicketClosureGuard;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 

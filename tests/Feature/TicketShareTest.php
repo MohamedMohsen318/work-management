@@ -9,8 +9,8 @@ use App\Enums\TicketCategory;
 use App\Enums\TicketStatus;
 use App\Models\Team;
 use App\Models\Ticket;
-use App\Services\TicketShareService;
-use App\Support\ShareLink;
+use App\Services\Tech\Tickets\TicketShareService;
+use App\Services\Tech\Tickets\ShareLink;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

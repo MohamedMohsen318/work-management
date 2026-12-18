@@ -6,7 +6,7 @@ namespace Tests\Feature\Share;
 
 use App\Models\Company;
 use App\Models\Ticket;
-use App\Services\TicketShareService;
+use App\Services\Tech\Tickets\TicketShareService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Tests\TestCase;

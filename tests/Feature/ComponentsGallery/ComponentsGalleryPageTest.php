@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\ComponentsGallery;
 
-use App\Support\ComponentsGallery\SectionRegistry;
+use App\Services\Presentation\ComponentsGallery\SectionRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;

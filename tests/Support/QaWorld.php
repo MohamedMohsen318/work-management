@@ -21,7 +21,7 @@ use App\Models\TicketComment;
 use App\Models\User;
 use App\Models\UserNotification;
 use App\Services\AttachmentService;
-use App\Support\TeamKinds;
+use App\Services\Teams\TeamKinds;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 

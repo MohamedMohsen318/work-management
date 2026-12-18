@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
-use App\Support\DurationFormatter;
-use App\Support\Percent;
-use App\Support\ReportFilters;
+use App\Services\Reports\DurationFormatter;
+use App\Services\Reports\Percent;
+use App\Services\Reports\ReportFilters;
 use Illuminate\Support\Facades\App;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;

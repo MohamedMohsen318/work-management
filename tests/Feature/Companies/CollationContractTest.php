@@ -14,8 +14,8 @@ use Tests\TestCase;
 
 /**
  * The company name is compared case-insensitively and accent-insensitively
- * (utf8mb4_unicode_ci), and the share token hash is compared exactly (ascii_bin). Both halves exist since phase 3
- * arrived with M-4.
+ * (utf8mb4_unicode_ci), and the share token hash is compared exactly (ascii_bin). Both collations are checked
+ * against the current schema; the hash columns are part of the initial tickets schema.
  */
 class CollationContractTest extends TestCase
 {
@@ -124,7 +124,7 @@ class CollationContractTest extends TestCase
 
     public function test_the_share_token_hash_is_compared_exactly_and_the_plaintext_column_is_gone(): void
     {
-        $this->assertSame('ascii_bin', $this->collations('tickets')['share_token_hash'] ?? null, 'M-4: the hash is compared byte for byte (6.2, G-5)');
+        $this->assertSame('ascii_bin', $this->collations('tickets')['share_token_hash'] ?? null, 'the hash is compared byte for byte (6.2, G-5)');
         $this->assertFalse(DB::getSchemaBuilder()->hasColumn('tickets', 'share_token'), 'M-4 dropped the plaintext column');
     }
 }

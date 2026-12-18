@@ -6,12 +6,12 @@ namespace Tests\Feature;
 
 use App\Enums\SprintStatus;
 use App\Enums\TaskStatus;
-use App\Exceptions\SprintStateException;
-use App\Exceptions\TeamMismatchException;
+use App\Services\Rules\SprintStateException;
+use App\Services\Rules\TeamMismatchException;
 use App\Models\Sprint;
 use App\Models\Task;
 use App\Models\Team;
-use App\Services\TaskService;
+use App\Services\Operations\Work\TaskService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\LoadsTaskAreaRoutes;
