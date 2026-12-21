@@ -81,10 +81,12 @@ Code style (available):
 vendor/bin/pint --test
 ```
 
-Static analysis (planned):
+Static analysis (available):
 ```bash
 vendor/bin/phpstan analyse --no-progress
 ```
+
+Level 5 over `app/` and `config/`. No baseline file.
 
 Test suite (available):
 ```bash
