@@ -14,11 +14,14 @@ Read this file, `CONTRIBUTING.md` and `SECURITY.md` before the first change in a
 
 | Item | State |
 | --- | --- |
-| Application code | planned |
-| `composer.json`, `package.json` | planned |
-| `.env.example` and local setup instructions | planned |
+| Laravel application scaffold | present |
+| `composer.json`, `package.json` | present |
+| Local setup instructions | present |
+| `.env.example` final template | pending Issue #4 |
 | CI workflow | planned |
-| Test suite and test database | planned |
+| Test suite and PHPUnit setup | pending Issue #6 |
+| PHPUnit configuration and automated tests | pending Issue #6 |
+| Dedicated MySQL test database | pending Issue #14 |
 | `LICENSE` | planned |
 | Releases | none; the project is pre-release |
 
@@ -103,7 +106,7 @@ A documentation-only change does not require the application gates. Do not insta
 
 ## 6. Folder structure and responsibilities
 
-Today:
+Current structure:
 
 | Path | Responsibility |
 | --- | --- |
@@ -112,20 +115,17 @@ Today:
 | `.github/ISSUE_TEMPLATE/` | Issue forms and the blank-issue configuration |
 | `.github/` | Pull request template |
 
-Planned, added with the application scaffolding. This is the standard Laravel 12 layout; the owner's code-style guide is authoritative for anything beyond it, and this table is corrected when that guide lands.
+The following paths are part of the Laravel 12 application scaffold. The owner's code-style guide is authoritative for anything beyond it.
 
 | Path | Responsibility |
 | --- | --- |
 | `app/` | Application code: controllers, requests, policies, services, models |
 | `routes/` | Route definitions |
 | `resources/views/` | Blade templates |
-| `resources/lang/` | Translation files |
 | `database/migrations/` | Schema migrations |
 | `database/seeders/` | Seed data |
-| `tests/` | Automated tests |
 | `config/` | Configuration files |
 | `public/` | Web root |
-| `docs/` | Project documentation beyond the root files |
 
 ## 7. Coding rules
 
