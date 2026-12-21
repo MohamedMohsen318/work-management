@@ -36,7 +36,7 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.head_ref || github.ref }}
 
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
@@ -57,6 +57,9 @@ jobs:
 
       - name: Install the dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Check the platform requirements
+        run: composer check-platform-reqs
 
       - name: Prepare the environment
         run: |
