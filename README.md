@@ -7,13 +7,13 @@ Manage tickets, tasks, backlog, sprints, reports and a customer-facing status pa
 ## Technology Stack
 
 - Laravel 12
-- PHP 8.2 or later
+- PHP 8.4 or later
 - Blade
 - MySQL
 
 ## Requirements
 
-- PHP 8.2+
+- PHP 8.4 or later with the `bcmath`, `ctype`, `intl`, `json`, `mbstring`, `openssl`, `pdo`, `tokenizer` and `xml` extensions
 - Composer
 - MySQL
 - Node.js and npm (required when front-end dependencies are introduced)

@@ -33,7 +33,7 @@ The State column says which commands run today. A command stays planned until th
 
 | Purpose | Command | State |
 | --- | --- | --- |
-| Install PHP dependencies | `composer install` | planned |
+| Install PHP dependencies | `composer install` | available |
 | Create the local environment file | `cp .env.example .env` | available |
 | Generate the application key | `php artisan key:generate` | planned |
 | Run database migrations | `php artisan migrate` | planned |
