@@ -21,7 +21,7 @@ Read this file, `CONTRIBUTING.md` and `SECURITY.md` before the first change in a
 | CI workflow | planned |
 | Test suite and PHPUnit setup | pending Issue #6 |
 | PHPUnit configuration and automated tests | pending Issue #6 |
-| Dedicated MySQL test database | pending Issue #14 |
+| Dedicated MySQL test database | present |
 | `LICENSE` | planned |
 | Releases | none; the project is pre-release |
 
@@ -41,7 +41,7 @@ None of these commands runs today: there is no `composer.json`, no `.env.example
 | Install front-end dependencies | `npm ci` | planned |
 | Build front-end assets | `npm run build` | planned |
 
-Test database: planned. When the suite lands it runs against a dedicated MySQL database, never the development database, and the database name is recorded here at the same time.
+Test database: `work_management_test`. Development database: `work_management`, both on MySQL at `127.0.0.1:3306`. The suite runs against `work_management_test` and never against the development database; the PHPUnit configuration pins that connection (Issue #6), and `config/database.php` defaults to `mysql`. Each database is created once on the developer's machine; the test run drops and recreates its own tables.
 
 ## 4. Quality gates
 
