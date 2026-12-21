@@ -2,7 +2,7 @@
 
 Work management for small software teams: tickets, tasks, backlog, sprints, reports and a customer status page.
 Stack: Laravel 12, Blade templates and MySQL.
-State: pre-application. The repository holds documentation and repository configuration only; no application code exists yet.
+State: the Laravel 12 scaffold is committed and documented. Application features arrive issue by issue; `docs/architecture.md` holds the structure and the rules for each layer.
 
 ## 1. Who this is for
 
@@ -106,26 +106,32 @@ A documentation-only change does not require the application gates. Do not insta
 
 ## 6. Folder structure and responsibilities
 
-Current structure:
+[`docs/architecture.md`](docs/architecture.md) describes the structure and the rules for each layer. This table is the short version and must match it.
 
-| Path | Responsibility |
-| --- | --- |
-| `/` | Project documents: `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md` |
-| `/` | Repository configuration: `.editorconfig`, `.gitattributes` |
-| `.github/ISSUE_TEMPLATE/` | Issue forms and the blank-issue configuration |
-| `.github/` | Pull request template |
-
-The following paths are part of the Laravel 12 application scaffold. The owner's code-style guide is authoritative for anything beyond it.
-
-| Path | Responsibility |
-| --- | --- |
-| `app/` | Application code: controllers, requests, policies, services, models |
-| `routes/` | Route definitions |
-| `resources/views/` | Blade templates |
-| `database/migrations/` | Schema migrations |
-| `database/seeders/` | Seed data |
-| `config/` | Configuration files |
-| `public/` | Web root |
+| Path | Responsibility | State |
+| --- | --- | --- |
+| `/` | Project documents (`README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`) and repository configuration (`.editorconfig`, `.gitattributes`) | present |
+| `.github/` | Issue forms, the pull request template and the CI workflow | present; CI workflow pending Issue #8 |
+| `docs/` | `docs/architecture.md` and `docs/schema.md` | architecture present; schema pending Issue #12 |
+| `app/Http/Controllers/` | Controllers: request handling only | present |
+| `app/Http/Requests/` | Form requests: validation and input normalisation | pending Issue #11 |
+| `app/Http/Middleware/` | HTTP middleware | pending Issue #11 |
+| `app/Models/` | Eloquent models: relationships, casts and query scopes | present |
+| `app/Policies/` | Authorization policies, one per model | pending Issue #11 |
+| `app/Providers/` | Service container bindings | present |
+| `app/Services/` | Business rules, one service per aggregate | pending Issue #11 |
+| `bootstrap/` | Framework bootstrap and middleware registration | present |
+| `config/` | Configuration files | present |
+| `database/factories/` | Model factories for tests and seeders | present |
+| `database/migrations/` | Schema migrations | present |
+| `database/seeders/` | Seed data | present |
+| `lang/` | Translation files, `ar` primary with `en` as the fallback | pending Issue #11 |
+| `public/` | Web root | present |
+| `resources/css/`, `resources/js/` | Front-end sources | present |
+| `resources/views/` | Blade templates | present |
+| `routes/` | Route definitions (`web.php`, `console.php`) | present |
+| `storage/` | Framework runtime storage | present |
+| `tests/` | Automated tests, `Feature/` and `Unit/` | pending Issue #6 |
 
 ## 7. Coding rules
 
