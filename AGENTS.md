@@ -74,9 +74,9 @@ Names check. Search `AGENTS.md`, `CONTRIBUTING.md` and `.github/` for assistant,
 
 ### 4.2 Application gates (planned)
 
-None of these runs today. Each becomes mandatory the day the application is scaffolded.
+The code style gate runs today. The rest become mandatory with the issue that installs each one.
 
-Code style:
+Code style (available):
 ```bash
 vendor/bin/pint --test
 ```
