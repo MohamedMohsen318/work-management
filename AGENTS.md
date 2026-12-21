@@ -74,17 +74,19 @@ Names check. Search `AGENTS.md`, `CONTRIBUTING.md` and `.github/` for assistant,
 
 ### 4.2 Application gates (planned)
 
-None of these runs today. Each becomes mandatory the day the application is scaffolded.
+The static analysis gate runs today. The rest become mandatory with the issue that installs each one.
 
 Code style:
 ```bash
 vendor/bin/pint --test
 ```
 
-Static analysis:
+Static analysis (available):
 ```bash
 vendor/bin/phpstan analyse --no-progress
 ```
+
+Level 5 over `app/` and `config/`. No baseline file.
 
 Test suite:
 ```bash
