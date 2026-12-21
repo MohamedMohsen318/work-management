@@ -19,8 +19,8 @@ Read this file, `CONTRIBUTING.md` and `SECURITY.md` before the first change in a
 | Local setup instructions | present |
 | `.env.example` final template | present |
 | CI workflow | planned |
-| Test suite and PHPUnit setup | pending Issue #6 |
-| PHPUnit configuration and automated tests | pending Issue #6 |
+| Test suite and PHPUnit setup | present |
+| PHPUnit configuration and automated tests | present |
 | Dedicated MySQL test database | present |
 | `LICENSE` | planned |
 | Releases | none; the project is pre-release |
@@ -72,26 +72,26 @@ YAML under `.github/`. No validator is installed yet, so paste the file into the
 
 Names check. Search `AGENTS.md`, `CONTRIBUTING.md` and `.github/` for assistant, AI service, product and person names; the expected result is no matches. The list of names is kept outside this repository so that the check does not reintroduce them.
 
-### 4.2 Application gates (planned)
+### 4.2 Application gates
 
-The code style gate runs today. The rest become mandatory with the issue that installs each one.
+The gates below say which of them run today. The rest become mandatory with the issue that installs each one.
 
 Code style (available):
 ```bash
 vendor/bin/pint --test
 ```
 
-Static analysis:
+Static analysis (planned):
 ```bash
 vendor/bin/phpstan analyse --no-progress
 ```
 
-Test suite:
+Test suite (available):
 ```bash
 php artisan test
 ```
 
-Dependency advisories:
+Dependency advisories (planned):
 ```bash
 composer audit
 ```
