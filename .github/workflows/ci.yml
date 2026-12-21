@@ -35,6 +35,8 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
@@ -43,8 +45,29 @@ jobs:
           extensions: bcmath, ctype, intl, json, mbstring, openssl, pdo, pdo_mysql, tokenizer, xml
           coverage: none
 
+      - name: Cache the Composer packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
+
+      - name: Validate the Composer files
+        run: composer validate --strict --no-check-publish
+
       - name: Install the dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare the environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Create the development database
+        run: mysql --host=127.0.0.1 --user=root --execute="CREATE DATABASE IF NOT EXISTS work_management;"
+
+      - name: Run the migrations
+        run: php artisan migrate --force
 
       - name: Code style
         run: vendor/bin/pint --test
@@ -54,3 +77,6 @@ jobs:
 
       - name: Tests
         run: php artisan test
+
+      - name: Check the dependencies for advisories
+        run: composer audit
