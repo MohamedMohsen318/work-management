@@ -17,11 +17,11 @@ Read this file, `CONTRIBUTING.md` and `SECURITY.md` before the first change in a
 | Laravel application scaffold | present |
 | `composer.json`, `package.json` | present |
 | Local setup instructions | present |
-| `.env.example` final template | pending Issue #4 |
+| `.env.example` final template | present |
 | CI workflow | planned |
 | Test suite and PHPUnit setup | present |
 | PHPUnit configuration and automated tests | present |
-| Dedicated MySQL test database | pending Issue #14 |
+| Dedicated MySQL test database | present |
 | `LICENSE` | planned |
 | Releases | none; the project is pre-release |
 
@@ -29,19 +29,19 @@ Present today: `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE
 
 ## 3. Setup and run commands (planned)
 
-None of these commands runs today: there is no `composer.json`, no `.env.example`, no asset pipeline and no application. They are the agreed commands for the day each one becomes possible, and each stays marked planned until the file it needs is committed.
+The State column says which commands run today. A command stays planned until the file it needs is committed: the front-end commands wait for their dependencies, and the database commands need a MySQL server on the developer's machine.
 
 | Purpose | Command | State |
 | --- | --- | --- |
 | Install PHP dependencies | `composer install` | planned |
-| Create the local environment file | `cp .env.example .env` | planned |
+| Create the local environment file | `cp .env.example .env` | available |
 | Generate the application key | `php artisan key:generate` | planned |
 | Run database migrations | `php artisan migrate` | planned |
 | Start the local server | `php artisan serve` | planned |
 | Install front-end dependencies | `npm ci` | planned |
 | Build front-end assets | `npm run build` | planned |
 
-Test database: planned. When the suite lands it runs against a dedicated MySQL database, never the development database, and the database name is recorded here at the same time.
+Test database: `work_management_test`. Development database: `work_management`, both on MySQL at `127.0.0.1:3306`. The suite runs against `work_management_test` and never against the development database; the PHPUnit configuration pins that connection (Issue #6), and `config/database.php` defaults to `mysql`. Each database is created once on the developer's machine; the test run drops and recreates its own tables.
 
 ## 4. Quality gates
 
