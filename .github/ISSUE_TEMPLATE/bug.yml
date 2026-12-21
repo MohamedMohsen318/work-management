@@ -1,0 +1,36 @@
+name: Bug report
+description: Report something that does not work as described.
+title: "fix: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report a security vulnerability here. Read the security policy first: https://github.com/MohamedMohsen318/work-management/blob/main/SECURITY.md
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What happened, and what did you expect instead?
+      placeholder: The task list shows an empty page instead of the tasks of the selected sprint.
+    validations:
+      required: true
+  - type: textarea
+    id: steps-to-reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps that lead to the problem, starting from a fresh session.
+      placeholder: |
+        1. Sign in as a team member.
+        2. Open Sprints and select the current sprint.
+        3. Open the task list.
+        4. The page is empty.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser and version, operating system, and where you saw the problem (local, demo or deployed).
+      placeholder: Firefox 133 on Windows 11, local
+    validations:
+      required: true
