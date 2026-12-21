@@ -74,9 +74,9 @@ Names check. Search `AGENTS.md`, `CONTRIBUTING.md` and `.github/` for assistant,
 
 ### 4.2 Application gates
 
-The test suite runs today. The other gates are planned and become mandatory with the issue that installs each one.
+The gates below say which of them run today. The rest become mandatory with the issue that installs each one.
 
-Code style (planned):
+Code style (available):
 ```bash
 vendor/bin/pint --test
 ```

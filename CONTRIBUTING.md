@@ -76,14 +76,14 @@ YAML under `.github/`. No validator is installed yet: paste the file into the Gi
 
 ### Application gates
 
-None of these runs today. The repository has no `composer.json`, no application code and no test suite; each gate becomes mandatory the day the file it needs is committed.
+The code style gate runs today. The rest become mandatory with the issue that installs each one.
 
 Install PHP dependencies:
 ```bash
 composer install
 ```
 
-Code style:
+Code style (available):
 ```bash
 vendor/bin/pint --test
 ```
