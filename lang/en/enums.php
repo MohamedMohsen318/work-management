@@ -7,4 +7,10 @@ return [
         'resolved' => 'Resolved',
         'closed' => 'Closed',
     ],
+    'ticket_priority' => [
+        'urgent' => 'Urgent',
+        'high' => 'High',
+        'medium' => 'Medium',
+        'low' => 'Low',
+    ],
 ];

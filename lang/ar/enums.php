@@ -7,4 +7,10 @@ return [
         'resolved' => 'محلولة',
         'closed' => 'مغلقة',
     ],
+    'ticket_priority' => [
+        'urgent' => 'عاجلة',
+        'high' => 'عالية',
+        'medium' => 'متوسطة',
+        'low' => 'منخفضة',
+    ],
 ];
