@@ -2,8 +2,12 @@
 
 namespace App\Enums;
 
+use App\Traits\HasLabelsTrait;
+
 enum TicketStatus: string
 {
+    use HasLabelsTrait;
+
     case Open = 'open';
     case InProgress = 'in_progress';
     case Resolved = 'resolved';
