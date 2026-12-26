@@ -9,6 +9,13 @@
 <body>
     <main>
         @yield('content')
+
+        @auth
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit">{{ __('auth.logout') }}</button>
+            </form>
+        @endauth
     </main>
 </body>
 </html>
