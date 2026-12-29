@@ -18,9 +18,25 @@ sequenceDiagram
 
 If the number is already taken, the counter is synced and creation is retried (3 attempts).
 
+## Status changes
+
+```mermaid
+stateDiagram-v2
+    [*] --> open
+    open --> in_progress: start
+    open --> closed: close
+    in_progress --> resolved: resolve
+    in_progress --> open: return to open
+    in_progress --> closed: close
+    resolved --> in_progress: reject
+    resolved --> closed: close
+    closed --> open: reopen
+```
+
 ## Not covered yet
 - No automated tests for numbering, retries or pages.
-- No edit or status change, no permissions: any signed-in user sees every ticket.
+- No permissions: any signed-in user can see, edit and move every ticket.
+- The close and reopen reason is validated but not saved (no activity log yet).
 - No comments or attachments.
 
 Built with AI assistance, following `AGENTS.md`.
