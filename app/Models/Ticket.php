@@ -8,6 +8,9 @@ use App\Traits\HasTicketRelationsTrait;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property TicketStatus $status
+ */
 class Ticket extends Model
 {
     use HasFactory;
