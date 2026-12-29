@@ -5,11 +5,6 @@
 @section('content')
     <h1>{{ __('app.welcome', ['name' => auth()->user()->name]) }}</h1>
 
-    <p>
-        <a class="button" href="{{ route('tickets.create') }}">{{ __('tickets.create') }}</a>
-        <a class="button" href="{{ route('tickets.index') }}">{{ __('tickets.list') }}</a>
-    </p>
-
     <dl class="counts">
         <div><dt>{{ __('app.open') }}</dt><dd>{{ $openCount }}</dd></div>
         <div><dt>{{ __('app.assigned') }}</dt><dd>{{ $assignedCount }}</dd></div>

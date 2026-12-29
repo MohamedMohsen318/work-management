@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'edit' => 'Edit ticket',
+    'reason' => 'Reason',
+    'moves' => ['start' => 'Start', 'close' => 'Close', 'resolve' => 'Resolve', 'return_to_open' => 'Return to open', 'reject' => 'Reject', 'reopen' => 'Reopen'],
     'list' => 'Tickets',
     'empty' => 'No tickets yet.',
     'previous' => 'Previous',
@@ -19,6 +22,9 @@ return [
         'creator' => 'Created by',
     ],
     'errors' => [
+        'stale' => 'The ticket changed. Refresh and try again.',
+        'invalid_move' => 'This status change is not allowed.',
+        'reason_required' => 'Enter a reason of at least 10 characters.',
         'number_unavailable' => 'Could not reserve a ticket number. Please try again.',
     ],
 ];
