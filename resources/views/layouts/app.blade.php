@@ -10,6 +10,8 @@
     @auth
         <nav>
             <a href="{{ route('home') }}">{{ __('app.home') }}</a>
+            <a href="{{ route('tickets.index') }}">{{ __('tickets.list') }}</a>
+            <a href="{{ route('tickets.create') }}">{{ __('tickets.create') }}</a>
             <a href="{{ route('profile.edit') }}">{{ __('app.profile') }}</a>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf

@@ -4,7 +4,7 @@ A work management system built with Laravel, with Arabic and English support. Wo
 
 ## Current scope
 
-Login, logout, home page and profile (name, email, password). Tickets are developed on a separate branch.
+Login, logout, home page, profile, and tickets (create, list, view). See docs/branches for details.
 
 ## Setup
 
