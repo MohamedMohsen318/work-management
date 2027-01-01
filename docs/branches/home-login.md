@@ -12,7 +12,7 @@
 sequenceDiagram
     Browser->>Route: POST /login
     Route->>LoginRequest: validate
-    Controller->>LoginRequest: authenticate()
+    Controller->>AuthService: login(credentials, ip)
     Controller->>Browser: redirect to Home
 ```
 

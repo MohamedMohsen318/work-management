@@ -1,11 +1,12 @@
 # Rules for AI agents and contributors
 
 ## Architecture
-Route -> Form Request -> Controller -> Service (when there is business logic) -> Model.
+Route -> Form Request -> Controller -> Service -> Model.
 
 ## Code
 - Simple, readable Laravel. No unnecessary abstractions or comments.
-- Validation lives in Form Requests. Controllers stay thin and use constructor injection.
+- Form Requests contain only `authorize()` and `rules()`.
+- Controllers use constructor injection and never query or write models; Services do.
 - User-facing text goes in `lang/ar` and `lang/en`.
 
 ## Git
