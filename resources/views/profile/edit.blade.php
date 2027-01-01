@@ -20,7 +20,7 @@
 
     <h2>{{ __('app.change_password') }}</h2>
 
-    <form method="POST" action="{{ route('profile.password') }}">
+    <form method="POST" action="{{ route('password.update') }}">
         @csrf
         @method('PUT')
 

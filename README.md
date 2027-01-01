@@ -42,4 +42,4 @@ flowchart TD
     E --> F[Intended page or Home]
 ```
 
-After 5 failed attempts for the same email and IP, login is locked for a short time.
+Login requests are limited to 5 per minute for each IP address.

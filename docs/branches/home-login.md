@@ -2,7 +2,7 @@
 
 ## Added
 - Project skeleton restored from `c04da9e`.
-- Login and logout with rate limiting.
+- Login and logout; login is limited with the `throttle` middleware.
 - Home page and profile page (details and password).
 - Arabic and English text.
 
@@ -12,7 +12,7 @@
 sequenceDiagram
     Browser->>Route: POST /login
     Route->>LoginRequest: validate
-    Controller->>AuthService: login(credentials, ip)
+    Controller->>AuthService: login(credentials)
     Controller->>Browser: redirect to Home
 ```
 

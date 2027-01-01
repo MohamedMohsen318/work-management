@@ -9,7 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-class AuthenticatedController extends Controller
+class AuthenticatedSessionController extends Controller
 {
     public function __construct(
         private readonly AuthService $authService
@@ -22,7 +22,7 @@ class AuthenticatedController extends Controller
 
     public function store(LoginRequest $request): RedirectResponse
     {
-        $this->authService->login($request->validated(), $request->ip());
+        $this->authService->login($request->validated());
 
         $request->session()->regenerate();
 
