@@ -27,19 +27,19 @@
 
     <p><a class="button" href="{{ route('tickets.edit', $ticket) }}">{{ __('tickets.edit') }}</a></p>
 
-    @foreach (\App\Support\TicketTransitions::from($ticket->status) as $status => $move)
+    @foreach ($moves as $move)
         <form method="POST" action="{{ route('tickets.status', $ticket) }}">
             @csrf
             @method('PATCH')
-            <input type="hidden" name="status" value="{{ $status }}">
+            <input type="hidden" name="status" value="{{ $move['status'] }}">
             <input type="hidden" name="expected_status" value="{{ $ticket->status->value }}">
 
-            @if (\App\Support\TicketTransitions::requiresReason($move))
-                <label for="reason_{{ $move }}">{{ __('tickets.reason') }}</label>
-                <textarea id="reason_{{ $move }}" name="reason" rows="2" minlength="10" maxlength="500" required></textarea>
+            @if ($move['needsReason'])
+                <label for="reason_{{ $move['name'] }}">{{ __('tickets.reason') }}</label>
+                <textarea id="reason_{{ $move['name'] }}" name="reason" rows="2" minlength="10" maxlength="500" required></textarea>
             @endif
 
-            <button type="submit">{{ __('tickets.moves.'.$move) }}</button>
+            <button type="submit">{{ __('tickets.moves.'.$move['name']) }}</button>
         </form>
     @endforeach
 @endsection

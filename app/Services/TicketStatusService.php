@@ -10,6 +10,21 @@ use Illuminate\Validation\ValidationException;
 
 class TicketStatusService
 {
+    public function movesFor(Ticket $ticket): array
+    {
+        $moves = [];
+
+        foreach (TicketTransitions::from($ticket->status) as $status => $name) {
+            $moves[] = [
+                'status' => $status,
+                'name' => $name,
+                'needsReason' => TicketTransitions::requiresReason($name),
+            ];
+        }
+
+        return $moves;
+    }
+
     public function move(Ticket $ticket, TicketStatus $to, TicketStatus $expected, ?string $reason): Ticket
     {
         return DB::transaction(function () use ($ticket, $to, $expected, $reason) {

@@ -2,14 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use App\Http\Requests\StoreTicketRequest;
 use App\Http\Requests\UpdateTicketRequest;
 use App\Http\Requests\UpdateTicketStatusRequest;
-use App\Models\Category;
 use App\Models\Ticket;
-use App\Models\User;
 use App\Services\TicketService;
 use App\Services\TicketStatusService;
 use Illuminate\Http\RedirectResponse;
@@ -18,62 +15,50 @@ use Illuminate\View\View;
 class TicketController extends Controller
 {
     public function __construct(
-        private readonly TicketService $ticketService
+        private readonly TicketService $ticketService,
+        private readonly TicketStatusService $statusService
     ) {}
 
     public function index(): View
     {
-        return view('tickets.index', [
-            'tickets' => Ticket::query()->with('assignee')->latest('number')->simplePaginate(15),
-        ]);
+        return view('tickets.index', ['tickets' => $this->ticketService->list()]);
     }
 
     public function create(): View
     {
-        return view('tickets.create', [
-            'categories' => Category::query()->orderBy('name')->get(),
-            'users' => User::query()->orderBy('name')->get(),
-            'priorities' => TicketPriority::cases(),
-        ]);
+        return view('tickets.create', $this->ticketService->formOptions());
     }
 
     public function store(StoreTicketRequest $request): RedirectResponse
     {
-        $ticket = $this->ticketService->create(
-            $request->user(),
-            $request->validated()
-        );
+        $ticket = $this->ticketService->create($request->user(), $request->validated());
 
         return to_route('tickets.show', $ticket);
     }
 
     public function show(Ticket $ticket): View
     {
-        $ticket->load(['category', 'assignee', 'creator']);
-
-        return view('tickets.show', ['ticket' => $ticket]);
+        return view('tickets.show', [
+            'ticket' => $this->ticketService->details($ticket),
+            'moves' => $this->statusService->movesFor($ticket),
+        ]);
     }
 
     public function edit(Ticket $ticket): View
     {
-        return view('tickets.edit', [
-            'ticket' => $ticket,
-            'categories' => Category::query()->orderBy('name')->get(),
-            'users' => User::query()->orderBy('name')->get(),
-            'priorities' => TicketPriority::cases(),
-        ]);
+        return view('tickets.edit', ['ticket' => $ticket, ...$this->ticketService->formOptions()]);
     }
 
     public function update(UpdateTicketRequest $request, Ticket $ticket): RedirectResponse
     {
-        $ticket->update($request->validated());
+        $this->ticketService->update($ticket, $request->validated());
 
         return to_route('tickets.show', $ticket)->with('status', __('app.saved'));
     }
 
-    public function updateStatus(UpdateTicketStatusRequest $request, Ticket $ticket, TicketStatusService $statusService): RedirectResponse
+    public function updateStatus(UpdateTicketStatusRequest $request, Ticket $ticket): RedirectResponse
     {
-        $statusService->move(
+        $this->statusService->move(
             $ticket,
             $request->enum('status', TicketStatus::class),
             $request->enum('expected_status', TicketStatus::class),
