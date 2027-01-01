@@ -16,11 +16,11 @@ cp .env.example .env
 php artisan key:generate
 # set the MySQL settings in .env (database: work_management)
 php artisan migrate
-php artisan tinker --execute="App\Models\User::factory()->create(['email' => 'dev@example.com']);"
+php artisan db:seed   # local only: creates dev@example.com
 php artisan serve
 ```
 
-The factory password is `password`. Tests use a separate database, `work_management_test`.
+The local user password is `password`. Tests use a separate database, `work_management_test`.
 
 ## Checks
 

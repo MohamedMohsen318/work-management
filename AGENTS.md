@@ -7,6 +7,8 @@ Route -> Form Request -> Controller -> Service -> Model.
 - Simple, readable Laravel. No unnecessary abstractions or comments.
 - Form Requests contain only `authorize()` and `rules()`.
 - Controllers use constructor injection and never query or write models; Services do.
+- Model traits live in `app/Models/Traits`.
+- No factories, no extra folders, no files without a clear use.
 - User-facing text goes in `lang/ar` and `lang/en`.
 
 ## Git
