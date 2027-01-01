@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 class TicketService
 {
-    public function list(): Paginator
+    public function paginate(): Paginator
     {
         return Ticket::query()->with('assignee')->latest('number')->simplePaginate(15);
     }

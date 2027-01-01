@@ -2,9 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\TicketStatus;
 use App\Http\Requests\TicketRequest;
-use App\Http\Requests\UpdateTicketStatusRequest;
 use App\Models\Ticket;
 use App\Services\TicketService;
 use Illuminate\Http\RedirectResponse;
@@ -18,7 +16,7 @@ class TicketController extends Controller
 
     public function index(): View
     {
-        return view('tickets.index', ['tickets' => $this->ticketService->list()]);
+        return view('tickets.index', ['tickets' => $this->ticketService->paginate()]);
     }
 
     public function create(): View
@@ -46,18 +44,6 @@ class TicketController extends Controller
     public function update(TicketRequest $request, Ticket $ticket): RedirectResponse
     {
         $this->ticketService->update($ticket, $request->validated());
-
-        return to_route('tickets.show', $ticket)->with('status', __('app.saved'));
-    }
-
-    public function updateStatus(UpdateTicketStatusRequest $request, Ticket $ticket): RedirectResponse
-    {
-        $this->ticketService->changeStatus(
-            $ticket,
-            $request->enum('status', TicketStatus::class),
-            $request->enum('expected_status', TicketStatus::class),
-            $request->validated('reason')
-        );
 
         return to_route('tickets.show', $ticket)->with('status', __('app.saved'));
     }

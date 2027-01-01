@@ -28,7 +28,7 @@
     <p><a class="button" href="{{ route('tickets.edit', $ticket) }}">{{ __('tickets.edit') }}</a></p>
 
     @foreach ($ticket->status->transitions() as $status => $move)
-        <form method="POST" action="{{ route('tickets.status', $ticket) }}">
+        <form method="POST" action="{{ route('tickets.status.update', $ticket) }}">
             @csrf
             @method('PATCH')
             <input type="hidden" name="status" value="{{ $status }}">
