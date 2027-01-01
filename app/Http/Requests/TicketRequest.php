@@ -6,7 +6,7 @@ use App\Enums\TicketPriority;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class StoreTicketRequest extends FormRequest
+class TicketRequest extends FormRequest
 {
     public function authorize(): bool
     {

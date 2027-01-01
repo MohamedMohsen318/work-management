@@ -9,35 +9,11 @@ use App\Models\Ticket;
 use App\Models\TicketCounter;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\Paginator;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class TicketService
 {
-    private const MAX_ATTEMPTS = 3;
-
-    public function create(User $user, array $data): Ticket
-    {
-        TicketCounter::ensureRowExists();
-
-        for ($attempt = 1; $attempt <= self::MAX_ATTEMPTS; $attempt++) {
-            try {
-                return DB::transaction(function () use ($user, $data) {
-                    $number = $this->nextNumber();
-
-                    return $this->createTicket($user, $data, $number);
-                }, attempts: 3);
-            } catch (UniqueConstraintViolationException) {
-                TicketCounter::syncWithTickets();
-            }
-        }
-
-        throw ValidationException::withMessages([
-            'number' => __('tickets.errors.number_unavailable'),
-        ]);
-    }
-
     public function list(): Paginator
     {
         return Ticket::query()->with('assignee')->latest('number')->simplePaginate(15);
@@ -57,11 +33,6 @@ class TicketService
         ];
     }
 
-    public function update(Ticket $ticket, array $data): void
-    {
-        $ticket->update($data);
-    }
-
     public function summaryFor(User $user): array
     {
         return [
@@ -72,27 +43,48 @@ class TicketService
         ];
     }
 
-    private function createTicket(User $user, array $data, int $number): Ticket
+    public function create(User $user, array $data): Ticket
     {
-        return Ticket::create(array_merge($data, [
-            'number' => $number,
-            'status' => $data['status'] ?? TicketStatus::Open,
-            'created_by' => $user->id,
-        ]));
+        TicketCounter::query()->insertOrIgnore(['id' => 1, 'next_number' => 1]);
+
+        return DB::transaction(function () use ($user, $data) {
+            return Ticket::create([
+                ...$data,
+                'number' => TicketCounter::takeNumber(),
+                'status' => TicketStatus::Open,
+                'created_by' => $user->id,
+            ]);
+        }, attempts: 3);
     }
 
-    protected function nextNumber(): int
+    public function update(Ticket $ticket, array $data): void
     {
-        $counter = TicketCounter::query()
-            ->lockForUpdate()
-            ->findOrFail(1);
+        $ticket->update($data);
+    }
 
-        $number = $counter->next_number;
+    public function changeStatus(Ticket $ticket, TicketStatus $status, TicketStatus $expected, ?string $reason): void
+    {
+        DB::transaction(function () use ($ticket, $status, $expected, $reason) {
+            $current = Ticket::query()->lockForUpdate()->findOrFail($ticket->id);
 
-        $counter->update([
-            'next_number' => $number + 1,
-        ]);
+            if ($current->status !== $expected) {
+                $this->reject('stale');
+            }
 
-        return $number;
+            if (! array_key_exists($status->value, $current->status->transitions())) {
+                $this->reject('invalid_move');
+            }
+
+            if ($current->status->needsReasonFor($status->value) && mb_strlen((string) $reason) < 10) {
+                $this->reject('reason_required');
+            }
+
+            $current->update(['status' => $status]);
+        });
+    }
+
+    private function reject(string $error): never
+    {
+        throw ValidationException::withMessages(['status' => __('tickets.errors.'.$error)]);
     }
 }

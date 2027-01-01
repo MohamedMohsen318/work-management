@@ -4,8 +4,7 @@ namespace App\Models;
 
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
-use App\Traits\HasTicketRelationsTrait;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Traits\HasTicketRelationsTrait;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -13,7 +12,6 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Ticket extends Model
 {
-    use HasFactory;
     use HasTicketRelationsTrait;
 
     protected $fillable = [

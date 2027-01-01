@@ -16,7 +16,7 @@ sequenceDiagram
     TicketController->>Browser: redirect to the ticket page
 ```
 
-If the number is already taken, the counter is synced and creation is retried (3 attempts).
+The counter row is locked, and the number is never lower than the highest existing ticket number plus one.
 
 ## Status changes
 

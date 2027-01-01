@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-use App\Traits\HasLabelsTrait;
+use App\Models\Traits\HasLabelsTrait;
 
 enum TicketPriority: string
 {

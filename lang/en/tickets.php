@@ -25,6 +25,5 @@ return [
         'stale' => 'The ticket changed. Refresh and try again.',
         'invalid_move' => 'This status change is not allowed.',
         'reason_required' => 'Enter a reason of at least 10 characters.',
-        'number_unavailable' => 'Could not reserve a ticket number. Please try again.',
     ],
 ];
